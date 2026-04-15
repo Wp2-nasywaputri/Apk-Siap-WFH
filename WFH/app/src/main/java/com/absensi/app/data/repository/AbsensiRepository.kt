@@ -3,12 +3,15 @@ package com.absensi.app.data.repository
 import com.absensi.app.data.api.AbsensiApi
 import com.absensi.app.data.db.AbsensiDatabase
 import com.absensi.app.data.db.AttendanceEntity
+import com.absensi.app.data.db.LocationLogEntity
 import com.absensi.app.data.model.AttendanceRequest
 import com.absensi.app.data.model.AttendanceResponse
 import com.absensi.app.data.model.AuthRequest
 import com.absensi.app.data.model.ChangePasswordRequest
 import com.absensi.app.data.model.LocationLogRequest
 import com.absensi.app.data.model.SettingsResponse
+import com.absensi.app.data.model.HomeLocationRequest
+import com.absensi.app.data.model.HomeLocationResponse
 import com.absensi.app.utils.SessionManager
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -31,8 +34,8 @@ class AbsensiRepository(
         val mustChangePassword: Boolean
     )
 
-    suspend fun login(identity: String, password: String): LoginResult {
-        val response = api.login(AuthRequest(identity, password))
+    suspend fun login(identity: String, password: String, deviceId: String?): LoginResult {
+        val response = api.login(AuthRequest(identity, password, deviceId))
         sessionManager.saveToken(response.token)
         val user = response.user
         sessionManager.saveUserIdentity(
@@ -234,5 +237,19 @@ class AbsensiRepository(
         runCatching { api.logout() }
         sessionManager.clear()
         db.clearAllTables()
+    }
+
+    suspend fun getHomeLocation(): HomeLocationResponse {
+        return api.getHomeLocation()
+    }
+
+    suspend fun setHomeLocation(latitude: Double, longitude: Double): Boolean {
+        val body = HomeLocationRequest(latitude = latitude, longitude = longitude)
+        val res = api.setHomeLocation(body)
+        return res.success
+    }
+
+    suspend fun reportMockGps() {
+        runCatching { api.reportMockGps() }
     }
 }

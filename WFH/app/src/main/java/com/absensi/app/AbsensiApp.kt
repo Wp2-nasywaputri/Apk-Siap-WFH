@@ -24,9 +24,8 @@ class AbsensiApp : Application(), Configuration.Provider {
         repository = AbsensiRepository(api, db, sessionManager)
     }
 
-    override fun getWorkManagerConfiguration(): Configuration {
-        return Configuration.Builder()
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder()
             .setMinimumLoggingLevel(android.util.Log.INFO)
             .build()
-    }
 }

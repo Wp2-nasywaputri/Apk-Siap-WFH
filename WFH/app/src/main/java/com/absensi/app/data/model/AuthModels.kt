@@ -2,7 +2,8 @@ package com.absensi.app.data.model
 
 data class AuthRequest(
     val identity: String,
-    val password: String
+    val password: String,
+    val device_imei: String?
 )
 
 data class AuthResponse(

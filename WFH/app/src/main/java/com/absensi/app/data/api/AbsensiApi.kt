@@ -8,6 +8,8 @@ import com.absensi.app.data.model.ChangePasswordRequest
 import com.absensi.app.data.model.LocationLogRequest
 import com.absensi.app.data.model.SimpleResponse
 import com.absensi.app.data.model.SettingsResponse
+import com.absensi.app.data.model.HomeLocationRequest
+import com.absensi.app.data.model.HomeLocationResponse
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
@@ -52,8 +54,19 @@ interface AbsensiApi {
         @Body body: LocationLogRequest
     ): SimpleResponse
 
+    @POST("api/location-log/mock-gps")
+    suspend fun reportMockGps(): SimpleResponse
+
     @GET("api/settings")
     suspend fun getSettings(): SettingsResponse
+
+    @GET("api/home-location")
+    suspend fun getHomeLocation(): HomeLocationResponse
+
+    @POST("api/home-location")
+    suspend fun setHomeLocation(
+        @Body body: HomeLocationRequest
+    ): SimpleResponse
 
     @GET("api/absensi")
     suspend fun getAttendanceHistory(

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="loginPrimary">#FF9800</color>
+    <color name="loginPrimaryDark">#F57C00</color>
+    <color name="loginTextPrimary">#212121</color>
+    <color name="loginTextSecondary">#757575</color>
+    <color name="loginDivider">#E0E0E0</color>
+</resources>
+

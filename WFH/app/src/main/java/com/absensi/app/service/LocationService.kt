@@ -12,12 +12,12 @@ import android.os.IBinder
 import android.util.Log
 import com.absensi.app.AbsensiApp
 import androidx.core.app.NotificationCompat
-import com.absensi.app.R
 import com.absensi.app.utils.DebugStore
 import com.absensi.app.utils.GPSHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -57,7 +57,7 @@ class LocationService : Service() {
         }
 
         return NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Absensi WFH")
             .setContentText("Pelacakan lokasi aktif")
             .setOngoing(true)
@@ -75,7 +75,7 @@ class LocationService : Service() {
             val now = System.currentTimeMillis()
             val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(now))
 
-            if (location != null) {
+            if (location != null && !gpsHelper.isMock(location)) {
                 val lat = location.latitude
                 val lng = location.longitude
                 try {
@@ -89,7 +89,10 @@ class LocationService : Service() {
                     repository.saveLocationOffline(lat, lng, ts)
                 }
             } else {
-                DebugStore.setError("LocationService", "location null")
+                DebugStore.setError("LocationService", "Lokasi tidak tersedia atau GPS palsu terdeteksi. Matikan aplikasi fake GPS.")
+                if (location != null && gpsHelper.isMock(location)) {
+                    runCatching { scope.launch { repository.reportMockGps() } }
+                }
             }
 
             val delayMillis = computeNextIntervalMillis(settings, location)

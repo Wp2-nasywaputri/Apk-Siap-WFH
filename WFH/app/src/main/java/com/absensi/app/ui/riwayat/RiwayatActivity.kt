@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.absensi.app.data.repository.AbsensiRepository
 import com.absensi.app.databinding.ActivityRiwayatBinding
 import com.absensi.app.ui.BaseActivity
 import java.text.SimpleDateFormat
@@ -16,16 +17,14 @@ class RiwayatActivity : BaseActivity<RiwayatViewModel>() {
     private lateinit var binding: ActivityRiwayatBinding
     private lateinit var adapter: RiwayatAdapter
 
-    override val viewModelClass: Class<RiwayatViewModel>
-        get() = RiwayatViewModel::class.java
+    override fun createViewModel(repository: AbsensiRepository): RiwayatViewModel {
+        return RiwayatViewModel(repository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityRiwayatBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        val repo = repository
-        viewModel = RiwayatViewModel(repo)
 
         adapter = RiwayatAdapter()
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
@@ -112,4 +111,3 @@ class RiwayatActivity : BaseActivity<RiwayatViewModel>() {
         }, year, month, day).show()
     }
 }
-

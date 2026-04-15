@@ -12,6 +12,8 @@ import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
+import com.absensi.app.data.repository.AbsensiRepository
 import com.absensi.app.databinding.ActivityAbsensiBinding
 import com.absensi.app.ui.BaseActivity
 import com.absensi.app.utils.GPSHelper
@@ -22,8 +24,9 @@ class AbsensiActivity : BaseActivity<AbsensiViewModel>() {
     private lateinit var binding: ActivityAbsensiBinding
     private lateinit var gpsHelper: GPSHelper
 
-    override val viewModelClass: Class<AbsensiViewModel>
-        get() = AbsensiViewModel::class.java
+    override fun createViewModel(repository: AbsensiRepository): AbsensiViewModel {
+        return AbsensiViewModel(repository)
+    }
 
     private var tempPhotoFile: File? = null
 
@@ -33,8 +36,6 @@ class AbsensiActivity : BaseActivity<AbsensiViewModel>() {
         setContentView(binding.root)
 
         gpsHelper = GPSHelper(this)
-        val repo = repository
-        viewModel = AbsensiViewModel(repo)
 
         binding.buttonAbsenMasuk.setOnClickListener {
             requestPermissionsAndCapture()
@@ -166,14 +167,10 @@ class AbsensiActivity : BaseActivity<AbsensiViewModel>() {
     }
 
     private fun launchLocation(onLocation: (Location?) -> Unit) {
-        // Simple wrapper: use coroutine from BaseViewModel? Here we just use GPSHelper with callback through coroutine
-        // For now, run blocking on IO via thread since we don't have lifecycleScope here in BaseActivity.
-        Thread {
+        lifecycleScope.launchWhenStarted {
             val loc = runCatching { gpsHelper.getLastKnownLocation() }.getOrNull()
-            runOnUiThread {
-                onLocation(loc)
-            }
-        }.start()
+            onLocation(loc)
+        }
     }
 
     companion object {
@@ -182,4 +179,3 @@ class AbsensiActivity : BaseActivity<AbsensiViewModel>() {
         private const val REQ_CAMERA_MASUK = 3001
     }
 }
-

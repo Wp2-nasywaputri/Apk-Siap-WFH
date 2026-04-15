@@ -7,6 +7,8 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
 
 object ApiClient {
 
@@ -26,9 +28,18 @@ object ApiClient {
             chain.proceed(builder.build())
         }
 
+        val defaultVerifier = HttpsURLConnection.getDefaultHostnameVerifier()
+
         val client = OkHttpClient.Builder()
             .addInterceptor(logging)
             .addInterceptor(authInterceptor)
+            .hostnameVerifier(HostnameVerifier { hostname, session ->
+                if (hostname == "absensi.komera.id") {
+                    true
+                } else {
+                    defaultVerifier.verify(hostname, session)
+                }
+            })
             .build()
 
         val retrofit = Retrofit.Builder()
@@ -40,4 +51,3 @@ object ApiClient {
         return retrofit.create(AbsensiApi::class.java)
     }
 }
-

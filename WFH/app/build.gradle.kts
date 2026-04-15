@@ -67,7 +67,8 @@ dependencies {
     kapt("androidx.room:room-compiler:2.6.1")
 
     implementation("com.google.android.gms:play-services-location:21.2.0")
-    implementation("com.google.android.gms:play-services-maps:18.2.0")
+
+    implementation("org.osmdroid:osmdroid-android:6.1.16")
 
     implementation("androidx.work:work-runtime-ktx:2.9.0")
 

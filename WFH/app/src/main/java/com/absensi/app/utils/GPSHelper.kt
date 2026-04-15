@@ -21,5 +21,8 @@ class GPSHelper(context: Context) {
                 .addOnFailureListener { cont.resume(null) }
         }
     }
-}
 
+    fun isMock(location: Location): Boolean {
+        return location.isFromMockProvider
+    }
+}

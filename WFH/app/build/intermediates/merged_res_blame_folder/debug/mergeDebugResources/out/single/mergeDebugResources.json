@@ -1,0 +1,46 @@
+[
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_login.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_login.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_dashboard.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_dashboard.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_item_riwayat.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\item_riwayat.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_change_password.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_change_password.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_home_location.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_home_location.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_profile.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_profile.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\drawable_logo.png.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\drawable\\logo.png"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_riwayat.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_riwayat.xml"
+    },
+    {
+        "merged": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-debug-4:\\layout_activity_absensi.xml.flat",
+        "source": "E:\\komera\\gradle_user_home\\daemon\\8.13\\com.absensi.app-main-6:\\layout\\activity_absensi.xml"
+    },
+    {
+        "merged": "com.absensi.app-debug-4:/layout_activity_login.xml.flat",
+        "source": "com.absensi.app-main-6:/layout/activity_login.xml"
+    },
+    {
+        "merged": "com.absensi.app-debug-4:/drawable_logo_bawaslu.png.flat",
+        "source": "com.absensi.app-main-6:/drawable/logo_bawaslu.png"
+    }
+]

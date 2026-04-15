@@ -3,24 +3,24 @@ package com.absensi.app.ui.profile
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
+import com.absensi.app.data.repository.AbsensiRepository
 import com.absensi.app.databinding.ActivityProfileBinding
 import com.absensi.app.ui.BaseActivity
 import com.absensi.app.ui.login.LoginActivity
+import com.absensi.app.ui.profile.HomeLocationActivity
 
 class ProfileActivity : BaseActivity<ProfileViewModel>() {
 
     private lateinit var binding: ActivityProfileBinding
 
-    override val viewModelClass: Class<ProfileViewModel>
-        get() = ProfileViewModel::class.java
+    override fun createViewModel(repository: AbsensiRepository): ProfileViewModel {
+        return ProfileViewModel(repository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityProfileBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        val repo = repository
-        viewModel = ProfileViewModel(repo)
 
         viewModel.profile.observe(this) { state ->
             binding.textNameValue.text = state.name
@@ -44,6 +44,10 @@ class ProfileActivity : BaseActivity<ProfileViewModel>() {
             }
         }
 
+        binding.buttonHomeLocation.setOnClickListener {
+            startActivity(Intent(this, HomeLocationActivity::class.java))
+        }
+
         binding.buttonLogout.setOnClickListener {
             viewModel.logout()
         }
@@ -51,4 +55,3 @@ class ProfileActivity : BaseActivity<ProfileViewModel>() {
         viewModel.loadProfile()
     }
 }
-

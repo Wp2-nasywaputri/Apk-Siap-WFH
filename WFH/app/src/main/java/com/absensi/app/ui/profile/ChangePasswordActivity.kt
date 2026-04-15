@@ -2,6 +2,7 @@ package com.absensi.app.ui.profile
 
 import android.os.Bundle
 import android.widget.Toast
+import com.absensi.app.data.repository.AbsensiRepository
 import com.absensi.app.databinding.ActivityChangePasswordBinding
 import com.absensi.app.ui.BaseActivity
 
@@ -9,16 +10,14 @@ class ChangePasswordActivity : BaseActivity<ChangePasswordViewModel>() {
 
     private lateinit var binding: ActivityChangePasswordBinding
 
-    override val viewModelClass: Class<ChangePasswordViewModel>
-        get() = ChangePasswordViewModel::class.java
+    override fun createViewModel(repository: AbsensiRepository): ChangePasswordViewModel {
+        return ChangePasswordViewModel(repository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityChangePasswordBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        val repo = repository
-        viewModel = ChangePasswordViewModel(repo)
 
         binding.buttonSubmit.setOnClickListener {
             val oldPassword = binding.editOldPassword.text.toString()
@@ -57,4 +56,3 @@ class ChangePasswordActivity : BaseActivity<ChangePasswordViewModel>() {
         }
     }
 }
-

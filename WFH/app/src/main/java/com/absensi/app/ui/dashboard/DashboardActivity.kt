@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.absensi.app.data.repository.AbsensiRepository
 import com.absensi.app.databinding.ActivityDashboardBinding
 import com.absensi.app.service.LocationService
 import com.absensi.app.ui.BaseActivity
@@ -17,8 +18,9 @@ class DashboardActivity : BaseActivity<DashboardViewModel>() {
 
     private lateinit var binding: ActivityDashboardBinding
 
-    override val viewModelClass: Class<DashboardViewModel>
-        get() = DashboardViewModel::class.java
+    override fun createViewModel(repository: AbsensiRepository): DashboardViewModel {
+        return DashboardViewModel(repository)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
