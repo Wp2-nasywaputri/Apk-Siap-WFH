@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\FingerprintController;
 use App\Http\Controllers\LeaveController;
+use App\Http\Controllers\HomeLocationController;
 use App\Http\Controllers\LocationLogController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\ScheduleController;
@@ -49,6 +50,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('absen/pulang', [AttendanceController::class, 'mobileCheckOut']);
 
     Route::post('location-log', [LocationLogController::class, 'store']);
+
+    Route::get('home-location', [HomeLocationController::class, 'show']);
+    Route::post('home-location', [HomeLocationController::class, 'store']);
 
     Route::get('schedules', [ScheduleController::class, 'index']);
     Route::post('schedules/generate', [ScheduleController::class, 'generate']);

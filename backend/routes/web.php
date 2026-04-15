@@ -13,6 +13,7 @@ use App\Http\Controllers\OvertimeReportController;
 use App\Http\Controllers\PerformancePageController;
 use App\Http\Controllers\ScheduleTemplatePageController;
 use App\Http\Controllers\SettingPageController;
+use App\Http\Controllers\MonitoringPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('login', [AuthWebController::class, 'showLoginForm'])->name('login');
@@ -76,4 +77,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('fingerprint/import', [FingerprintImportPageController::class, 'index'])->name('fingerprint.import');
     Route::post('fingerprint/import', [FingerprintImportPageController::class, 'upload'])->name('fingerprint.import.upload');
+
+    Route::get('monitoring/wfh', [MonitoringPageController::class, 'index'])->name('monitoring.wfh.index');
+    Route::get('monitoring/wfh/data', [MonitoringPageController::class, 'data'])->name('monitoring.wfh.data');
+    Route::get('monitoring/wfh/employee/{employee}', [MonitoringPageController::class, 'employeePath'])->name('monitoring.wfh.employee');
 });

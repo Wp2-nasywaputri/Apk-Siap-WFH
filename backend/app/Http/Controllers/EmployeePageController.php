@@ -138,6 +138,10 @@ class EmployeePageController extends Controller
             $data['status'] = 'active';
         }
 
+        if ($request->boolean('unlock_home_location')) {
+            $data['home_location_locked'] = false;
+        }
+
         $employee->update($data);
 
         return redirect()->route('employees.index');

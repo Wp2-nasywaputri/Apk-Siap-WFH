@@ -138,6 +138,26 @@
             <textarea name="address" class="form-control" rows="2">{{ old('address', $employee->address) }}</textarea>
         </div>
 
+        <div class="col-md-6">
+            <label class="form-label">Lokasi Rumah (latitude, longitude)</label>
+            <input type="text" class="form-control" value="{{ $employee->home_latitude }}, {{ $employee->home_longitude }}" disabled>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Status Lokasi Rumah</label>
+            <input type="text" class="form-control" value="{{ $employee->home_location_locked ? 'Terkunci (di-set dari aplikasi)' : 'Belum dikunci' }}" disabled>
+        </div>
+
+        @if($employee->home_location_locked)
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="unlock_home_location" value="1" id="unlock_home_location">
+                    <label class="form-check-label" for="unlock_home_location">
+                        Buka lock lokasi rumah (izinkan pegawai set ulang dari aplikasi)
+                    </label>
+                </div>
+            </div>
+        @endif
+
         <div class="col-12">
             <button type="submit" class="btn btn-primary">Simpan</button>
             <a href="{{ route('employees.index') }}" class="btn btn-secondary">Batal</a>

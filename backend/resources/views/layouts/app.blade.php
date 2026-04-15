@@ -111,6 +111,9 @@
             <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
                 <span class="icon">📊</span> Performance & Tukin
             </a>
+            <a href="{{ route('monitoring.wfh.index') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.*') ? 'active' : '' }}">
+                <span class="icon">📍</span> Monitoring WFH
+            </a>
 
             <div class="nav-group-title">Laporan</div>
             <a href="{{ route('reports.attendance') }}" class="nav-link {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">

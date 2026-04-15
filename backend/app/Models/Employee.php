@@ -36,12 +36,20 @@ class Employee extends Model
         'bpjs_path',
         'last_education',
         'current_education',
+        'home_latitude',
+        'home_longitude',
+        'home_location_locked',
+        'home_location_set_at',
     ];
 
     protected $casts = [
         'join_date' => 'date',
         'date_of_birth' => 'date',
         'base_allowance' => 'float',
+        'home_latitude' => 'float',
+        'home_longitude' => 'float',
+        'home_location_locked' => 'bool',
+        'home_location_set_at' => 'datetime',
     ];
 
     public function type()

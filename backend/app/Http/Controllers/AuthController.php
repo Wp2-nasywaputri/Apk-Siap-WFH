@@ -41,20 +41,20 @@ class AuthController extends Controller
             ]);
         }
 
-        $employee = Employee::where('email', $user->email)->first();
-
         $token = $user->createToken('api')->plainTextToken;
+
+        $employee = Employee::where('email', $user->email)->first();
 
         return response()->json([
             'token' => $token,
             'user' => [
                 'id' => $user->id,
-                'name' => $employee->name ?? $user->name,
+                'name' => $employee?->name ?? $user->name,
                 'email' => $user->email,
-                'nip' => $employee->nip ?? null,
-                'nik' => $employee->nik ?? null,
-                'position' => $employee->position ?? null,
-                'workUnit' => $employee->work_unit ?? null,
+                'nip' => $employee?->nip,
+                'nik' => $employee?->nik,
+                'position' => $employee?->position,
+                'workUnit' => $employee?->work_unit,
             ],
         ]);
     }
