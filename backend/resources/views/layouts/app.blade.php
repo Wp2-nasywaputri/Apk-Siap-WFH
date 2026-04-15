@@ -127,6 +127,9 @@
             <a href="{{ route('settings.performance') }}" class="nav-link {{ request()->routeIs('settings.performance*') ? 'active' : '' }}">
                 <span class="icon">⚙️</span> Potongan & Lembur
             </a>
+            <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                <span class="icon">👥</span> Manajemen Users
+            </a>
         </nav>
     </aside>
 

@@ -14,6 +14,7 @@ use App\Http\Controllers\PerformancePageController;
 use App\Http\Controllers\ScheduleTemplatePageController;
 use App\Http\Controllers\SettingPageController;
 use App\Http\Controllers\MonitoringPageController;
+use App\Http\Controllers\UserPageController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('login', [AuthWebController::class, 'showLoginForm'])->name('login');
@@ -81,4 +82,7 @@ Route::middleware('auth')->group(function () {
     Route::get('monitoring/wfh', [MonitoringPageController::class, 'index'])->name('monitoring.wfh.index');
     Route::get('monitoring/wfh/data', [MonitoringPageController::class, 'data'])->name('monitoring.wfh.data');
     Route::get('monitoring/wfh/employee/{employee}', [MonitoringPageController::class, 'employeePath'])->name('monitoring.wfh.employee');
+
+    Route::get('users', [UserPageController::class, 'index'])->name('users.index');
+    Route::post('users/{user}/reset-password', [UserPageController::class, 'resetPassword'])->name('users.reset-password');
 });
