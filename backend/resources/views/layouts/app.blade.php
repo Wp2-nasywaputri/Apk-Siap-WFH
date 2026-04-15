@@ -78,7 +78,7 @@
             <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
                 <span class="icon">🏠</span> Dashboard
             </a>
-            <a href="{{ route('employees.index') }}" class="nav-link {{ request()->routeIs('employees.*') ? 'active' : '' }}">
+            <a href="{{ url('/employees') }}" class="nav-link {{ request()->is('employees*') ? 'active' : '' }}">
                 <span class="icon">👤</span> Pegawai
             </a>
 
@@ -136,7 +136,7 @@
     <div class="main-area">
         <header class="topbar">
             <div>
-                <span class="fw-semibold">Dashboard Absensi</span>
+                <span class="fw-semibold">Absensi Bawaslu Backoffice</span>
             </div>
             <div>
                 <span class="text-muted" style="font-size: 0.9rem;">{{ now()->format('d M Y') }}</span>
