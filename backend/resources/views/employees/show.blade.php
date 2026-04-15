@@ -1,0 +1,543 @@
+@extends('layouts.app')
+
+@section('content')
+    <h1 class="h4 mb-3">Detail Pegawai</h1>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    @if($employee->photo_path)
+                        <img src="{{ asset('storage/' . $employee->photo_path) }}" alt="Foto Pegawai" class="img-fluid rounded mb-2">
+                    @endif
+                </div>
+                <div class="col-md-9">
+                    <div class="row mb-2">
+                        <div class="col-md-6">
+                            <div><strong>Nama</strong>: {{ $employee->name }}</div>
+                            <div><strong>NIP</strong>: {{ $employee->nip }}</div>
+                            <div><strong>NIK</strong>: {{ $employee->nik }}</div>
+                            <div><strong>Jenis Pegawai</strong>: {{ optional($employee->type)->name }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>Jabatan</strong>: {{ $employee->position }}</div>
+                            <div><strong>Unit Kerja</strong>: {{ $employee->work_unit }}</div>
+                            <div><strong>Status</strong>: {{ $employee->status === 'active' ? 'Aktif' : 'Nonaktif' }}</div>
+                            <div><strong>Tanggal Masuk</strong>: {{ optional($employee->join_date)->format('d-m-Y') }}</div>
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-6">
+                            <div><strong>Tempat, Tanggal Lahir</strong>:
+                                {{ $employee->place_of_birth }}
+                                @if($employee->date_of_birth)
+                                    , {{ $employee->date_of_birth->format('d-m-Y') }}
+                                @endif
+                            </div>
+                            <div><strong>Jenis Kelamin</strong>: {{ $employee->gender }}</div>
+                            <div><strong>Agama</strong>: {{ $employee->religion }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <div><strong>Status Perkawinan</strong>: {{ $employee->marital_status }}</div>
+                            <div><strong>Golongan Darah</strong>: {{ $employee->blood_type }}</div>
+                            <div><strong>No. HP</strong>: {{ $employee->phone }}</div>
+                            <div><strong>Email</strong>: {{ $employee->email }}</div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div><strong>Pendidikan Terakhir</strong>: {{ $employee->last_education }}</div>
+                        <div><strong>Pendidikan Saat Ini</strong>: {{ $employee->current_education }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Alamat</strong>:
+                        <div>{{ $employee->address }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-pendidikan" type="button" role="tab">
+                Riwayat Pendidikan
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-jabatan" type="button" role="tab">
+                Riwayat Jabatan
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pangkat" type="button" role="tab">
+                Riwayat Pangkat
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-penempatan" type="button" role="tab">
+                Riwayat Penempatan
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-diklat" type="button" role="tab">
+                Riwayat Diklat
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-pelanggaran" type="button" role="tab">
+                Riwayat Pelanggaran
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-anak" type="button" role="tab">
+                Riwayat Keluarga
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-pendidikan" role="tabpanel">
+            <form method="post" action="{{ route('employees.education.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-2">
+                    <input type="text" name="level" class="form-control form-control-sm" placeholder="Jenjang" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="institution_name" class="form-control form-control-sm" placeholder="Nama Instansi" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="major" class="form-control form-control-sm" placeholder="Jurusan">
+                </div>
+                <div class="col-md-1">
+                    <input type="number" name="year_start" class="form-control form-control-sm" placeholder="Masuk">
+                </div>
+                <div class="col-md-1">
+                    <input type="number" name="year_end" class="form-control form-control-sm" placeholder="Lulus">
+                </div>
+                <div class="col-md-1">
+                    <input type="text" name="gpa" class="form-control form-control-sm" placeholder="IPK">
+                </div>
+                <div class="col-md-1">
+                    <select name="is_last" class="form-select form-select-sm">
+                        <option value="">Terakhir?</option>
+                        <option value="1">Ya</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="file" name="ijazah" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Jenjang</th>
+                        <th>Instansi</th>
+                        <th>Jurusan</th>
+                        <th>Tahun Masuk</th>
+                        <th>Tahun Lulus</th>
+                        <th>IPK</th>
+                        <th>Terakhir</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->educationHistories as $item)
+                        <tr>
+                            <td>{{ $item->level }}</td>
+                            <td>{{ $item->institution_name }}</td>
+                            <td>{{ $item->major }}</td>
+                            <td>{{ $item->year_start }}</td>
+                            <td>{{ $item->year_end }}</td>
+                            <td>{{ $item->gpa }}</td>
+                            <td>{{ $item->is_last ? 'Ya' : '' }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.education.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pendidikan ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center">Belum ada riwayat pendidikan.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-jabatan" role="tabpanel">
+            <form method="post" action="{{ route('employees.job.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="position" class="form-control form-control-sm" placeholder="Jabatan" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="work_unit" class="form-control form-control-sm" placeholder="Unit Kerja">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="start_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="end_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="decree_number" class="form-control form-control-sm" placeholder="No. SK">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="sk" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Jabatan</th>
+                        <th>Unit Kerja</th>
+                        <th>Tanggal Mulai</th>
+                        <th>Tanggal Selesai</th>
+                        <th>No. SK</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->jobHistories as $item)
+                        <tr>
+                            <td>{{ $item->position }}</td>
+                            <td>{{ $item->work_unit }}</td>
+                            <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
+                            <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->decree_number }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.job.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat jabatan ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">Belum ada riwayat jabatan.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-pangkat" role="tabpanel">
+            <form method="post" action="{{ route('employees.rank.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="rank" class="form-control form-control-sm" placeholder="Pangkat" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" name="grade" class="form-control form-control-sm" placeholder="Golongan">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="effective_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="decree_number" class="form-control form-control-sm" placeholder="No. SK">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="sk" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Pangkat</th>
+                        <th>Golongan</th>
+                        <th>TMT</th>
+                        <th>No. SK</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->rankHistories as $item)
+                        <tr>
+                            <td>{{ $item->rank }}</td>
+                            <td>{{ $item->grade }}</td>
+                            <td>{{ optional($item->effective_date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->decree_number }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.rank.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pangkat ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center">Belum ada riwayat pangkat.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-penempatan" role="tabpanel">
+            <form method="post" action="{{ route('employees.placement.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="work_unit" class="form-control form-control-sm" placeholder="Unit Kerja" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="position" class="form-control form-control-sm" placeholder="Jabatan">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="start_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="end_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Keterangan">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="sk" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Unit Kerja</th>
+                        <th>Jabatan</th>
+                        <th>Tanggal Mulai</th>
+                        <th>Tanggal Selesai</th>
+                        <th>Keterangan</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->placementHistories as $item)
+                        <tr>
+                            <td>{{ $item->work_unit }}</td>
+                            <td>{{ $item->position }}</td>
+                            <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
+                            <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->notes }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.placement.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat penempatan ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">Belum ada riwayat penempatan.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-diklat" role="tabpanel">
+            <form method="post" action="{{ route('employees.training.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="training_name" class="form-control form-control-sm" placeholder="Nama Diklat" required>
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="organizer" class="form-control form-control-sm" placeholder="Penyelenggara">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="start_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="end_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="sertifikat" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Nama Diklat</th>
+                        <th>Penyelenggara</th>
+                        <th>Tanggal Mulai</th>
+                        <th>Tanggal Selesai</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->trainingHistories as $item)
+                        <tr>
+                            <td>{{ $item->training_name }}</td>
+                            <td>{{ $item->organizer }}</td>
+                            <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
+                            <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.training.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat diklat ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center">Belum ada riwayat diklat.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-pelanggaran" role="tabpanel">
+            <form method="post" action="{{ route('employees.violation.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="violation_type" class="form-control form-control-sm" placeholder="Jenis Pelanggaran" required>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" name="sanction" class="form-control form-control-sm" placeholder="Sanksi">
+                </div>
+                <div class="col-md-4">
+                    <input type="text" name="notes" class="form-control form-control-sm" placeholder="Keterangan">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="bukti" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Jenis Pelanggaran</th>
+                        <th>Tanggal</th>
+                        <th>Sanksi</th>
+                        <th>Keterangan</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->violationHistories as $item)
+                        <tr>
+                            <td>{{ $item->violation_type }}</td>
+                            <td>{{ optional($item->date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->sanction }}</td>
+                            <td>{{ $item->notes }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.violation.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pelanggaran ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center">Belum ada riwayat pelanggaran.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-anak" role="tabpanel">
+            <form method="post" action="{{ route('employees.child.store', $employee) }}" class="row g-2 mb-3" enctype="multipart/form-data">
+                @csrf
+                <div class="col-md-3">
+                    <input type="text" name="child_name" class="form-control form-control-sm" placeholder="Nama Anggota Keluarga" required>
+                </div>
+                <div class="col-md-3">
+                    <select name="relationship" class="form-select form-select-sm" required>
+                        <option value="">Status Hubungan</option>
+                        <option value="Istri">Istri</option>
+                        <option value="Suami">Suami</option>
+                        <option value="Anak">Anak</option>
+                        <option value="Ayah">Ayah</option>
+                        <option value="Ibu">Ibu</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="birth_date" class="form-control form-control-sm" placeholder="Tanggal Lahir">
+                </div>
+                <div class="col-md-3">
+                    <input type="file" name="akta" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Hubungan</th>
+                        <th>Tanggal Lahir</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->childrenBirthCertificates as $item)
+                        <tr>
+                            <td>{{ $item->child_name }}</td>
+                            <td>{{ $item->relationship }}</td>
+                            <td>{{ optional($item->birth_date)->format('d-m-Y') }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.child.destroy', $item) }}" onsubmit="return confirm('Hapus data keluarga ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="text-center">Belum ada data riwayat keluarga.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+@endsection

@@ -1,0 +1,394 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\EmployeeChildBirthCertificate;
+use App\Models\EmployeeEducationHistory;
+use App\Models\EmployeeJobHistory;
+use App\Models\EmployeePlacementHistory;
+use App\Models\EmployeeRankHistory;
+use App\Models\EmployeeTrainingHistory;
+use App\Models\EmployeeType;
+use App\Models\EmployeeViolationHistory;
+use App\Models\ScheduleTemplate;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
+
+class EmployeePageController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Employee::with('type');
+
+        if ($request->filled('search')) {
+            $search = $request->string('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ilike', '%' . $search . '%')
+                    ->orWhere('nip', 'ilike', '%' . $search . '%')
+                    ->orWhere('nik', 'ilike', '%' . $search . '%');
+            });
+        }
+
+        if ($request->filled('employee_type_id')) {
+            $query->where('employee_type_id', $request->integer('employee_type_id'));
+        }
+
+        $employees = $query->orderBy('name')->paginate(15)->withQueryString();
+        $types = EmployeeType::orderBy('name')->get();
+
+        return view('employees.index', compact('employees', 'types'));
+    }
+
+    public function create()
+    {
+        $types = EmployeeType::orderBy('name')->get();
+        $templates = ScheduleTemplate::orderBy('name')->get();
+
+        return view('employees.create', compact('types', 'templates'));
+    }
+
+    public function show(Employee $employee)
+    {
+        $employee->load([
+            'type',
+            'educationHistories',
+            'jobHistories',
+            'rankHistories',
+            'placementHistories',
+            'trainingHistories',
+            'violationHistories',
+            'childrenBirthCertificates',
+        ]);
+
+        return view('employees.show', compact('employee'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip'],
+            'nik' => ['required', 'string', 'max:50', 'unique:employees,nik'],
+            'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
+            'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
+            'position' => ['nullable', 'string', 'max:255'],
+            'work_unit' => ['nullable', 'string', 'max:255'],
+            'place_of_birth' => ['nullable', 'string', 'max:255'],
+            'date_of_birth' => ['nullable', 'date'],
+            'gender' => ['nullable', 'string', 'max:20'],
+            'religion' => ['nullable', 'string', 'max:50'],
+            'marital_status' => ['nullable', 'string', 'max:50'],
+            'blood_type' => ['nullable', 'string', 'max:5'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:employees,email'],
+            'address' => ['nullable', 'string'],
+            'status' => ['nullable', 'in:active,inactive'],
+            'join_date' => ['nullable', 'date'],
+            'base_allowance' => ['nullable', 'numeric', 'min:0'],
+            'last_education' => ['nullable', 'string', 'max:255'],
+            'current_education' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if (!isset($data['status'])) {
+            $data['status'] = 'active';
+        }
+
+        Employee::create($data);
+
+        return redirect()->route('employees.index');
+    }
+
+    public function edit(Employee $employee)
+    {
+        $types = EmployeeType::orderBy('name')->get();
+        $templates = ScheduleTemplate::orderBy('name')->get();
+
+        return view('employees.edit', compact('employee', 'types', 'templates'));
+    }
+
+    public function update(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip,' . $employee->id],
+            'nik' => ['required', 'string', 'max:50', 'unique:employees,nik,' . $employee->id],
+            'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
+            'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
+            'position' => ['nullable', 'string', 'max:255'],
+            'work_unit' => ['nullable', 'string', 'max:255'],
+            'place_of_birth' => ['nullable', 'string', 'max:255'],
+            'date_of_birth' => ['nullable', 'date'],
+            'gender' => ['nullable', 'string', 'max:20'],
+            'religion' => ['nullable', 'string', 'max:50'],
+            'marital_status' => ['nullable', 'string', 'max:50'],
+            'blood_type' => ['nullable', 'string', 'max:5'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:employees,email,' . $employee->id],
+            'address' => ['nullable', 'string'],
+            'status' => ['nullable', 'in:active,inactive'],
+            'join_date' => ['nullable', 'date'],
+            'base_allowance' => ['nullable', 'numeric', 'min:0'],
+            'last_education' => ['nullable', 'string', 'max:255'],
+            'current_education' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        if (!isset($data['status'])) {
+            $data['status'] = 'active';
+        }
+
+        $employee->update($data);
+
+        return redirect()->route('employees.index');
+    }
+
+    public function destroy(Employee $employee)
+    {
+        $employee->delete();
+
+        return redirect()->route('employees.index');
+    }
+
+    public function storeEducation(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'level' => ['required', 'string', 'max:10'],
+            'institution_name' => ['required', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
+            'year_start' => ['nullable', 'integer'],
+            'year_end' => ['nullable', 'integer'],
+            'gpa' => ['nullable', 'numeric', 'between:0,4'],
+            'is_last' => ['nullable', 'boolean'],
+            'ijazah' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('ijazah')) {
+            $data['certificate_path'] = $request->file('ijazah')->store('pegawai/ijazah', 'public');
+        }
+
+        EmployeeEducationHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyEducation(EmployeeEducationHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->certificate_path) {
+            Storage::disk('public')->delete($history->certificate_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeJob(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'position' => ['required', 'string', 'max:255'],
+            'work_unit' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('sk')) {
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_jabatan', 'public');
+        }
+
+        EmployeeJobHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyJob(EmployeeJobHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->decree_path) {
+            Storage::disk('public')->delete($history->decree_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeRank(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'rank' => ['required', 'string', 'max:255'],
+            'grade' => ['nullable', 'string', 'max:10'],
+            'effective_date' => ['nullable', 'date'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('sk')) {
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_pangkat', 'public');
+        }
+
+        EmployeeRankHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyRank(EmployeeRankHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->decree_path) {
+            Storage::disk('public')->delete($history->decree_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storePlacement(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'work_unit' => ['required', 'string', 'max:255'],
+            'position' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('sk')) {
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_penempatan', 'public');
+        }
+
+        EmployeePlacementHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyPlacement(EmployeePlacementHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->decree_path) {
+            Storage::disk('public')->delete($history->decree_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeTraining(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'training_name' => ['required', 'string', 'max:255'],
+            'organizer' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'sertifikat' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('sertifikat')) {
+            $data['certificate_path'] = $request->file('sertifikat')->store('pegawai/sertifikat_diklat', 'public');
+        }
+
+        EmployeeTrainingHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyTraining(EmployeeTrainingHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->certificate_path) {
+            Storage::disk('public')->delete($history->certificate_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeViolation(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'violation_type' => ['required', 'string', 'max:255'],
+            'date' => ['nullable', 'date'],
+            'sanction' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
+            'bukti' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('bukti')) {
+            $data['evidence_path'] = $request->file('bukti')->store('pegawai/bukti_pelanggaran', 'public');
+        }
+
+        EmployeeViolationHistory::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyViolation(EmployeeViolationHistory $history)
+    {
+        $employee = $history->employee;
+
+        if ($history->evidence_path) {
+            Storage::disk('public')->delete($history->evidence_path);
+        }
+
+        $history->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeChild(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'child_name' => ['required', 'string', 'max:255'],
+            'relationship' => ['nullable', 'string', 'max:50'],
+            'birth_date' => ['nullable', 'date'],
+            'akta' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        if ($request->hasFile('akta')) {
+            $data['certificate_path'] = $request->file('akta')->store('pegawai/akta_kelahiran', 'public');
+        }
+
+        EmployeeChildBirthCertificate::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyChild(EmployeeChildBirthCertificate $certificate)
+    {
+        $employee = $certificate->employee;
+
+        if ($certificate->certificate_path) {
+            Storage::disk('public')->delete($certificate->certificate_path);
+        }
+
+        $certificate->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+}

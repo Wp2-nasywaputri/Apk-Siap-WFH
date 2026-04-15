@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Employee extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'name',
+        'nip',
+        'nik',
+        'employee_type_id',
+        'schedule_template_id',
+        'position',
+        'work_unit',
+        'place_of_birth',
+        'date_of_birth',
+        'gender',
+        'religion',
+        'marital_status',
+        'blood_type',
+        'phone',
+        'email',
+        'address',
+        'status',
+        'join_date',
+        'base_allowance',
+        'photo_path',
+        'ktp_path',
+        'kk_path',
+        'npwp_path',
+        'bpjs_path',
+        'last_education',
+        'current_education',
+    ];
+
+    protected $casts = [
+        'join_date' => 'date',
+        'date_of_birth' => 'date',
+        'base_allowance' => 'float',
+    ];
+
+    public function type()
+    {
+        return $this->belongsTo(EmployeeType::class, 'employee_type_id');
+    }
+
+    public function scheduleTemplate()
+    {
+        return $this->belongsTo(ScheduleTemplate::class, 'schedule_template_id');
+    }
+
+    public function schedules()
+    {
+        return $this->hasMany(EmployeeSchedule::class);
+    }
+
+    public function attendances()
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    public function leaveRequests()
+    {
+        return $this->hasMany(LeaveRequest::class);
+    }
+
+    public function performanceLogs()
+    {
+        return $this->hasMany(PerformanceLog::class);
+    }
+
+    public function locationLogs()
+    {
+        return $this->hasMany(LocationLog::class);
+    }
+
+    public function fingerprintLogs()
+    {
+        return $this->hasMany(FingerprintLog::class);
+    }
+
+    public function educationHistories()
+    {
+        return $this->hasMany(EmployeeEducationHistory::class);
+    }
+
+    public function jobHistories()
+    {
+        return $this->hasMany(EmployeeJobHistory::class);
+    }
+
+    public function rankHistories()
+    {
+        return $this->hasMany(EmployeeRankHistory::class);
+    }
+
+    public function placementHistories()
+    {
+        return $this->hasMany(EmployeePlacementHistory::class);
+    }
+
+    public function trainingHistories()
+    {
+        return $this->hasMany(EmployeeTrainingHistory::class);
+    }
+
+    public function violationHistories()
+    {
+        return $this->hasMany(EmployeeViolationHistory::class);
+    }
+
+    public function childrenBirthCertificates()
+    {
+        return $this->hasMany(EmployeeChildBirthCertificate::class);
+    }
+}

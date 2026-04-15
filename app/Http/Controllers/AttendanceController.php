@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Attendance;
+use App\Models\EmployeeSchedule;
+use App\Models\WorkShift;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+
+class AttendanceController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Attendance::with('employee');
+
+        if ($request->filled('employee_id')) {
+            $query->where('employee_id', $request->integer('employee_id'));
+        }
+
+        if ($request->filled('date')) {
+            $query->where('date', $request->date('date'));
+        }
+
+        if ($request->filled('from')) {
+            $query->where('date', '>=', $request->date('from'));
+        }
+
+        if ($request->filled('to')) {
+            $query->where('date', '<=', $request->date('to'));
+        }
+
+        return response()->json($query->orderByDesc('date')->paginate(50));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'employee_id' => ['required', 'integer'],
+            'date' => ['nullable', 'date'],
+            'type' => ['required', 'in:check_in,check_out'],
+            'latitude' => ['nullable', 'numeric'],
+            'longitude' => ['nullable', 'numeric'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : Carbon::now()->toDateString();
+
+        $attendance = Attendance::firstOrNew([
+            'employee_id' => $data['employee_id'],
+            'date' => $date,
+        ]);
+
+        if ($data['type'] === 'check_in') {
+            $attendance->check_in = Carbon::now();
+        } else {
+            $attendance->check_out = Carbon::now();
+        }
+
+        if (isset($data['latitude'])) {
+            $attendance->latitude = $data['latitude'];
+        }
+
+        if (isset($data['longitude'])) {
+            $attendance->longitude = $data['longitude'];
+        }
+
+        if (isset($data['notes'])) {
+            $attendance->notes = $data['notes'];
+        }
+
+        $attendance->method = 'mobile';
+        $attendance->status = $this->calculateStatus($attendance);
+        $attendance->save();
+
+        return response()->json($attendance->load('employee'));
+    }
+
+    public function checkIn(Request $request)
+    {
+        $request->merge(['type' => 'check_in']);
+
+        return $this->store($request);
+    }
+
+    public function checkOut(Request $request)
+    {
+        $request->merge(['type' => 'check_out']);
+
+        return $this->store($request);
+    }
+
+    protected function calculateStatus(Attendance $attendance): string
+    {
+        $schedule = EmployeeSchedule::with('shift')
+            ->where('employee_id', $attendance->employee_id)
+            ->where('date', $attendance->date)
+            ->first();
+
+        if ($schedule === null || $schedule->shift === null) {
+            return 'present';
+        }
+
+        if ($schedule->status === 'off') {
+            return 'present';
+        }
+
+        if ($attendance->check_in === null) {
+            return 'absent';
+        }
+
+        $shift = $schedule->shift;
+
+        $shiftStart = Carbon::parse($attendance->date . ' ' . $shift->check_in_time);
+        $allowed = $shiftStart->copy()->addMinutes($shift->late_tolerance_minutes);
+
+        if ($attendance->check_in->gt($allowed)) {
+            return 'late';
+        }
+
+        return 'present';
+    }
+}
+

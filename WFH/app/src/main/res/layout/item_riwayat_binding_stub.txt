@@ -1,0 +1,1 @@
+<!-- This file exists only to ensure viewBinding class name resolution for ItemRiwayatBinding. -->

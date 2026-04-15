@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Models\FingerprintLog;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+
+class OvertimeReportController extends Controller
+{
+    public function index(Request $request)
+    {
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
+        $employeeId = $request->input('employee_id');
+
+        $employee = null;
+        $rows = [];
+        $totalMinutes = 0;
+
+        if ($employeeId) {
+            [$employee, $rows, $totalMinutes] = $this->buildData((int) $employeeId, $year, $month);
+        }
+
+        $employees = Employee::orderBy('name')->get();
+
+        return view('reports.overtime', compact('employees', 'employee', 'rows', 'totalMinutes', 'year', 'month', 'employeeId'));
+    }
+
+    public function pdf(Request $request)
+    {
+        $year = (int) $request->input('year');
+        $month = (int) $request->input('month');
+        $employeeId = (int) $request->input('employee_id');
+
+        [$employee, $rows, $totalMinutes] = $this->buildData($employeeId, $year, $month);
+
+        $pdf = Pdf::loadView('reports.overtime_pdf', [
+            'employee' => $employee,
+            'rows' => $rows,
+            'totalMinutes' => $totalMinutes,
+            'year' => $year,
+            'month' => $month,
+        ])->setPaper('a4', 'portrait');
+
+        $fileName = 'laporan_lembur_' . $employee->name . '_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
+    public function recap(Request $request)
+    {
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
+
+        $start = Carbon::create($year, $month, 1)->startOfDay();
+        $end = $start->copy()->endOfMonth()->endOfDay();
+
+        $logs = FingerprintLog::whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5])
+            ->orderBy('datetime')
+            ->get()
+            ->groupBy('employee_id');
+
+        $employees = Employee::whereIn('id', $logs->keys())->get()->keyBy('id');
+
+        $rows = [];
+
+        foreach ($logs as $employeeId => $items) {
+            $byDate = $items->groupBy(function (FingerprintLog $log) {
+                return $log->datetime->toDateString();
+            });
+
+            $totalMinutes = 0;
+
+            foreach ($byDate as $dateKey => $dayLogs) {
+                $overtimeIn = $dayLogs->where('event_type', 4)->sortBy('datetime')->first();
+                $overtimeOut = $dayLogs->where('event_type', 5)->sortByDesc('datetime')->first();
+
+                if ($overtimeIn === null || $overtimeOut === null) {
+                    continue;
+                }
+
+                $from = $overtimeIn->datetime->copy();
+                $to = $overtimeOut->datetime->copy();
+
+                if ($to->lte($from)) {
+                    continue;
+                }
+
+                $totalMinutes += $to->diffInMinutes($from);
+            }
+
+            $rows[] = [
+                'employee_id' => $employeeId,
+                'employee_name' => $employees[$employeeId]->name ?? '',
+                'total_minutes' => $totalMinutes,
+                'total_hours' => round($totalMinutes / 60, 2),
+            ];
+        }
+
+        return view('reports.overtime_recap', [
+            'rows' => $rows,
+            'year' => $year,
+            'month' => $month,
+        ]);
+    }
+
+    public function recapPdf(Request $request)
+    {
+        $year = (int) $request->input('year');
+        $month = (int) $request->input('month');
+
+        $start = Carbon::create($year, $month, 1)->startOfDay();
+        $end = $start->copy()->endOfMonth()->endOfDay();
+
+        $logs = FingerprintLog::whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5])
+            ->orderBy('datetime')
+            ->get()
+            ->groupBy('employee_id');
+
+        $employees = Employee::whereIn('id', $logs->keys())->get()->keyBy('id');
+
+        $rows = [];
+
+        foreach ($logs as $employeeId => $items) {
+            $byDate = $items->groupBy(function (FingerprintLog $log) {
+                return $log->datetime->toDateString();
+            });
+
+            $totalMinutes = 0;
+
+            foreach ($byDate as $dateKey => $dayLogs) {
+                $overtimeIn = $dayLogs->where('event_type', 4)->sortBy('datetime')->first();
+                $overtimeOut = $dayLogs->where('event_type', 5)->sortByDesc('datetime')->first();
+
+                if ($overtimeIn === null || $overtimeOut === null) {
+                    continue;
+                }
+
+                $from = $overtimeIn->datetime->copy();
+                $to = $overtimeOut->datetime->copy();
+
+                if ($to->lte($from)) {
+                    continue;
+                }
+
+                $totalMinutes += $to->diffInMinutes($from);
+            }
+
+            $rows[] = [
+                'employee_id' => $employeeId,
+                'employee_name' => $employees[$employeeId]->name ?? '',
+                'total_minutes' => $totalMinutes,
+                'total_hours' => round($totalMinutes / 60, 2),
+            ];
+        }
+
+        $pdf = Pdf::loadView('reports.overtime_recap_pdf', [
+            'rows' => $rows,
+            'year' => $year,
+            'month' => $month,
+        ])->setPaper('a4', 'portrait');
+
+        $fileName = 'rekap_lembur_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
+    protected function buildData(int $employeeId, int $year, int $month): array
+    {
+        $employee = Employee::findOrFail($employeeId);
+
+        $start = Carbon::create($year, $month, 1)->startOfDay();
+        $end = $start->copy()->endOfMonth()->endOfDay();
+
+        $logs = FingerprintLog::where('employee_id', $employeeId)
+            ->whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5])
+            ->orderBy('datetime')
+            ->get()
+            ->groupBy(function (FingerprintLog $log) {
+                return $log->datetime->toDateString();
+            });
+
+        $rows = [];
+        $totalMinutes = 0;
+
+        foreach ($logs as $dateKey => $items) {
+            $overtimeIn = $items->where('event_type', 4)->sortBy('datetime')->first();
+            $overtimeOut = $items->where('event_type', 5)->sortByDesc('datetime')->first();
+
+            if ($overtimeIn === null || $overtimeOut === null) {
+                continue;
+            }
+
+            $from = $overtimeIn->datetime->copy();
+            $to = $overtimeOut->datetime->copy();
+
+            if ($to->lte($from)) {
+                continue;
+            }
+
+            $minutes = max(0, $to->diffInMinutes($from));
+            $totalMinutes += $minutes;
+
+            $date = Carbon::parse($dateKey);
+
+            $rows[] = [
+                'date' => $date->format('d-m-Y'),
+                'day_name' => $date->translatedFormat('l'),
+                'start' => $from->format('H:i'),
+                'end' => $to->format('H:i'),
+                'minutes' => $minutes,
+                'hours' => round($minutes / 60, 2),
+            ];
+        }
+
+        return [$employee, $rows, max(0, $totalMinutes)];
+    }
+}

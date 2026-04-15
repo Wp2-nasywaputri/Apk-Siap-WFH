@@ -1,0 +1,136 @@
+@extends('layouts.app')
+
+@section('content')
+    <h1 class="h4 mb-3">Izin, Sakit, dan Koreksi Absensi</h1>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Entry Baru</h2>
+                    @php
+                        $leaveLabelMap = [
+                            'Masuk Terlambat > 2 Jam' => 'Izin Masuk Terlambat > 2 Jam',
+                            'Pulang Cepat' => 'Izin Pulang Cepat',
+                        ];
+                    @endphp
+
+                    <form method="post" action="{{ route('leaves.store') }}" class="row g-2">
+                        @csrf
+                        <div class="col-12">
+                            <label class="form-label">Pegawai</label>
+                            <select name="employee_id" class="form-select" required>
+                                <option value="">Pilih Pegawai</option>
+                                @foreach($employees as $employee)
+                                    <option value="{{ $employee->id }}" @if(request('employee_id') == $employee->id) selected @endif>
+                                        {{ $employee->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Tanggal</label>
+                            <input type="date" name="date" value="{{ request('date') }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Jenis</label>
+                            <select name="leave_type_id" class="form-select" required>
+                                <option value="">Pilih Jenis</option>
+                                @foreach($types as $type)
+                                    <option value="{{ $type->id }}">
+                                        {{ $leaveLabelMap[$type->name] ?? $type->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Keterangan (opsional)</label>
+                            <input type="text" name="description" class="form-control" maxlength="255">
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-primary">Simpan</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Riwayat Izin / Koreksi</h2>
+
+                    <form method="get" class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <select name="employee_id" class="form-select">
+                                <option value="">Semua Pegawai</option>
+                                @foreach($employees as $employee)
+                                    <option value="{{ $employee->id }}" @if(request('employee_id') == $employee->id) selected @endif>
+                                        {{ $employee->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select name="leave_type_id" class="form-select">
+                                <option value="">Semua Jenis</option>
+                                @foreach($types as $type)
+                                    <option value="{{ $type->id }}" @if(request('leave_type_id') == $type->id) selected @endif>
+                                        {{ $leaveLabelMap[$type->name] ?? $type->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" name="date" value="{{ request('date') }}" class="form-control">
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-outline-secondary w-100">Go</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Pegawai</th>
+                                <th>Jenis</th>
+                                <th>Keterangan</th>
+                                <th class="text-center" style="width: 80px;">Aksi</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            @forelse($leaves as $leave)
+                                <tr>
+                                    <td>{{ $leave->date->format('Y-m-d') }}</td>
+                                    <td>{{ optional($leave->employee)->name }}</td>
+                                    <td>
+                                        {{ $leaveLabelMap[optional($leave->type)->name] ?? optional($leave->type)->name }}
+                                    </td>
+                                    <td>{{ $leave->description }}</td>
+                                    <td class="text-center">
+                                        <form action="{{ route('leaves.destroy', $leave) }}" method="post" onsubmit="return confirm('Hapus data ini?');">
+                                            @csrf
+                                            @method('delete')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center">Belum ada data.</td>
+                                </tr>
+                            @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-2">
+                        {{ $leaves->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
