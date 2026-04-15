@@ -7,23 +7,30 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     public function login(Request $request)
     {
+        $request->merge([
+            'device_imei' => $request->input('device_imei') ?? $request->input('deviceId'),
+        ]);
+
         $credentials = $request->validate([
             'identity' => ['required', 'string'],
             'password' => ['required', 'string'],
+            'device_imei' => ['nullable', 'string', 'max:255'],
         ]);
 
         $identity = $credentials['identity'];
         $password = $credentials['password'];
+        $deviceImei = $credentials['device_imei'] ?? null;
 
         $user = null;
 
-        if (str_contains($identity, '@')) {
+        if (Str::contains($identity, '@')) {
             $user = User::where('email', $identity)->first();
         } else {
             $employee = Employee::where('nip', $identity)
@@ -41,9 +48,28 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('api')->plainTextToken;
-
         $employee = Employee::where('email', $user->email)->first();
+
+        if ($employee && $deviceImei) {
+            if ($employee->device_imei === null) {
+                $employee->device_imei = $deviceImei;
+                $employee->device_imei_locked = true;
+                $employee->device_imei_set_at = now();
+                $employee->save();
+            } elseif ($employee->device_imei_locked && $employee->device_imei !== $deviceImei) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Perangkat diganti. Hubungi admin untuk membuka lock IMEI.',
+                ], 423);
+            } elseif (! $employee->device_imei_locked && $employee->device_imei !== $deviceImei) {
+                $employee->device_imei = $deviceImei;
+                $employee->device_imei_locked = true;
+                $employee->device_imei_set_at = now();
+                $employee->save();
+            }
+        }
+
+        $token = $user->createToken('api')->plainTextToken;
 
         return response()->json([
             'token' => $token,

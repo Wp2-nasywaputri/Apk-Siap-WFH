@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
             LeaveTypeSeeder::class,
             SettingSeeder::class,
             EmployeeSeeder::class,
+            EmployeeUserSyncSeeder::class,
             AdminUserSeeder::class,
         ]);
     }

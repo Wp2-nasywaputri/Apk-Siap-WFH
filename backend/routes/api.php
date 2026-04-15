@@ -50,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('absen/pulang', [AttendanceController::class, 'mobileCheckOut']);
 
     Route::post('location-log', [LocationLogController::class, 'store']);
+    Route::post('location-log/mock-gps', [LocationLogController::class, 'reportMockGps']);
 
     Route::get('home-location', [HomeLocationController::class, 'show']);
     Route::post('home-location', [HomeLocationController::class, 'store']);

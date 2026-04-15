@@ -142,6 +142,10 @@ class EmployeePageController extends Controller
             $data['home_location_locked'] = false;
         }
 
+        if ($request->boolean('unlock_device_imei')) {
+            $data['device_imei_locked'] = false;
+        }
+
         $employee->update($data);
 
         return redirect()->route('employees.index');

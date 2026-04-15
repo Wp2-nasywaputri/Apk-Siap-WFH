@@ -49,6 +49,22 @@
                         <div><strong>Pendidikan Saat Ini</strong>: {{ $employee->current_education }}</div>
                     </div>
                     <div class="mb-2">
+                        @if($employee->mock_gps_detected)
+                            <span class="badge bg-danger">
+                                Pernah terdeteksi menggunakan GPS palsu
+                            </span>
+                            @if($employee->mock_gps_last_at)
+                                <span class="text-muted ms-2" style="font-size: 0.85rem;">
+                                    Terakhir: {{ $employee->mock_gps_last_at->format('d-m-Y H:i') }}
+                                </span>
+                            @endif
+                        @else
+                            <span class="badge bg-success">
+                                Belum terdeteksi menggunakan GPS palsu
+                            </span>
+                        @endif
+                    </div>
+                    <div class="mb-2">
                         <strong>Alamat</strong>:
                         <div>{{ $employee->address }}</div>
                     </div>

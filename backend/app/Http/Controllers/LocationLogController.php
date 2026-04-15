@@ -36,5 +36,20 @@ class LocationLogController extends Controller
             'id' => $log->id,
         ]);
     }
-}
 
+    public function reportMockGps(Request $request)
+    {
+        $user = $request->user();
+
+        $employee = Employee::where('email', $user->email)->firstOrFail();
+
+        $employee->mock_gps_detected = true;
+        $employee->mock_gps_last_at = Carbon::now();
+        $employee->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Mock GPS flag updated',
+        ]);
+    }
+}

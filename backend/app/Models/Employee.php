@@ -40,6 +40,11 @@ class Employee extends Model
         'home_longitude',
         'home_location_locked',
         'home_location_set_at',
+        'device_imei',
+        'device_imei_locked',
+        'device_imei_set_at',
+        'mock_gps_detected',
+        'mock_gps_last_at',
     ];
 
     protected $casts = [
@@ -50,6 +55,10 @@ class Employee extends Model
         'home_longitude' => 'float',
         'home_location_locked' => 'bool',
         'home_location_set_at' => 'datetime',
+        'device_imei_locked' => 'bool',
+        'device_imei_set_at' => 'datetime',
+        'mock_gps_detected' => 'bool',
+        'mock_gps_last_at' => 'datetime',
     ];
 
     public function type()

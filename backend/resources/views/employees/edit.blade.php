@@ -158,6 +158,26 @@
             </div>
         @endif
 
+        <div class="col-md-6">
+            <label class="form-label">Perangkat IMEI / Device ID</label>
+            <input type="text" class="form-control" value="{{ $employee->device_imei }}" disabled>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Status Perangkat</label>
+            <input type="text" class="form-control" value="{{ $employee->device_imei ? ($employee->device_imei_locked ? 'Terkunci pada perangkat ini' : 'Terdaftar, belum dikunci') : 'Belum terdaftar' }}" disabled>
+        </div>
+
+        @if($employee->device_imei_locked)
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" name="unlock_device_imei" value="1" id="unlock_device_imei">
+                    <label class="form-check-label" for="unlock_device_imei">
+                        Buka lock IMEI (izinkan login dari perangkat baru)
+                    </label>
+                </div>
+            </div>
+        @endif
+
         <div class="col-12">
             <button type="submit" class="btn btn-primary">Simpan</button>
             <a href="{{ route('employees.index') }}" class="btn btn-secondary">Batal</a>
