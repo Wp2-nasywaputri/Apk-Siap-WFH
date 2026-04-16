@@ -41,15 +41,13 @@ class HomeLocationController extends Controller
         $employee->home_latitude = $data['latitude'];
         $employee->home_longitude = $data['longitude'];
         $employee->home_location_set_at = Carbon::now();
-        $employee->home_location_locked = true;
         $employee->save();
 
         return response()->json([
             'success' => true,
             'latitude' => $employee->home_latitude,
             'longitude' => $employee->home_longitude,
-            'locked' => true,
+            'locked' => (bool) $employee->home_location_locked,
         ]);
     }
 }
-
