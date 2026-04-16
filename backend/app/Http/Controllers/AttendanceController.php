@@ -132,6 +132,38 @@ class AttendanceController extends Controller
         return $this->store($request);
     }
 
+    public function mobileHistory(Request $request)
+    {
+        $user = $request->user();
+
+        $employee = Employee::where('email', $user->email)->firstOrFail();
+
+        $start = $request->query('start_date');
+        $end = $request->query('end_date');
+
+        $query = Attendance::where('employee_id', $employee->id);
+
+        if ($start) {
+            $query->where('date', '>=', Carbon::parse($start)->toDateString());
+        }
+
+        if ($end) {
+            $query->where('date', '<=', Carbon::parse($end)->toDateString());
+        }
+
+        $items = $query->orderBy('date')->get()->map(function (Attendance $attendance) {
+            return [
+                'id' => $attendance->id,
+                'date' => optional($attendance->date)->toDateString(),
+                'checkIn' => optional($attendance->check_in)->format('H:i'),
+                'checkOut' => optional($attendance->check_out)->format('H:i'),
+                'status' => $attendance->status,
+            ];
+        });
+
+        return response()->json($items->values());
+    }
+
     protected function calculateStatus(Attendance $attendance): string
     {
         $schedule = EmployeeSchedule::with('shift')
