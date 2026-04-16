@@ -34,8 +34,9 @@
                         @csrf
 
                         <div class="mb-3">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" value="{{ old('email') }}" class="form-control" required autofocus>
+                            <label class="form-label">NIP / NIK / Email</label>
+                            <input type="text" name="identity" value="{{ old('identity') }}" class="form-control" required autofocus>
+                            <div class="form-text">Anda dapat login menggunakan NIP, NIK, atau email yang terdaftar.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Password</label>
@@ -48,7 +49,7 @@
 
                         @if($errors->any())
                             <div class="alert alert-danger py-2" style="font-size: 0.85rem;">
-                                {{ $errors->first('email') }}
+                                {{ $errors->first('identity') }}
                             </div>
                         @endif
 
@@ -64,4 +65,3 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
-

@@ -184,15 +184,18 @@
             <input type="text" class="form-control" value="{{ $employee->home_location_locked ? 'Terkunci (di-set dari aplikasi)' : 'Tidak terkunci (dapat diubah dari aplikasi)' }}" disabled>
         </div>
 
-        <div class="col-12">
-            <div class="form-check mt-2">
-                <input class="form-check-input" type="checkbox" name="home_location_locked" value="1" id="home_location_locked"
-                       @if(old('home_location_locked', $employee->home_location_locked)) checked @endif>
-                <label class="form-check-label" for="home_location_locked">
-                    Kunci lokasi rumah (jika dicentang, pegawai tidak bisa mengubah dari aplikasi)
-                </label>
+        @if(isset($isAdmin) && $isAdmin)
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input type="hidden" name="home_location_locked" value="0">
+                    <input class="form-check-input" type="checkbox" name="home_location_locked" value="1" id="home_location_locked"
+                           @if(old('home_location_locked', $employee->home_location_locked) == true) checked @endif>
+                    <label class="form-check-label" for="home_location_locked">
+                        Kunci lokasi rumah (jika dicentang, pegawai tidak bisa mengubah dari aplikasi)
+                    </label>
+                </div>
             </div>
-        </div>
+        @endif
 
         <div class="col-md-6">
             <label class="form-label">Perangkat IMEI / Device ID</label>
@@ -203,15 +206,18 @@
             <input type="text" class="form-control" value="{{ $employee->device_imei ? ($employee->device_imei_locked ? 'Terkunci pada perangkat ini' : 'Terdaftar, tidak dikunci (bisa pindah perangkat)') : 'Belum terdaftar' }}" disabled>
         </div>
 
-        <div class="col-12">
-            <div class="form-check mt-2">
-                <input class="form-check-input" type="checkbox" name="device_imei_locked" value="1" id="device_imei_locked"
-                       @if(old('device_imei_locked', $employee->device_imei_locked)) checked @endif>
-                <label class="form-check-label" for="device_imei_locked">
-                    Kunci IMEI pada perangkat ini (jika dicentang, hanya bisa login dari perangkat ini)
-                </label>
+        @if(isset($isAdmin) && $isAdmin)
+            <div class="col-12">
+                <div class="form-check mt-2">
+                    <input type="hidden" name="device_imei_locked" value="0">
+                    <input class="form-check-input" type="checkbox" name="device_imei_locked" value="1" id="device_imei_locked"
+                           @if(old('device_imei_locked', $employee->device_imei_locked) == true) checked @endif>
+                    <label class="form-check-label" for="device_imei_locked">
+                        Kunci IMEI pada perangkat ini (jika dicentang, hanya bisa login dari perangkat ini)
+                    </label>
+                </div>
             </div>
-        </div>
+        @endif
 
         <div class="col-12">
             <button type="submit" class="btn btn-primary">Simpan</button>

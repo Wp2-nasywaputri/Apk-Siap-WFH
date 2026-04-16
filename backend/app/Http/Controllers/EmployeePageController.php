@@ -22,7 +22,7 @@ class EmployeePageController extends Controller
     {
         $user = auth()->user();
 
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         if (! $isAdmin && $user) {
             $employee = Employee::where('email', $user->email)->first();
@@ -135,14 +135,20 @@ class EmployeePageController extends Controller
 
     public function edit(Employee $employee)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
         $types = EmployeeType::orderBy('name')->get();
         $templates = ScheduleTemplate::orderBy('name')->get();
 
-        return view('employees.edit', compact('employee', 'types', 'templates'));
+        return view('employees.edit', compact('employee', 'types', 'templates', 'isAdmin'));
     }
 
     public function update(Request $request, Employee $employee)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip,' . $employee->id],
@@ -176,8 +182,10 @@ class EmployeePageController extends Controller
             $data['status'] = 'active';
         }
 
-        $data['home_location_locked'] = $request->has('home_location_locked');
-        $data['device_imei_locked'] = $request->has('device_imei_locked');
+        if ($isAdmin) {
+            $data['home_location_locked'] = $request->boolean('home_location_locked');
+            $data['device_imei_locked'] = $request->boolean('device_imei_locked');
+        }
 
         if ($request->hasFile('photo')) {
             if ($employee->photo_path) {

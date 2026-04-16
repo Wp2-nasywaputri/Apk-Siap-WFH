@@ -13,7 +13,7 @@ class AttendancePageController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $selfEmployee = null;
 
@@ -110,7 +110,7 @@ class AttendancePageController extends Controller
     {
         $user = auth()->user();
 
-        if (! $user || $user->email !== 'kankerry@gmail.com') {
+        if (! $user || ! $user->isAdmin()) {
             abort(403);
         }
     }

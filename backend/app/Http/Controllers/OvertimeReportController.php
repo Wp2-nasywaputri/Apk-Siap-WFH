@@ -19,7 +19,7 @@ class OvertimeReportController extends Controller
         $employeeId = $request->input('employee_id');
 
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $selfEmployee = null;
 
@@ -51,7 +51,7 @@ class OvertimeReportController extends Controller
     public function pdf(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
@@ -88,7 +88,7 @@ class OvertimeReportController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();

@@ -22,6 +22,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'user_type',
         'password',
     ];
 
@@ -46,5 +47,19 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        if ($this->user_type === 'admin' || $this->user_type === 'superadmin') {
+            return true;
+        }
+
+        return $this->email === 'kankerry@gmail.com';
+    }
+
+    public function isEmployee(): bool
+    {
+        return $this->user_type === 'employee';
     }
 }

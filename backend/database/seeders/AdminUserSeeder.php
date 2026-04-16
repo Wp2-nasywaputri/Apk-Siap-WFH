@@ -13,9 +13,9 @@ class AdminUserSeeder extends Seeder
             ['email' => 'kankerry@gmail.com'],
             [
                 'name' => 'Admin Bawaslu',
+                'user_type' => 'superadmin',
                 'password' => 'visitek19',
             ]
         );
     }
 }
-

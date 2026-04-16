@@ -28,6 +28,7 @@ class EmployeeUserSyncSeeder extends Seeder
                 ['email' => $email],
                 [
                     'name' => $employee->name,
+                    'user_type' => 'employee',
                     'password' => '123',
                 ]
             );
@@ -39,4 +40,3 @@ class EmployeeUserSyncSeeder extends Seeder
         }
     }
 }
-

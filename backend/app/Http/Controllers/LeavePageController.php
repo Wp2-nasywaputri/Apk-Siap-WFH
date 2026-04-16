@@ -13,7 +13,7 @@ class LeavePageController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $employees = Employee::orderBy('name')->get();
         $types = LeaveType::orderBy('name')->get();
@@ -51,7 +51,7 @@ class LeavePageController extends Controller
     public function store(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $data = $request->validate([
             'employee_id' => ['required', 'exists:employees,id'],
@@ -78,7 +78,7 @@ class LeavePageController extends Controller
     public function destroy(LeaveRequest $leave)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         if (! $isAdmin && $user) {
             $employee = Employee::where('email', $user->email)->first();

@@ -82,7 +82,7 @@
             Absensi Bawaslu
         </div>
         @php
-            $isAdmin = auth()->check() && auth()->user()->email === 'kankerry@gmail.com';
+            $isAdmin = auth()->check() && auth()->user()->isAdmin();
         @endphp
         <nav class="flex-grow-1">
             <div class="nav-group-title">Main</div>

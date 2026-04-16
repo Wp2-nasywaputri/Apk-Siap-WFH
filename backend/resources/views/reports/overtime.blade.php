@@ -2,7 +2,7 @@
 
 @section('content')
     @php
-        $isAdmin = auth()->check() && auth()->user()->email === 'kankerry@gmail.com';
+        $isAdmin = auth()->check() && auth()->user()->isAdmin();
     @endphp
     <h1 class="h4 mb-3">Laporan Lembur Pegawai</h1>
 

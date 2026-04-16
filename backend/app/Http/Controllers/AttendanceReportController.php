@@ -31,7 +31,7 @@ class AttendanceReportController extends Controller
         $employeeId = $request->input('employee_id');
 
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $selfEmployee = null;
 
@@ -96,7 +96,7 @@ class AttendanceReportController extends Controller
     public function pdf(Request $request)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+        $isAdmin = $user && $user->isAdmin();
 
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
