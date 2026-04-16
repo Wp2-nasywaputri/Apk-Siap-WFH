@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Employee;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
@@ -11,10 +12,24 @@ class AttendancePageController extends Controller
 {
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+        $selfEmployee = null;
+
         $query = Attendance::with('employee');
 
-        if ($request->filled('employee_id')) {
-            $query->where('employee_id', $request->integer('employee_id'));
+        if ($isAdmin) {
+            if ($request->filled('employee_id')) {
+                $query->where('employee_id', $request->integer('employee_id'));
+            }
+        } elseif ($user) {
+            $selfEmployee = Employee::where('email', $user->email)->first();
+            if ($selfEmployee) {
+                $query->where('employee_id', $selfEmployee->id);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if ($request->filled('date')) {
@@ -30,9 +45,73 @@ class AttendancePageController extends Controller
         }
 
         $attendances = $query->orderByDesc('date')->paginate(20)->withQueryString();
-        $employees = Employee::orderBy('name')->get();
 
-        return view('attendances.index', compact('attendances', 'employees'));
+        $employees = $isAdmin
+            ? Employee::orderBy('name')->get()
+            : ($selfEmployee ? collect([$selfEmployee]) : collect());
+
+        return view('attendances.index', compact('attendances', 'employees', 'selfEmployee'));
+    }
+
+    public function edit(Attendance $attendance)
+    {
+        $this->ensureAdmin();
+
+        return view('attendances.edit', compact('attendance'));
+    }
+
+    public function update(Request $request, Attendance $attendance)
+    {
+        $this->ensureAdmin();
+
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'check_in_time' => ['nullable', 'date_format:H:i'],
+            'check_out_time' => ['nullable', 'date_format:H:i'],
+            'status' => ['required', 'in:present,late,absent'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $attendance->date = Carbon::parse($data['date'])->toDateString();
+
+        if (! empty($data['check_in_time'])) {
+            $attendance->check_in = Carbon::parse($data['date'].' '.$data['check_in_time']);
+        } else {
+            $attendance->check_in = null;
+        }
+
+        if (! empty($data['check_out_time'])) {
+            $attendance->check_out = Carbon::parse($data['date'].' '.$data['check_out_time']);
+        } else {
+            $attendance->check_out = null;
+        }
+
+        $attendance->status = $data['status'];
+        $attendance->notes = $data['notes'] ?? null;
+        $attendance->save();
+
+        return redirect()
+            ->route('attendances.index', $request->only('employee_id', 'from', 'to'))
+            ->with('status', 'Data absensi berhasil diperbarui.');
+    }
+
+    public function destroy(Attendance $attendance)
+    {
+        $this->ensureAdmin();
+
+        $attendance->delete();
+
+        return redirect()
+            ->route('attendances.index')
+            ->with('status', 'Data absensi berhasil dihapus.');
+    }
+
+    private function ensureAdmin(): void
+    {
+        $user = auth()->user();
+
+        if (! $user || $user->email !== 'kankerry@gmail.com') {
+            abort(403);
+        }
     }
 }
-

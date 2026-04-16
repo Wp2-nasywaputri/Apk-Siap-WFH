@@ -18,6 +18,21 @@ class OvertimeReportController extends Controller
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
 
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+        $selfEmployee = null;
+
+        if (! $isAdmin && $user) {
+            $selfEmployee = Employee::where('email', $user->email)->first();
+
+            if ($selfEmployee) {
+                $employeeId = $selfEmployee->id;
+            } else {
+                $employeeId = null;
+            }
+        }
+
         $employee = null;
         $rows = [];
         $totalMinutes = 0;
@@ -26,16 +41,31 @@ class OvertimeReportController extends Controller
             [$employee, $rows, $totalMinutes] = $this->buildData((int) $employeeId, $year, $month);
         }
 
-        $employees = Employee::orderBy('name')->get();
+        $employees = $isAdmin
+            ? Employee::orderBy('name')->get()
+            : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
         return view('reports.overtime', compact('employees', 'employee', 'rows', 'totalMinutes', 'year', 'month', 'employeeId'));
     }
 
     public function pdf(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
+
+        if (! $isAdmin && $user) {
+            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+
+            $employeeId = (int) $selfEmployeeId;
+        }
 
         [$employee, $rows, $totalMinutes] = $this->buildData($employeeId, $year, $month);
 
@@ -57,12 +87,30 @@ class OvertimeReportController extends Controller
         $now = Carbon::now();
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
 
-        $logs = FingerprintLog::whereBetween('datetime', [$start, $end])
-            ->whereIn('event_type', [4, 5])
+        $query = FingerprintLog::whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5]);
+
+        if (! $isAdmin && $user) {
+            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+
+            if (! $selfEmployeeId) {
+                return view('reports.overtime_recap', [
+                    'rows' => [],
+                    'year' => $year,
+                    'month' => $month,
+                ]);
+            }
+
+            $query->where('employee_id', $selfEmployeeId);
+        }
+
+        $logs = $query
             ->orderBy('datetime')
             ->get()
             ->groupBy('employee_id');
@@ -113,14 +161,29 @@ class OvertimeReportController extends Controller
 
     public function recapPdf(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
 
-        $logs = FingerprintLog::whereBetween('datetime', [$start, $end])
-            ->whereIn('event_type', [4, 5])
+        $query = FingerprintLog::whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5]);
+
+        if (! $isAdmin && $user) {
+            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+
+            $query->where('employee_id', $selfEmployeeId);
+        }
+
+        $logs = $query
             ->orderBy('datetime')
             ->get()
             ->groupBy('employee_id');

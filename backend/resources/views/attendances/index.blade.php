@@ -5,16 +5,25 @@
 @endphp
 
 @section('content')
+    @php
+        $isAdmin = auth()->check() && auth()->user()->email === 'kankerry@gmail.com';
+    @endphp
     <h1 class="h4 mb-3">Rekap Absensi</h1>
 
     <form method="get" class="row g-2 mb-3">
         <div class="col-md-3">
-            <select name="employee_id" class="form-select">
-                <option value="">Semua Pegawai</option>
-                @foreach($employees as $employee)
-                    <option value="{{ $employee->id }}" @if(request('employee_id') == $employee->id) selected @endif>{{ $employee->name }}</option>
-                @endforeach
-            </select>
+            @if($isAdmin)
+                <select name="employee_id" class="form-select">
+                    <option value="">Semua Pegawai</option>
+                    @foreach($employees as $employee)
+                        <option value="{{ $employee->id }}" @if(request('employee_id') == $employee->id) selected @endif>{{ $employee->name }}</option>
+                    @endforeach
+                </select>
+            @else
+                <input type="text" class="form-control"
+                       value="{{ optional($selfEmployee)->name ?? 'Tidak ada data pegawai' }}"
+                       disabled>
+            @endif
         </div>
         <div class="col-md-2">
             <input type="date" name="from" value="{{ request('from') }}" class="form-control" placeholder="Dari">
@@ -38,6 +47,9 @@
                 <th>Pulang</th>
                 <th>Status</th>
                 <th>Catatan</th>
+                @if($isAdmin)
+                    <th class="text-center" style="width: 140px;">Aksi</th>
+                @endif
             </tr>
             </thead>
             <tbody>
@@ -78,10 +90,27 @@
                             -
                         @endif
                     </td>
+                    @if($isAdmin)
+                        <td class="text-center">
+                            <a href="{{ route('attendances.edit', $attendance) }}" class="btn btn-sm btn-outline-primary">
+                                Edit
+                            </a>
+                            <form action="{{ route('attendances.destroy', $attendance) }}"
+                                  method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Hapus data absensi ini?');">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    Hapus
+                                </button>
+                            </form>
+                        </td>
+                    @endif
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="text-center">Belum ada data absensi.</td>
+                    <td colspan="{{ $isAdmin ? 8 : 7 }}" class="text-center">Belum ada data absensi.</td>
                 </tr>
             @endforelse
             </tbody>

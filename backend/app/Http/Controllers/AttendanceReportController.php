@@ -30,6 +30,21 @@ class AttendanceReportController extends Controller
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
 
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+        $selfEmployee = null;
+
+        if (! $isAdmin && $user) {
+            $selfEmployee = Employee::where('email', $user->email)->first();
+
+            if ($selfEmployee) {
+                $employeeId = $selfEmployee->id;
+            } else {
+                $employeeId = null;
+            }
+        }
+
         $employee = null;
         $rows = [];
         $summaryLateMinutes = 0;
@@ -61,7 +76,9 @@ class AttendanceReportController extends Controller
             }
         }
 
-        $employees = Employee::orderBy('name')->get();
+        $employees = $isAdmin
+            ? Employee::orderBy('name')->get()
+            : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
         return view('reports.attendance', compact(
             'employees',
@@ -78,9 +95,22 @@ class AttendanceReportController extends Controller
 
     public function pdf(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
+
+        if (! $isAdmin && $user) {
+            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+
+            $employeeId = (int) $selfEmployeeId;
+        }
 
         [$employee, $rows] = $this->buildData($employeeId, $year, $month);
 

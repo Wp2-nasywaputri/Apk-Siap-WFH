@@ -54,6 +54,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('employees/children-birth-certificates/{certificate}', [EmployeePageController::class, 'destroyChild'])->name('employees.child.destroy');
 
     Route::get('attendances', [AttendancePageController::class, 'index'])->name('attendances.index');
+    Route::get('attendances/{attendance}/edit', [AttendancePageController::class, 'edit'])->name('attendances.edit');
+    Route::put('attendances/{attendance}', [AttendancePageController::class, 'update'])->name('attendances.update');
+    Route::delete('attendances/{attendance}', [AttendancePageController::class, 'destroy'])->name('attendances.destroy');
 
     Route::get('leaves', [LeavePageController::class, 'index'])->name('leaves.index');
     Route::post('leaves', [LeavePageController::class, 'store'])->name('leaves.store');

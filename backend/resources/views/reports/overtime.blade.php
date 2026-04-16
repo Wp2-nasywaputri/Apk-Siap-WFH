@@ -1,19 +1,28 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $isAdmin = auth()->check() && auth()->user()->email === 'kankerry@gmail.com';
+    @endphp
     <h1 class="h4 mb-3">Laporan Lembur Pegawai</h1>
 
     <form method="get" class="row g-2 mb-3">
         <div class="col-md-3">
             <label class="form-label">Pegawai</label>
-            <select name="employee_id" class="form-select" required>
-                <option value="">Pilih Pegawai</option>
-                @foreach($employees as $item)
-                    <option value="{{ $item->id }}" @if($employeeId == $item->id) selected @endif>
-                        {{ $item->name }}
-                    </option>
-                @endforeach
-            </select>
+            @if($isAdmin)
+                <select name="employee_id" class="form-select" required>
+                    <option value="">Pilih Pegawai</option>
+                    @foreach($employees as $item)
+                        <option value="{{ $item->id }}" @if($employeeId == $item->id) selected @endif>
+                            {{ $item->name }}
+                        </option>
+                    @endforeach
+                </select>
+            @else
+                <input type="text" class="form-control"
+                       value="{{ optional($employees->first())->name ?? 'Tidak ada data pegawai' }}"
+                       disabled>
+            @endif
         </div>
         <div class="col-md-2">
             <label class="form-label">Tahun</label>
@@ -83,4 +92,3 @@
         </div>
     @endif
 @endsection
-

@@ -12,13 +12,27 @@ class LeavePageController extends Controller
 {
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
         $employees = Employee::orderBy('name')->get();
         $types = LeaveType::orderBy('name')->get();
 
         $query = LeaveRequest::with(['employee', 'type']);
 
-        if ($request->filled('employee_id')) {
-            $query->where('employee_id', $request->integer('employee_id'));
+        if ($isAdmin) {
+            if ($request->filled('employee_id')) {
+                $query->where('employee_id', $request->integer('employee_id'));
+            }
+        } elseif ($user) {
+            $employee = Employee::where('email', $user->email)->first();
+            if ($employee) {
+                $query->where('employee_id', $employee->id);
+                $employees = collect([$employee]);
+            } else {
+                $query->whereRaw('1 = 0');
+                $employees = collect();
+            }
         }
 
         if ($request->filled('leave_type_id')) {
@@ -31,17 +45,25 @@ class LeavePageController extends Controller
 
         $leaves = $query->orderByDesc('date')->paginate(20)->withQueryString();
 
-        return view('leaves.index', compact('employees', 'types', 'leaves'));
+        return view('leaves.index', compact('employees', 'types', 'leaves', 'isAdmin'));
     }
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
         $data = $request->validate([
             'employee_id' => ['required', 'exists:employees,id'],
             'date' => ['required', 'date'],
             'leave_type_id' => ['required', 'exists:leave_types,id'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::where('email', $user->email)->firstOrFail();
+            $data['employee_id'] = $employee->id;
+        }
 
         $data['status'] = 'approved';
 
@@ -55,9 +77,18 @@ class LeavePageController extends Controller
 
     public function destroy(LeaveRequest $leave)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::where('email', $user->email)->first();
+            if (! $employee || $employee->id !== $leave->employee_id) {
+                abort(403);
+            }
+        }
+
         $leave->delete();
 
         return redirect()->route('leaves.index');
     }
 }
-

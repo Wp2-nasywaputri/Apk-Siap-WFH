@@ -20,6 +20,18 @@ class EmployeePageController extends Controller
 {
     public function index(Request $request)
     {
+        $user = auth()->user();
+
+        $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::where('email', $user->email)->first();
+
+            if ($employee) {
+                return redirect()->route('employees.show', $employee);
+            }
+        }
+
         $query = Employee::with('type');
 
         if ($request->filled('search')) {

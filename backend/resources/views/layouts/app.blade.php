@@ -73,63 +73,70 @@
         <div class="brand">
             Absensi Bawaslu
         </div>
+        @php
+            $isAdmin = auth()->check() && auth()->user()->email === 'kankerry@gmail.com';
+        @endphp
         <nav class="flex-grow-1">
             <div class="nav-group-title">Main</div>
-            <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
-                <span class="icon">🏠</span> Dashboard
-            </a>
+            @if($isAdmin)
+                <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
+                    <span class="icon">🏠</span> Dashboard
+                </a>
+            @endif
             <a href="{{ url('/employees') }}" class="nav-link {{ request()->is('employees*') ? 'active' : '' }}">
                 <span class="icon">👤</span> Pegawai
             </a>
 
-            <div class="nav-group-title">Absensi</div>
-            <a href="{{ route('attendances.index') }}" class="nav-link {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
-                <span class="icon">📅</span> Rekap Harian
-            </a>
-            <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
-                <span class="icon">📝</span> Izin & Koreksi
-            </a>
-            <a href="{{ route('fingerprint.import') }}" class="nav-link {{ request()->routeIs('fingerprint.import*') ? 'active' : '' }}">
-                <span class="icon">📥</span> Import Fingerprint
-            </a>
+            @if($isAdmin)
+                <div class="nav-group-title">Absensi</div>
+                <a href="{{ route('attendances.index') }}" class="nav-link {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
+                    <span class="icon">📅</span> Rekap Harian
+                </a>
+                <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
+                    <span class="icon">📝</span> Izin & Koreksi
+                </a>
+                <a href="{{ route('fingerprint.import') }}" class="nav-link {{ request()->routeIs('fingerprint.import*') ? 'active' : '' }}">
+                    <span class="icon">📥</span> Import Fingerprint
+                </a>
 
-            <div class="nav-group-title">Jadwal</div>
-            <a href="{{ route('templates.index') }}" class="nav-link {{ request()->routeIs('templates.*') ? 'active' : '' }}">
-                <span class="icon">🗓️</span> Template Jadwal
-            </a>
-            <a href="{{ route('shifts.index') }}" class="nav-link {{ request()->routeIs('shifts.*') ? 'active' : '' }}">
-                <span class="icon">⏰</span> Shift Kerja
-            </a>
-            <a href="{{ route('holidays.index') }}" class="nav-link {{ request()->routeIs('holidays.*') ? 'active' : '' }}">
-                <span class="icon">📅</span> Hari Libur
-            </a>
-            <a href="{{ route('schedule.generate.index') }}" class="nav-link {{ request()->routeIs('schedule.generate.*') ? 'active' : '' }}">
-                <span class="icon">⚙️</span> Generate Jadwal
-            </a>
+                <div class="nav-group-title">Jadwal</div>
+                <a href="{{ route('templates.index') }}" class="nav-link {{ request()->routeIs('templates.*') ? 'active' : '' }}">
+                    <span class="icon">🗓️</span> Template Jadwal
+                </a>
+                <a href="{{ route('shifts.index') }}" class="nav-link {{ request()->routeIs('shifts.*') ? 'active' : '' }}">
+                    <span class="icon">⏰</span> Shift Kerja
+                </a>
+                <a href="{{ route('holidays.index') }}" class="nav-link {{ request()->routeIs('holidays.*') ? 'active' : '' }}">
+                    <span class="icon">📅</span> Hari Libur
+                </a>
+                <a href="{{ route('schedule.generate.index') }}" class="nav-link {{ request()->routeIs('schedule.generate.*') ? 'active' : '' }}">
+                    <span class="icon">⚙️</span> Generate Jadwal
+                </a>
 
-            <div class="nav-group-title">Monitoring</div>
-            <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
-                <span class="icon">📊</span> Performance & Tukin
-            </a>
-            <a href="{{ route('monitoring.wfh.index') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.*') ? 'active' : '' }}">
-                <span class="icon">📍</span> Monitoring WFH
-            </a>
+                <div class="nav-group-title">Monitoring</div>
+                <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
+                    <span class="icon">📊</span> Performance & Tukin
+                </a>
+                <a href="{{ route('monitoring.wfh.index') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.*') ? 'active' : '' }}">
+                    <span class="icon">📍</span> Monitoring WFH
+                </a>
 
-            <div class="nav-group-title">Laporan</div>
-            <a href="{{ route('reports.attendance') }}" class="nav-link {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
-                <span class="icon">📄</span> Daftar Hadir
-            </a>
-            <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
-                <span class="icon">⏱️</span> Laporan Lembur
-            </a>
+                <div class="nav-group-title">Laporan</div>
+                <a href="{{ route('reports.attendance') }}" class="nav-link {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
+                    <span class="icon">📄</span> Daftar Hadir
+                </a>
+                <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
+                    <span class="icon">⏱️</span> Laporan Lembur
+                </a>
 
-            <div class="nav-group-title">Pengaturan</div>
-            <a href="{{ route('settings.performance') }}" class="nav-link {{ request()->routeIs('settings.performance*') ? 'active' : '' }}">
-                <span class="icon">⚙️</span> Potongan & Lembur
-            </a>
-            <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
-                <span class="icon">👥</span> Manajemen Users
-            </a>
+                <div class="nav-group-title">Pengaturan</div>
+                <a href="{{ route('settings.performance') }}" class="nav-link {{ request()->routeIs('settings.performance*') ? 'active' : '' }}">
+                    <span class="icon">⚙️</span> Potongan & Lembur
+                </a>
+                <a href="{{ route('users.index') }}" class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                    <span class="icon">👥</span> Manajemen Users
+                </a>
+            @endif
         </nav>
     </aside>
 
