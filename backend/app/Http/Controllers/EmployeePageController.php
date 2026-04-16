@@ -144,6 +144,8 @@ class EmployeePageController extends Controller
 
         if ($request->boolean('unlock_device_imei')) {
             $data['device_imei_locked'] = false;
+            $data['device_imei'] = null;
+            $data['device_imei_set_at'] = null;
         }
 
         $employee->update($data);
