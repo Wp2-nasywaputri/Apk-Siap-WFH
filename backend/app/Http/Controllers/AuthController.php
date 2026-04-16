@@ -42,10 +42,18 @@ class AuthController extends Controller
             }
         }
 
-        if (! $user || ! Hash::check($password, $user->password)) {
-            throw ValidationException::withMessages([
-                'identity' => ['The provided credentials are incorrect.'],
-            ]);
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Username tidak ditemukan.',
+            ], 404);
+        }
+
+        if (! Hash::check($password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Password salah.',
+            ], 422);
         }
 
         $employee = Employee::where('email', $user->email)->first();
