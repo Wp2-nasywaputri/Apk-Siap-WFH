@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@php
+    use Illuminate\Support\Str;
+@endphp
+
 @section('content')
     <h1 class="h4 mb-3">Detail Pegawai</h1>
 
@@ -9,6 +13,11 @@
                 <div class="col-md-3">
                     @if($employee->photo_path)
                         <img src="{{ asset('storage/' . $employee->photo_path) }}" alt="Foto Pegawai" class="img-fluid rounded mb-2">
+                    @else
+                        <div class="border rounded d-flex align-items-center justify-content-center mb-2"
+                             style="width: 100%; max-width: 220px; height: 220px; background-color: #f8f9fa;">
+                            <span class="text-muted">Tidak ada foto</span>
+                        </div>
                     @endif
                 </div>
                 <div class="col-md-9">
@@ -68,6 +77,56 @@
                         <strong>Alamat</strong>:
                         <div>{{ $employee->address }}</div>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            Dokumen Utama
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    @if($employee->ktp_path)
+                        @php $ext = strtolower(pathinfo($employee->ktp_path, PATHINFO_EXTENSION)); @endphp
+                        <div class="mb-2">
+                            <strong>KTP:</strong>
+                            <a href="{{ asset('storage/' . $employee->ktp_path) }}" target="_blank">
+                                Lihat {{ $ext === 'pdf' ? 'PDF' : 'gambar' }}
+                            </a>
+                        </div>
+                    @endif
+                    @if($employee->kk_path)
+                        @php $ext = strtolower(pathinfo($employee->kk_path, PATHINFO_EXTENSION)); @endphp
+                        <div class="mb-2">
+                            <strong>KK:</strong>
+                            <a href="{{ asset('storage/' . $employee->kk_path) }}" target="_blank">
+                                Lihat {{ $ext === 'pdf' ? 'PDF' : 'gambar' }}
+                            </a>
+                        </div>
+                    @endif
+                </div>
+                <div class="col-md-6">
+                    @if($employee->npwp_path)
+                        @php $ext = strtolower(pathinfo($employee->npwp_path, PATHINFO_EXTENSION)); @endphp
+                        <div class="mb-2">
+                            <strong>NPWP:</strong>
+                            <a href="{{ asset('storage/' . $employee->npwp_path) }}" target="_blank">
+                                Lihat {{ $ext === 'pdf' ? 'PDF' : 'gambar' }}
+                            </a>
+                        </div>
+                    @endif
+                    @if($employee->bpjs_path)
+                        @php $ext = strtolower(pathinfo($employee->bpjs_path, PATHINFO_EXTENSION)); @endphp
+                        <div class="mb-2">
+                            <strong>BPJS:</strong>
+                            <a href="{{ asset('storage/' . $employee->bpjs_path) }}" target="_blank">
+                                Lihat {{ $ext === 'pdf' ? 'PDF' : 'gambar' }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -158,6 +217,7 @@
                         <th>Tahun Lulus</th>
                         <th>IPK</th>
                         <th>Terakhir</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -171,6 +231,13 @@
                             <td>{{ $item->year_end }}</td>
                             <td>{{ $item->gpa }}</td>
                             <td>{{ $item->is_last ? 'Ya' : '' }}</td>
+                            <td>
+                                @if($item->certificate_path)
+                                    <a href="{{ asset('storage/' . $item->certificate_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.education.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pendidikan ini?');">
                                     @csrf
@@ -224,6 +291,7 @@
                         <th>Tanggal Mulai</th>
                         <th>Tanggal Selesai</th>
                         <th>No. SK</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -235,6 +303,13 @@
                             <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
                             <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
                             <td>{{ $item->decree_number }}</td>
+                            <td>
+                                @if($item->decree_path)
+                                    <a href="{{ asset('storage/' . $item->decree_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.job.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat jabatan ini?');">
                                     @csrf
@@ -282,8 +357,9 @@
                     <tr>
                         <th>Pangkat</th>
                         <th>Golongan</th>
-                        <th>TMT</th>
+                        <th>Tanggal Berlaku</th>
                         <th>No. SK</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -294,6 +370,13 @@
                             <td>{{ $item->grade }}</td>
                             <td>{{ optional($item->effective_date)->format('d-m-Y') }}</td>
                             <td>{{ $item->decree_number }}</td>
+                            <td>
+                                @if($item->decree_path)
+                                    <a href="{{ asset('storage/' . $item->decree_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.rank.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pangkat ini?');">
                                     @csrf
@@ -346,7 +429,8 @@
                         <th>Jabatan</th>
                         <th>Tanggal Mulai</th>
                         <th>Tanggal Selesai</th>
-                        <th>Keterangan</th>
+                        <th>Catatan</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -358,6 +442,13 @@
                             <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
                             <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
                             <td>{{ $item->notes }}</td>
+                            <td>
+                                @if($item->decree_path)
+                                    <a href="{{ asset('storage/' . $item->decree_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.placement.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat penempatan ini?');">
                                     @csrf
@@ -407,6 +498,7 @@
                         <th>Penyelenggara</th>
                         <th>Tanggal Mulai</th>
                         <th>Tanggal Selesai</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -417,6 +509,13 @@
                             <td>{{ $item->organizer }}</td>
                             <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
                             <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
+                            <td>
+                                @if($item->certificate_path)
+                                    <a href="{{ asset('storage/' . $item->certificate_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.training.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat diklat ini?');">
                                     @csrf
@@ -465,7 +564,8 @@
                         <th>Jenis Pelanggaran</th>
                         <th>Tanggal</th>
                         <th>Sanksi</th>
-                        <th>Keterangan</th>
+                        <th>Catatan</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -476,6 +576,13 @@
                             <td>{{ optional($item->date)->format('d-m-Y') }}</td>
                             <td>{{ $item->sanction }}</td>
                             <td>{{ $item->notes }}</td>
+                            <td>
+                                @if($item->evidence_path)
+                                    <a href="{{ asset('storage/' . $item->evidence_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.violation.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pelanggaran ini?');">
                                     @csrf
@@ -526,9 +633,10 @@
                 <table class="table table-sm table-bordered align-middle">
                     <thead>
                     <tr>
-                        <th>Nama</th>
+                        <th>Nama Anak</th>
                         <th>Hubungan</th>
                         <th>Tanggal Lahir</th>
+                        <th>Dokumen</th>
                         <th class="text-center" style="width: 80px;">Aksi</th>
                     </tr>
                     </thead>
@@ -538,6 +646,13 @@
                             <td>{{ $item->child_name }}</td>
                             <td>{{ $item->relationship }}</td>
                             <td>{{ optional($item->birth_date)->format('d-m-Y') }}</td>
+                            <td>
+                                @if($item->certificate_path)
+                                    <a href="{{ asset('storage/' . $item->certificate_path) }}" target="_blank">Lihat</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <form method="post" action="{{ route('employees.child.destroy', $item) }}" onsubmit="return confirm('Hapus data keluarga ini?');">
                                     @csrf

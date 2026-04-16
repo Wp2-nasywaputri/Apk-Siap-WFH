@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@php
+    use Illuminate\Support\Str;
+@endphp
+
 @section('content')
     <h1 class="h4 mb-3">Rekap Absensi</h1>
 
@@ -53,7 +57,27 @@
                             <span class="badge bg-success">Hadir</span>
                         @endif
                     </td>
-                    <td>{{ $attendance->notes }}</td>
+                    <td>
+                        @php $notes = $attendance->notes; @endphp
+                        @if($notes)
+                            @php
+                                $ext = strtolower(pathinfo($notes, PATHINFO_EXTENSION));
+                                $isImage = in_array($ext, ['jpg','jpeg','png','gif','webp']);
+                            @endphp
+                            @if($isImage)
+                                <a href="{{ asset('storage/' . $notes) }}" target="_blank">
+                                    <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
+                                         style="max-width: 80px; max-height: 80px; object-fit: cover;">
+                                </a>
+                            @else
+                                <a href="{{ asset('storage/' . $notes) }}" target="_blank">
+                                    {{ basename($notes) }}
+                                </a>
+                            @endif
+                        @else
+                            -
+                        @endif
+                    </td>
                 </tr>
             @empty
                 <tr>
@@ -66,4 +90,3 @@
 
     {{ $attendances->links() }}
 @endsection
-

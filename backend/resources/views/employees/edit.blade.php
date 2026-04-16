@@ -115,22 +115,59 @@
         <div class="col-md-4">
             <label class="form-label">Foto</label>
             <input type="file" name="photo" class="form-control">
+            @if($employee->photo_path)
+                <small class="d-block mt-1">
+                    <a href="{{ asset('storage/' . $employee->photo_path) }}" target="_blank">Lihat foto</a>
+                </small>
+            @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">KTP</label>
             <input type="file" name="ktp" class="form-control">
+            @if($employee->ktp_path)
+                @php $ext = strtolower(pathinfo($employee->ktp_path, PATHINFO_EXTENSION)); @endphp
+                <small class="d-block mt-1">
+                    <a href="{{ asset('storage/' . $employee->ktp_path) }}" target="_blank">
+                        Lihat KTP ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
+                    </a>
+                </small>
+            @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">KK</label>
             <input type="file" name="kk" class="form-control">
+            @if($employee->kk_path)
+                @php $ext = strtolower(pathinfo($employee->kk_path, PATHINFO_EXTENSION)); @endphp
+                <small class="d-block mt-1">
+                    <a href="{{ asset('storage/' . $employee->kk_path) }}" target="_blank">
+                        Lihat KK ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
+                    </a>
+                </small>
+            @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">NPWP</label>
             <input type="file" name="npwp" class="form-control">
+            @if($employee->npwp_path)
+                @php $ext = strtolower(pathinfo($employee->npwp_path, PATHINFO_EXTENSION)); @endphp
+                <small class="d-block mt-1">
+                    <a href="{{ asset('storage/' . $employee->npwp_path) }}" target="_blank">
+                        Lihat NPWP ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
+                    </a>
+                </small>
+            @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">BPJS</label>
             <input type="file" name="bpjs" class="form-control">
+            @if($employee->bpjs_path)
+                @php $ext = strtolower(pathinfo($employee->bpjs_path, PATHINFO_EXTENSION)); @endphp
+                <small class="d-block mt-1">
+                    <a href="{{ asset('storage/' . $employee->bpjs_path) }}" target="_blank">
+                        Lihat BPJS ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
+                    </a>
+                </small>
+            @endif
         </div>
 
         <div class="col-md-12">

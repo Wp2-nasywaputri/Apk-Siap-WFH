@@ -89,10 +89,31 @@ class EmployeePageController extends Controller
             'base_allowance' => ['nullable', 'numeric', 'min:0'],
             'last_education' => ['nullable', 'string', 'max:255'],
             'current_education' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'file', 'max:4096'],
+            'ktp' => ['nullable', 'file', 'max:4096'],
+            'kk' => ['nullable', 'file', 'max:4096'],
+            'npwp' => ['nullable', 'file', 'max:4096'],
+            'bpjs' => ['nullable', 'file', 'max:4096'],
         ]);
 
         if (!isset($data['status'])) {
             $data['status'] = 'active';
+        }
+
+        if ($request->hasFile('photo')) {
+            $data['photo_path'] = $request->file('photo')->store('pegawai/foto', 'public');
+        }
+        if ($request->hasFile('ktp')) {
+            $data['ktp_path'] = $request->file('ktp')->store('pegawai/ktp', 'public');
+        }
+        if ($request->hasFile('kk')) {
+            $data['kk_path'] = $request->file('kk')->store('pegawai/kk', 'public');
+        }
+        if ($request->hasFile('npwp')) {
+            $data['npwp_path'] = $request->file('npwp')->store('pegawai/npwp', 'public');
+        }
+        if ($request->hasFile('bpjs')) {
+            $data['bpjs_path'] = $request->file('bpjs')->store('pegawai/bpjs', 'public');
         }
 
         Employee::create($data);
@@ -132,6 +153,11 @@ class EmployeePageController extends Controller
             'base_allowance' => ['nullable', 'numeric', 'min:0'],
             'last_education' => ['nullable', 'string', 'max:255'],
             'current_education' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'file', 'max:4096'],
+            'ktp' => ['nullable', 'file', 'max:4096'],
+            'kk' => ['nullable', 'file', 'max:4096'],
+            'npwp' => ['nullable', 'file', 'max:4096'],
+            'bpjs' => ['nullable', 'file', 'max:4096'],
         ]);
 
         if (!isset($data['status'])) {
@@ -146,6 +172,37 @@ class EmployeePageController extends Controller
             $data['device_imei_locked'] = false;
             $data['device_imei'] = null;
             $data['device_imei_set_at'] = null;
+        }
+
+        if ($request->hasFile('photo')) {
+            if ($employee->photo_path) {
+                Storage::disk('public')->delete($employee->photo_path);
+            }
+            $data['photo_path'] = $request->file('photo')->store('pegawai/foto', 'public');
+        }
+        if ($request->hasFile('ktp')) {
+            if ($employee->ktp_path) {
+                Storage::disk('public')->delete($employee->ktp_path);
+            }
+            $data['ktp_path'] = $request->file('ktp')->store('pegawai/ktp', 'public');
+        }
+        if ($request->hasFile('kk')) {
+            if ($employee->kk_path) {
+                Storage::disk('public')->delete($employee->kk_path);
+            }
+            $data['kk_path'] = $request->file('kk')->store('pegawai/kk', 'public');
+        }
+        if ($request->hasFile('npwp')) {
+            if ($employee->npwp_path) {
+                Storage::disk('public')->delete($employee->npwp_path);
+            }
+            $data['npwp_path'] = $request->file('npwp')->store('pegawai/npwp', 'public');
+        }
+        if ($request->hasFile('bpjs')) {
+            if ($employee->bpjs_path) {
+                Storage::disk('public')->delete($employee->bpjs_path);
+            }
+            $data['bpjs_path'] = $request->file('bpjs')->store('pegawai/bpjs', 'public');
         }
 
         $employee->update($data);
