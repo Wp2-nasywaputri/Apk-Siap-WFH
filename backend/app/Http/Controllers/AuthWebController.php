@@ -11,7 +11,12 @@ class AuthWebController extends Controller
     public function showLoginForm()
     {
         if (Auth::check()) {
-            return redirect()->route('performance.index');
+            $user = Auth::user();
+            $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+            return $isAdmin
+                ? redirect()->route('performance.index')
+                : redirect()->route('employees.index');
         }
 
         return view('auth.login');
@@ -27,7 +32,12 @@ class AuthWebController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('performance.index'));
+            $user = Auth::user();
+            $isAdmin = $user && $user->email === 'kankerry@gmail.com';
+
+            $defaultRoute = $isAdmin ? route('performance.index') : route('employees.index');
+
+            return redirect()->intended($defaultRoute);
         }
 
         return back()
@@ -47,4 +57,3 @@ class AuthWebController extends Controller
         return redirect()->route('login');
     }
 }
-

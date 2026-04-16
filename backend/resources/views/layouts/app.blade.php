@@ -60,10 +60,18 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 1.5rem;
+            padding: 0 1rem;
         }
         .content-wrapper {
-            padding: 1.5rem;
+            padding: 1rem;
+        }
+        @media (min-width: 768px) {
+            .topbar {
+                padding: 0 1.5rem;
+            }
+            .content-wrapper {
+                padding: 1.5rem;
+            }
         }
     </style>
 </head>
@@ -142,13 +150,53 @@
 
     <div class="main-area">
         <header class="topbar">
-            <div>
+            <div class="d-flex align-items-center gap-2">
                 <span class="fw-semibold">Absensi Bawaslu Backoffice</span>
             </div>
-            <div>
-                <span class="text-muted" style="font-size: 0.9rem;">{{ now()->format('d M Y') }}</span>
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted d-none d-sm-inline" style="font-size: 0.9rem;">{{ now()->format('d M Y') }}</span>
+                @auth
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                            {{ auth()->user()->name ?? 'User' }}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userMenu">
+                            <li class="d-sm-none">
+                                <span class="dropdown-item-text text-muted" style="font-size: 0.85rem;">{{ now()->format('d M Y') }}</span>
+                            </li>
+                            <li><hr class="dropdown-divider d-sm-none"></li>
+                            <li>
+                                <form method="post" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item">Logout</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                @endauth
             </div>
         </header>
+        <div class="d-md-none border-bottom bg-white">
+            <nav class="nav nav-pills small px-3 py-2">
+                <a href="{{ url('/employees') }}" class="nav-link px-2 {{ request()->is('employees*') ? 'active' : '' }}">
+                    Pegawai
+                </a>
+                @if($isAdmin)
+                    <a href="{{ route('attendances.index') }}" class="nav-link px-2 {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
+                        Rekap
+                    </a>
+                    <a href="{{ route('leaves.index') }}" class="nav-link px-2 {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
+                        Izin
+                    </a>
+                    <a href="{{ route('reports.attendance') }}" class="nav-link px-2 {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
+                        Daftar Hadir
+                    </a>
+                    <a href="{{ route('reports.overtime') }}" class="nav-link px-2 {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
+                        Lembur
+                    </a>
+                @endif
+            </nav>
+        </div>
         <main class="content-wrapper">
             @yield('content')
         </main>
