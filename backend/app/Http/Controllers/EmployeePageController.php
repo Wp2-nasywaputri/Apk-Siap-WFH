@@ -172,19 +172,12 @@ class EmployeePageController extends Controller
             'bpjs' => ['nullable', 'file', 'max:4096'],
         ]);
 
-        if (!isset($data['status'])) {
+        if (! isset($data['status'])) {
             $data['status'] = 'active';
         }
 
-        if ($request->boolean('unlock_home_location')) {
-            $data['home_location_locked'] = false;
-        }
-
-        if ($request->boolean('unlock_device_imei')) {
-            $data['device_imei_locked'] = false;
-            $data['device_imei'] = null;
-            $data['device_imei_set_at'] = null;
-        }
+        $data['home_location_locked'] = $request->has('home_location_locked');
+        $data['device_imei_locked'] = $request->has('device_imei_locked');
 
         if ($request->hasFile('photo')) {
             if ($employee->photo_path) {
