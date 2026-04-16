@@ -92,7 +92,7 @@
                 </a>
             @endif
             <a href="{{ url('/employees') }}" class="nav-link {{ request()->is('employees*') ? 'active' : '' }}">
-                <span class="icon">👤</span> Pegawai
+                <span class="icon">👤</span> Kepegawaian
             </a>
 
             @if($isAdmin)
