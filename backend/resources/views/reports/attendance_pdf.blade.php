@@ -46,9 +46,16 @@
 <body>
     <table class="header-table">
         <tr>
-            <td style="width: 25%;">
-                <strong>BAWASLU</strong><br>
-                KABUPATEN MAJALENGKA
+            <td style="width: 25%; vertical-align: top;">
+                @php
+                    $logoPath = public_path('logo bawaslu majalengka.png');
+                @endphp
+                @if(file_exists($logoPath))
+                    <img src="{{ $logoPath }}" alt="Logo Bawaslu" style="height: 60px;">
+                @else
+                    <strong>BAWASLU</strong><br>
+                    KABUPATEN MAJALENGKA
+                @endif
             </td>
             <td>
                 <div class="title">
@@ -87,6 +94,13 @@
             'LIBUR' => '#e0e0e0',
             'LIBUR WEEKEND' => '#f2f2f2',
         ];
+
+        $statusDisplayMap = [
+            'MASUK TERLAMBAT > 2 JAM' => 'IZIN MASUK TERLAMBAT',
+            'PULANG CEPAT' => 'IZIN PULANG CEPAT',
+        ];
+
+        $statusAsLabel = ['DL','SAKIT','IZIN','CUTI','TANPA KETERANGAN','ALPA','LUPA ABSEN MASUK','LUPA ABSEN PULANG','MASUK TERLAMBAT > 2 JAM','PULANG CEPAT','WFH'];
     @endphp
 
     @foreach($rows as $chunk)
@@ -115,13 +129,29 @@
             <tbody>
             <tr>
                 @foreach($chunk as $day)
-                    <td style="text-align: center;">{{ $day['check_in'] }}</td>
+                    @php
+                        $bg = $day['status'] && isset($statusColors[$day['status']]) ? $statusColors[$day['status']] : '#ffffff';
+                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
+                        $label = $statusDisplayMap[$day['status']] ?? $day['status'];
+                    @endphp
+                    @if($showStatus)
+                        <td style="text-align: center; background-color: {{ $bg }};">{{ $label }}</td>
+                    @else
+                        <td style="text-align: center;">{{ $day['check_in'] }}</td>
+                    @endif
                     <td></td>
                 @endforeach
             </tr>
             <tr>
                 @foreach($chunk as $day)
-                    <td style="text-align: center;">{{ $day['check_out'] }}</td>
+                    @php
+                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
+                    @endphp
+                    @if($showStatus)
+                        <td style="text-align: center;"></td>
+                    @else
+                        <td style="text-align: center;">{{ $day['check_out'] }}</td>
+                    @endif
                     <td></td>
                 @endforeach
             </tr>

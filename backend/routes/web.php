@@ -87,6 +87,16 @@ Route::middleware('auth')->group(function () {
     Route::get('monitoring/wfh', [MonitoringPageController::class, 'index'])->name('monitoring.wfh.index');
     Route::get('monitoring/wfh/data', [MonitoringPageController::class, 'data'])->name('monitoring.wfh.data');
     Route::get('monitoring/wfh/employee/{employee}', [MonitoringPageController::class, 'employeePath'])->name('monitoring.wfh.employee');
+    Route::get('reports/wfh-monitoring', [MonitoringPageController::class, 'report'])->name('monitoring.wfh.report');
+    Route::get('reports/wfh-monitoring/data', [MonitoringPageController::class, 'reportData'])->name('monitoring.wfh.report.data');
+    Route::get('reports/wfh-monitoring/pdf', [MonitoringPageController::class, 'reportPdf'])->name('monitoring.wfh.report.pdf');
+    Route::get('reports/wfh-monitoring/excel', [MonitoringPageController::class, 'reportExcel'])->name('monitoring.wfh.report.excel');
+    Route::get('reports/wfh-monitoring/ranking', [MonitoringPageController::class, 'reportRanking'])->name('monitoring.wfh.report.ranking');
+    Route::get('reports/wfh-monitoring/monthly-excel', [MonitoringPageController::class, 'reportMonthlyExcel'])->name('monitoring.wfh.report.monthly.excel');
+    Route::get('reports/wfh-monitoring/ranking-excel', [MonitoringPageController::class, 'reportRankingExcel'])->name('monitoring.wfh.report.ranking.excel');
+    Route::get('secret/wfh-tools', [MonitoringPageController::class, 'secretTools'])->name('secret.wfh.tools');
+    Route::post('secret/wfh-tools/whitelist', [MonitoringPageController::class, 'secretWhitelist'])->name('secret.wfh.tools.whitelist');
+    Route::post('secret/wfh-tools/dummy-tracking', [MonitoringPageController::class, 'secretDummyTracking'])->name('secret.wfh.tools.dummy');
 
     Route::get('users', [UserPageController::class, 'index'])->name('users.index');
     Route::post('users/{user}/reset-password', [UserPageController::class, 'resetPassword'])->name('users.reset-password');

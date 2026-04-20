@@ -206,7 +206,11 @@ class AttendanceReportController extends Controller
             $isWeekend = in_array($date->dayOfWeekIso, [6, 7], true);
             $isHoliday = $holiday !== null;
 
-            if (! $isWeekend && ! $isHoliday) {
+            if ($isAsn) {
+                if ($isWeekend || $isHoliday) {
+                    continue;
+                }
+            } else {
                 if ($schedule === null && $attendance === null && $leave === null) {
                     continue;
                 }
@@ -284,10 +288,6 @@ class AttendanceReportController extends Controller
 
             $needsParaf = true;
 
-            if ($isAsn && ($isWeekend || $isHoliday)) {
-                $needsParaf = false;
-            }
-
             if (! $isAsn && $schedule !== null && $schedule->status === 'off') {
                 $needsParaf = false;
             }
@@ -304,13 +304,8 @@ class AttendanceReportController extends Controller
             ];
         }
 
-        $chunks = [];
-        $chunkSize = 7;
+        $chunkSize = 9;
 
-        foreach (array_chunk($days, $chunkSize) as $chunk) {
-            $chunks[] = $chunk;
-        }
-
-        return [$employee, $chunks];
+        return [$employee, array_chunk($days, $chunkSize)];
     }
 }

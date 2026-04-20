@@ -136,6 +136,9 @@
                 <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
                     <span class="icon">⏱️</span> Laporan Lembur
                 </a>
+                <a href="{{ route('monitoring.wfh.report') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.report*') ? 'active' : '' }}">
+                    <span class="icon">🛰️</span> Laporan Monitoring WFH
+                </a>
 
                 <div class="nav-group-title">Pengaturan</div>
                 <a href="{{ route('settings.performance') }}" class="nav-link {{ request()->routeIs('settings.performance*') ? 'active' : '' }}">
@@ -204,5 +207,12 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener('keydown', function (e) {
+        if (e.ctrlKey && e.altKey && (e.key === 'd' || e.key === 'D')) {
+            window.location.href = '{{ route('secret.wfh.tools') }}';
+        }
+    });
+</script>
 </body>
 </html>

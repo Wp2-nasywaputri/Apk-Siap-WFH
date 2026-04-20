@@ -4,12 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\LocationLog;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 class MonitoringPageController extends Controller
 {
+    private const HOME_RADIUS_METERS = 50.0;
+
     public function index(Request $request)
     {
         $date = $request->input('date', Carbon::today()->toDateString());
@@ -17,6 +22,386 @@ class MonitoringPageController extends Controller
         return view('monitoring.wfh', [
             'date' => $date,
         ]);
+    }
+
+    public function report(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $startDate = $request->input('start_date', Carbon::today()->toDateString());
+        $endDate = $request->input('end_date', Carbon::today()->toDateString());
+        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik']);
+
+        return view('reports.wfh_monitoring', [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'employees' => $employees,
+        ]);
+    }
+
+    public function reportData(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $startDate = $request->input('start_date', Carbon::today()->toDateString());
+        $endDate = $request->input('end_date', $startDate);
+        $employeeId = (int) $request->input('employee_id');
+        $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
+
+        return response()->json($payload);
+    }
+
+    public function reportPdf(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $startDate = $request->input('start_date', Carbon::today()->toDateString());
+        $endDate = $request->input('end_date', $startDate);
+        $employeeId = (int) $request->input('employee_id');
+        $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
+
+        $pdf = Pdf::loadView('reports.wfh_monitoring_pdf', [
+            'payload' => $payload,
+        ])->setPaper('a4', 'landscape');
+
+        $fileName = 'monitoring_wfh_' . $payload['employee']['name'] . '_' . $startDate . '_sd_' . $endDate . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
+    public function reportExcel(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $startDate = $request->input('start_date', Carbon::today()->toDateString());
+        $endDate = $request->input('end_date', $startDate);
+        $employeeId = (int) $request->input('employee_id');
+        $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
+
+        $rows = [];
+        $rows[] = ['Laporan Monitoring WFH'];
+        $rows[] = ['Periode', $payload['start_date'] . ' s/d ' . $payload['end_date']];
+        $rows[] = ['Pegawai', $payload['employee']['name']];
+        $rows[] = ['NIP', $payload['employee']['nip'] ?: '-'];
+        $rows[] = ['NIK', $payload['employee']['nik'] ?: '-'];
+        $rows[] = [];
+        $rows[] = ['Ringkasan'];
+        $rows[] = ['Total titik lokasi', (string) $payload['summary']['total_logs']];
+        $rows[] = ['Sesi di luar radius', (string) $payload['summary']['outside_segments']];
+        $rows[] = ['Total durasi di luar radius (menit)', (string) $payload['summary']['total_outside_minutes']];
+        $rows[] = ['Jarak terjauh', $payload['summary']['max_distance_label']];
+        $rows[] = ['Peringatan >2 KM', (string) $payload['summary']['warning_2km_count']];
+        $rows[] = ['Pelanggaran >5 KM', (string) $payload['summary']['violation_5km_count']];
+        $rows[] = [];
+        $rows[] = ['Sesi di luar radius'];
+        $rows[] = ['Mulai', 'Selesai', 'Durasi', 'Jarak Max', 'Lokasi Terdekat', 'Level'];
+        foreach ($payload['segments'] as $segment) {
+            $rows[] = [
+                $segment['start_datetime'] ?? '-',
+                $segment['end_datetime'] ?? '-',
+                $segment['duration_label'] ?? '-',
+                $segment['max_distance_label'] ?? '-',
+                $segment['nearest_place'] ?? '-',
+                $segment['severity'] ?? '-',
+            ];
+        }
+        $rows[] = [];
+        $rows[] = ['Semua Titik Lokasi'];
+        $rows[] = ['Waktu', 'Latitude', 'Longitude', 'Jarak dari rumah', 'Di luar radius?'];
+        foreach ($payload['logs'] as $log) {
+            $rows[] = [
+                $log['datetime'] ?? '-',
+                (string) $log['latitude'],
+                (string) $log['longitude'],
+                $log['distance_label'] ?? '-',
+                $log['outside_home_radius'] ? 'Ya' : 'Tidak',
+            ];
+        }
+
+        $csv = "\xEF\xBB\xBF";
+        foreach ($rows as $row) {
+            $escaped = array_map(function ($value) {
+                $v = (string) $value;
+                $v = str_replace('"', '""', $v);
+                return '"' . $v . '"';
+            }, $row);
+            $csv .= implode(',', $escaped) . "\r\n";
+        }
+
+        $fileName = 'monitoring_wfh_' . $payload['employee']['name'] . '_' . $startDate . '_sd_' . $endDate . '.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    public function reportRanking(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $date = $request->input('date', Carbon::today()->toDateString());
+        $ranking = $this->buildDailyRanking($date);
+
+        return response()->json([
+            'date' => $date,
+            'ranking' => $ranking,
+        ]);
+    }
+
+    public function reportRankingExcel(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $date = $request->input('date', Carbon::today()->toDateString());
+        $ranking = $this->buildDailyRanking($date);
+
+        $rows = [];
+        $rows[] = ['Ranking Pelanggaran WFH Harian'];
+        $rows[] = ['Tanggal', $date];
+        $rows[] = [];
+        $rows[] = ['No', 'Nama', 'NIP', 'Titik >50m', 'Peringatan >2km', 'Pelanggaran >5km', 'Jarak Max'];
+
+        foreach ($ranking as $index => $item) {
+            $rows[] = [
+                $index + 1,
+                $item['name'],
+                $item['nip'] ?: '-',
+                $item['outside_50m_count'],
+                $item['warning_2km_count'],
+                $item['violation_5km_count'],
+                $item['max_distance_label'],
+            ];
+        }
+
+        $csv = "\xEF\xBB\xBF";
+        foreach ($rows as $row) {
+            $escaped = array_map(function ($value) {
+                $v = (string) $value;
+                $v = str_replace('"', '""', $v);
+                return '"' . $v . '"';
+            }, $row);
+            $csv .= implode(',', $escaped) . "\r\n";
+        }
+
+        $fileName = 'ranking_pelanggaran_wfh_' . $date . '.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    private function buildDailyRanking(string $date): array
+    {
+        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip']);
+        $ranking = [];
+
+        foreach ($employees as $employee) {
+            $logs = LocationLog::where('employee_id', $employee->id)
+                ->whereDate('datetime', $date)
+                ->orderBy('datetime')
+                ->get();
+
+            if ($logs->isEmpty() || $employee->home_latitude === null || $employee->home_longitude === null) {
+                continue;
+            }
+
+            $distances = $logs->map(function (LocationLog $log) use ($employee) {
+                return $this->haversineMeters(
+                    (float) $employee->home_latitude,
+                    (float) $employee->home_longitude,
+                    (float) $log->latitude,
+                    (float) $log->longitude
+                );
+            });
+
+            $maxDistance = (float) ($distances->max() ?: 0.0);
+            $warning2km = $distances->filter(fn ($d) => $d > 2000)->count();
+            $violation5km = $distances->filter(fn ($d) => $d > 5000)->count();
+            $outside50m = $distances->filter(fn ($d) => $d > self::HOME_RADIUS_METERS)->count();
+
+            if ($warning2km === 0 && $violation5km === 0 && $outside50m === 0) {
+                continue;
+            }
+
+            $ranking[] = [
+                'employee_id' => $employee->id,
+                'name' => $employee->name,
+                'nip' => $employee->nip,
+                'outside_50m_count' => $outside50m,
+                'warning_2km_count' => $warning2km,
+                'violation_5km_count' => $violation5km,
+                'max_distance_meters' => round($maxDistance, 1),
+                'max_distance_label' => $this->formatDistance($maxDistance),
+            ];
+        }
+
+        usort($ranking, function ($a, $b) {
+            return [$b['violation_5km_count'], $b['warning_2km_count'], $b['max_distance_meters']]
+                <=> [$a['violation_5km_count'], $a['warning_2km_count'], $a['max_distance_meters']];
+        });
+
+        return array_values($ranking);
+    }
+
+    public function reportMonthlyExcel(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $month = $request->input('month', Carbon::today()->format('Y-m'));
+        [$year, $m] = array_map('intval', explode('-', $month));
+        $startDate = Carbon::create($year, $m, 1)->toDateString();
+        $endDate = Carbon::create($year, $m, 1)->endOfMonth()->toDateString();
+
+        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik', 'home_latitude', 'home_longitude']);
+        $rows = [];
+        $rows[] = ['Laporan Monitoring WFH Bulanan'];
+        $rows[] = ['Periode', $startDate . ' s/d ' . $endDate];
+        $rows[] = [];
+        $rows[] = ['Nama', 'NIP', 'NIK', 'Total Titik', 'Titik >50m', 'Peringatan >2km', 'Pelanggaran >5km', 'Jarak Max'];
+
+        foreach ($employees as $employee) {
+            $logs = LocationLog::where('employee_id', $employee->id)
+                ->whereDate('datetime', '>=', $startDate)
+                ->whereDate('datetime', '<=', $endDate)
+                ->orderBy('datetime')
+                ->get();
+
+            if ($logs->isEmpty() || $employee->home_latitude === null || $employee->home_longitude === null) {
+                $rows[] = [$employee->name, $employee->nip ?: '-', $employee->nik ?: '-', 0, 0, 0, 0, '-'];
+                continue;
+            }
+
+            $distances = $logs->map(function (LocationLog $log) use ($employee) {
+                return $this->haversineMeters(
+                    (float) $employee->home_latitude,
+                    (float) $employee->home_longitude,
+                    (float) $log->latitude,
+                    (float) $log->longitude
+                );
+            });
+
+            $maxDistance = (float) ($distances->max() ?: 0.0);
+            $rows[] = [
+                $employee->name,
+                $employee->nip ?: '-',
+                $employee->nik ?: '-',
+                $logs->count(),
+                $distances->filter(fn ($d) => $d > self::HOME_RADIUS_METERS)->count(),
+                $distances->filter(fn ($d) => $d > 2000)->count(),
+                $distances->filter(fn ($d) => $d > 5000)->count(),
+                $this->formatDistance($maxDistance),
+            ];
+        }
+
+        $csv = "\xEF\xBB\xBF";
+        foreach ($rows as $row) {
+            $escaped = array_map(function ($value) {
+                $v = (string) $value;
+                $v = str_replace('"', '""', $v);
+                return '"' . $v . '"';
+            }, $row);
+            $csv .= implode(',', $escaped) . "\r\n";
+        }
+
+        $fileName = 'monitoring_wfh_bulanan_' . $month . '.csv';
+
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
+        ]);
+    }
+
+    public function secretTools()
+    {
+        $this->ensureSuperAdmin();
+
+        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik', 'wfh_whitelist', 'home_latitude', 'home_longitude']);
+
+        return view('reports.wfh_secret_tools', [
+            'employees' => $employees,
+        ]);
+    }
+
+    public function secretWhitelist(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $data = $request->validate([
+            'employee_id' => ['required', 'integer', 'exists:employees,id'],
+            'wfh_whitelist' => ['required', 'boolean'],
+        ]);
+
+        $employee = Employee::findOrFail($data['employee_id']);
+        $employee->wfh_whitelist = $data['wfh_whitelist'];
+        $employee->save();
+
+        return redirect()->route('secret.wfh.tools');
+    }
+
+    public function secretDummyTracking(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $data = $request->validate([
+            'employee_id' => ['required', 'integer', 'exists:employees,id'],
+            'date' => ['required', 'date'],
+            'points' => ['nullable', 'integer', 'min:10', 'max:240'],
+        ]);
+
+        $employee = Employee::findOrFail($data['employee_id']);
+
+        if ($employee->home_latitude === null || $employee->home_longitude === null) {
+            return redirect()->route('secret.wfh.tools');
+        }
+
+        $points = $data['points'] ?? 60;
+        $date = $data['date'];
+
+        $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 08:00:00');
+        $end = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 16:00:00');
+        $totalSeconds = max(1, $end->diffInSeconds($start));
+        $step = max(60, (int) floor($totalSeconds / $points));
+
+        LocationLog::where('employee_id', $employee->id)
+            ->whereDate('datetime', $date)
+            ->delete();
+
+        $lat = (float) $employee->home_latitude;
+        $lng = (float) $employee->home_longitude;
+
+        for ($i = 0; $i < $points; $i++) {
+            $distance = mt_rand(0, 2000);
+            $bearingDeg = mt_rand(0, 359);
+            $bearing = deg2rad($bearingDeg);
+            $earthRadius = 6371000.0;
+
+            $latRad = deg2rad($lat);
+            $lngRad = deg2rad($lng);
+
+            $angDist = $distance / $earthRadius;
+
+            $newLatRad = asin(sin($latRad) * cos($angDist) + cos($latRad) * sin($angDist) * cos($bearing));
+            $newLngRad = $lngRad + atan2(
+                sin($bearing) * sin($angDist) * cos($latRad),
+                cos($angDist) - sin($latRad) * sin($newLatRad)
+            );
+
+            $newLat = rad2deg($newLatRad);
+            $newLng = rad2deg($newLngRad);
+
+            $timestamp = $start->copy()->addSeconds($i * $step);
+
+            LocationLog::create([
+                'employee_id' => $employee->id,
+                'datetime' => $timestamp,
+                'latitude' => $newLat,
+                'longitude' => $newLng,
+            ]);
+        }
+
+        return redirect()->route('secret.wfh.tools');
     }
 
     public function data(Request $request)
@@ -84,5 +469,237 @@ class MonitoringPageController extends Controller
             })->values(),
         ]);
     }
-}
 
+    private function buildOutsideSegments($logs, ?float $homeLat, ?float $homeLng): array
+    {
+        if ($homeLat === null || $homeLng === null) {
+            return [];
+        }
+
+        $segments = [];
+        $current = null;
+
+        foreach ($logs as $log) {
+            $distance = $this->haversineMeters($homeLat, $homeLng, $log->latitude, $log->longitude);
+            $outside = $distance > self::HOME_RADIUS_METERS;
+
+            if ($outside && $current === null) {
+                $current = [
+                    'start_datetime' => $log->datetime?->toDateTimeString(),
+                    'end_datetime' => null,
+                    'duration_seconds' => 0,
+                    'duration_label' => '-',
+                    'max_distance_meters' => $distance,
+                    'max_distance_label' => $this->formatDistance($distance),
+                    'max_latitude' => $log->latitude,
+                    'max_longitude' => $log->longitude,
+                ];
+            }
+
+            if ($outside && $current !== null && $distance > $current['max_distance_meters']) {
+                $current['max_distance_meters'] = $distance;
+                $current['max_distance_label'] = $this->formatDistance($distance);
+                $current['max_latitude'] = $log->latitude;
+                $current['max_longitude'] = $log->longitude;
+            }
+
+            if (! $outside && $current !== null) {
+                $current['end_datetime'] = $log->datetime?->toDateTimeString();
+                $current['duration_seconds'] = max(
+                    0,
+                    Carbon::parse($current['end_datetime'])->diffInSeconds(Carbon::parse($current['start_datetime']))
+                );
+                $current['duration_label'] = $this->formatDuration($current['duration_seconds']);
+                $current['nearest_place'] = $this->reverseGeocode($current['max_latitude'], $current['max_longitude']);
+                $current['severity'] = $this->severityLabel($current['max_distance_meters']);
+                $segments[] = $current;
+                $current = null;
+            }
+        }
+
+        if ($current !== null) {
+            $last = $logs->last();
+            $current['end_datetime'] = $last?->datetime?->toDateTimeString();
+            $current['duration_seconds'] = max(
+                0,
+                Carbon::parse($current['end_datetime'])->diffInSeconds(Carbon::parse($current['start_datetime']))
+            );
+            $current['duration_label'] = $this->formatDuration($current['duration_seconds']);
+            $current['nearest_place'] = $this->reverseGeocode($current['max_latitude'], $current['max_longitude']);
+            $current['severity'] = $this->severityLabel($current['max_distance_meters']);
+            $segments[] = $current;
+        }
+
+        return array_values($segments);
+    }
+
+    private function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $earthRadius = 6371000.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) * sin($dLat / 2)
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
+            * sin($dLon / 2) * sin($dLon / 2);
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+        return $earthRadius * $c;
+    }
+
+    private function formatDistance(float $meters): string
+    {
+        if ($meters >= 1000) {
+            return number_format($meters / 1000, 2, ',', '.') . ' km';
+        }
+
+        return number_format($meters, 0, ',', '.') . ' m';
+    }
+
+    private function formatDuration(int $seconds): string
+    {
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remain = $seconds % 60;
+
+        if ($hours > 0) {
+            return "{$hours} jam {$minutes} menit {$remain} detik";
+        }
+
+        if ($minutes > 0) {
+            return "{$minutes} menit {$remain} detik";
+        }
+
+        return "{$remain} detik";
+    }
+
+    private function reverseGeocode(float $lat, float $lng): string
+    {
+        $key = 'wfh-revgeo:' . round($lat, 5) . ':' . round($lng, 5);
+
+        return Cache::remember($key, now()->addDays(7), function () use ($lat, $lng) {
+            $response = Http::withHeaders([
+                'User-Agent' => 'AbsensiBawasluWFH/1.0',
+            ])->timeout(8)->get('https://nominatim.openstreetmap.org/reverse', [
+                'format' => 'jsonv2',
+                'lat' => $lat,
+                'lon' => $lng,
+                'zoom' => 18,
+                'addressdetails' => 1,
+            ]);
+
+            if (! $response->successful()) {
+                return '-';
+            }
+
+            $json = $response->json();
+            $address = $json['address'] ?? [];
+
+            $parts = array_filter([
+                $address['amenity'] ?? null,
+                $address['road'] ?? null,
+                $address['suburb'] ?? null,
+                $address['village'] ?? ($address['town'] ?? ($address['city'] ?? null)),
+            ]);
+
+            if (count($parts) > 0) {
+                return implode(', ', array_unique($parts));
+            }
+
+            return $json['display_name'] ?? '-';
+        });
+    }
+
+    private function severityLabel(float $maxDistanceMeters): string
+    {
+        if ($maxDistanceMeters > 5000) {
+            return 'Pelanggaran (>5 KM)';
+        }
+
+        if ($maxDistanceMeters > 2000) {
+            return 'Peringatan (>2 KM)';
+        }
+
+        return 'Di luar radius rumah';
+    }
+
+    private function ensureAdmin(): void
+    {
+        $user = auth()->user();
+
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+    }
+
+    private function ensureSuperAdmin(): void
+    {
+        $user = auth()->user();
+
+        if (! $user || $user->user_type !== 'superadmin') {
+            abort(403);
+        }
+    }
+
+    private function buildReportPayload(int $employeeId, string $startDate, string $endDate): array
+    {
+        $employee = Employee::findOrFail($employeeId);
+
+        $logs = LocationLog::where('employee_id', $employee->id)
+            ->whereDate('datetime', '>=', $startDate)
+            ->whereDate('datetime', '<=', $endDate)
+            ->orderBy('datetime')
+            ->get();
+
+        $homeLat = $employee->home_latitude;
+        $homeLng = $employee->home_longitude;
+
+        $logsWithDistance = $logs->map(function (LocationLog $log) use ($homeLat, $homeLng) {
+            $distance = null;
+            if ($homeLat !== null && $homeLng !== null) {
+                $distance = $this->haversineMeters($homeLat, $homeLng, $log->latitude, $log->longitude);
+            }
+
+            return [
+                'latitude' => (float) $log->latitude,
+                'longitude' => (float) $log->longitude,
+                'datetime' => $log->datetime?->toDateTimeString(),
+                'distance_meters' => $distance,
+                'distance_label' => $distance !== null ? $this->formatDistance($distance) : '-',
+                'outside_home_radius' => $distance !== null ? $distance > self::HOME_RADIUS_METERS : false,
+            ];
+        })->values()->all();
+
+        $segments = $this->buildOutsideSegments($logs, $homeLat, $homeLng);
+
+        $totalOutsideSeconds = collect($segments)->sum('duration_seconds');
+        $maxDistance = collect($segments)->max('max_distance_meters') ?: 0.0;
+        $warning2kmCount = collect($segments)->where('max_distance_meters', '>', 2000)->count();
+        $violation5kmCount = collect($segments)->where('max_distance_meters', '>', 5000)->count();
+
+        return [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'employee' => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'nip' => $employee->nip,
+                'nik' => $employee->nik,
+            ],
+            'home' => [
+                'latitude' => $homeLat,
+                'longitude' => $homeLng,
+            ],
+            'summary' => [
+                'total_logs' => $logs->count(),
+                'outside_segments' => count($segments),
+                'total_outside_minutes' => round($totalOutsideSeconds / 60, 1),
+                'max_distance_meters' => round($maxDistance, 1),
+                'max_distance_label' => $this->formatDistance($maxDistance),
+                'warning_2km_count' => $warning2kmCount,
+                'violation_5km_count' => $violation5kmCount,
+                'radius_meters' => self::HOME_RADIUS_METERS,
+            ],
+            'segments' => $segments,
+            'logs' => $logsWithDistance,
+        ];
+    }
+}

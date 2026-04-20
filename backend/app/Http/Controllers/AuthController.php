@@ -89,6 +89,7 @@ class AuthController extends Controller
                 'nik' => $employee?->nik,
                 'position' => $employee?->position,
                 'workUnit' => $employee?->work_unit,
+                'wfhWhitelist' => (bool) ($employee?->wfh_whitelist ?? false),
             ],
         ]);
     }
