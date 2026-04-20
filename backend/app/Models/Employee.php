@@ -38,6 +38,8 @@ class Employee extends Model
         'bpjs_path',
         'last_education',
         'current_education',
+        'contract_start_date',
+        'contract_end_date',
         'home_latitude',
         'home_longitude',
         'wfh_whitelist',
