@@ -140,15 +140,6 @@ class AttendanceController extends Controller
         ]);
 
         $date = Carbon::parse($data['date'])->toDateString();
-        $today = Carbon::today()->toDateString();
-        $minDate = Carbon::today()->subDays(3)->toDateString();
-
-        if ($date < $minDate || $date > $today) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Laporan WFH hanya dapat diupload maksimal 3 hari setelah tanggal WFH dan tidak boleh melebihi hari ini.',
-            ], 422);
-        }
 
         $attendance = Attendance::where('employee_id', $employee->id)
             ->whereDate('date', $date)
