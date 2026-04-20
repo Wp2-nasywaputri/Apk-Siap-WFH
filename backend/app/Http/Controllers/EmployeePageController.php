@@ -144,6 +144,47 @@ class EmployeePageController extends Controller
         return view('employees.edit', compact('employee', 'types', 'templates', 'isAdmin'));
     }
 
+    public function device(Employee $employee)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        if (! $isAdmin) {
+            abort(403);
+        }
+
+        return view('employees.device', compact('employee'));
+    }
+
+    public function updateDevice(Request $request, Employee $employee)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        if (! $isAdmin) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'home_latitude' => ['nullable', 'numeric'],
+            'home_longitude' => ['nullable', 'numeric'],
+            'device_imei' => ['nullable', 'string', 'max:255'],
+            'home_location_locked' => ['nullable', 'boolean'],
+            'device_imei_locked' => ['nullable', 'boolean'],
+        ]);
+
+        $employee->home_latitude = $data['home_latitude'] ?? null;
+        $employee->home_longitude = $data['home_longitude'] ?? null;
+        $employee->device_imei = $data['device_imei'] ?? null;
+        $employee->home_location_locked = $request->boolean('home_location_locked');
+        $employee->device_imei_locked = $request->boolean('device_imei_locked');
+        $employee->save();
+
+        return redirect()
+            ->route('employees.device', $employee)
+            ->with('success', 'Lokasi & perangkat berhasil diperbarui.');
+    }
+
     public function update(Request $request, Employee $employee)
     {
         $user = auth()->user();

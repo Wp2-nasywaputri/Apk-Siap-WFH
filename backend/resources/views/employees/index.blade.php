@@ -1,9 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $isAdmin = auth()->check() && auth()->user()->isAdmin();
+    @endphp
+
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h4 mb-0">Data Pegawai</h1>
-        <a href="{{ route('employees.create') }}" class="btn btn-primary">Tambah Pegawai</a>
+        @if($isAdmin)
+            <a href="{{ route('employees.create') }}" class="btn btn-primary">Tambah Pegawai</a>
+        @endif
     </div>
 
     <form method="get" class="row g-2 mb-3">
@@ -53,12 +59,15 @@
                     </td>
                     <td class="text-center">
                         <a href="{{ route('employees.show', $employee) }}" class="btn btn-sm btn-info">Detail</a>
-                        <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-warning">Edit</a>
-                        <form action="{{ route('employees.destroy', $employee) }}" method="post" class="d-inline" onsubmit="return confirm('Hapus pegawai ini?');">
-                            @csrf
-                            @method('delete')
-                            <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                        </form>
+                        @if($isAdmin)
+                            <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-warning">Edit</a>
+                            <a href="{{ route('employees.device', $employee) }}" class="btn btn-sm btn-secondary">Lokasi &amp; Perangkat</a>
+                            <form action="{{ route('employees.destroy', $employee) }}" method="post" class="d-inline" onsubmit="return confirm('Hapus pegawai ini?');">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                            </form>
+                        @endif
                     </td>
                 </tr>
             @empty

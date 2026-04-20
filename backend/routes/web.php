@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::resource('employees', EmployeePageController::class);
+    Route::get('employees/{employee}/device', [EmployeePageController::class, 'device'])->name('employees.device');
+    Route::put('employees/{employee}/device', [EmployeePageController::class, 'updateDevice'])->name('employees.device.update');
     Route::resource('shifts', WorkShiftPageController::class)->except(['show']);
     Route::resource('holidays', HolidayPageController::class)->except(['show']);
     Route::get('schedule/generate', [ScheduleGeneratePageController::class, 'index'])->name('schedule.generate.index');
