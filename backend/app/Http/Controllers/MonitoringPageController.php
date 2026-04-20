@@ -196,7 +196,19 @@ class MonitoringPageController extends Controller
 
     private function buildDailyRanking(string $date): array
     {
-        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude']);
+        $attendanceEmployeeIds = Attendance::whereDate('date', $date)
+            ->where('method', 'mobile')
+            ->pluck('employee_id')
+            ->unique()
+            ->values();
+
+        if ($attendanceEmployeeIds->isEmpty()) {
+            return [];
+        }
+
+        $employees = Employee::whereIn('id', $attendanceEmployeeIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude']);
         $ranking = [];
 
         foreach ($employees as $employee) {
@@ -204,26 +216,47 @@ class MonitoringPageController extends Controller
                 ->whereDate('datetime', $date)
                 ->orderBy('datetime')
                 ->get();
+            $hasHome = $employee->home_latitude !== null && $employee->home_longitude !== null;
 
-            if ($logs->isEmpty() || $employee->home_latitude === null || $employee->home_longitude === null) {
-                continue;
+            if (! $logs->isEmpty() && $hasHome) {
+                $distances = $logs->map(function (LocationLog $log) use ($employee) {
+                    return $this->haversineMeters(
+                        (float) $employee->home_latitude,
+                        (float) $employee->home_longitude,
+                        (float) $log->latitude,
+                        (float) $log->longitude
+                    );
+                });
+
+                $maxDistance = (float) ($distances->max() ?: 0.0);
+                $warning2km = $distances->filter(fn ($d) => $d > 2000)->count();
+                $violation5km = $distances->filter(fn ($d) => $d > 5000)->count();
+                $outside50m = $distances->filter(fn ($d) => $d > self::HOME_RADIUS_METERS)->count();
+
+                $stayStats = $this->computeStayAndTravelStats($logs, $employee->home_latitude, $employee->home_longitude);
+            } else {
+                $maxDistance = 0.0;
+                $warning2km = 0;
+                $violation5km = 0;
+                $outside50m = 0;
+
+                $requiredWork = 8 * 3600;
+                $outsideTotal = $requiredWork;
+                $allowedBreak = 3600;
+                $violationOutside = max(0, $outsideTotal - $allowedBreak);
+                $obedienceRatio = max(0.0, 1.0 - ($violationOutside / $requiredWork)); // 12.5% taat jika tidak ada data
+
+                $stayStats = [
+                    'home_stay_seconds' => 0,
+                    'other_stay_seconds' => 0,
+                    'travel_seconds' => 0,
+                    'outside_total_seconds' => $outsideTotal,
+                    'required_work_seconds' => $requiredWork,
+                    'allowed_break_seconds' => $allowedBreak,
+                    'violation_outside_seconds' => $violationOutside,
+                    'obedience_ratio' => $obedienceRatio,
+                ];
             }
-
-            $distances = $logs->map(function (LocationLog $log) use ($employee) {
-                return $this->haversineMeters(
-                    (float) $employee->home_latitude,
-                    (float) $employee->home_longitude,
-                    (float) $log->latitude,
-                    (float) $log->longitude
-                );
-            });
-
-            $maxDistance = (float) ($distances->max() ?: 0.0);
-            $warning2km = $distances->filter(fn ($d) => $d > 2000)->count();
-            $violation5km = $distances->filter(fn ($d) => $d > 5000)->count();
-            $outside50m = $distances->filter(fn ($d) => $d > self::HOME_RADIUS_METERS)->count();
-
-            $stayStats = $this->computeStayAndTravelStats($logs, $employee->home_latitude, $employee->home_longitude);
 
             $ranking[] = [
                 'employee_id' => $employee->id,
@@ -245,8 +278,19 @@ class MonitoringPageController extends Controller
         }
 
         usort($ranking, function ($a, $b) {
-            return [$b['obedience_percent'], $a['outside_violation_minutes'] * -1, $b['violation_5km_count'], $b['warning_2km_count'], $b['max_distance_meters']]
-                <=> [$a['obedience_percent'], $b['outside_violation_minutes'] * -1, $a['violation_5km_count'], $a['warning_2km_count'], $a['max_distance_meters']];
+            return [
+                $b['home_stay_minutes'],
+                $a['outside_total_minutes'],
+                $b['obedience_percent'],
+                $a['outside_violation_minutes'] * -1,
+                $b['max_distance_meters'],
+            ] <=> [
+                $a['home_stay_minutes'],
+                $b['outside_total_minutes'],
+                $a['obedience_percent'],
+                $b['outside_violation_minutes'] * -1,
+                $a['max_distance_meters'],
+            ];
         });
 
         return array_values($ranking);
