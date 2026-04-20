@@ -87,6 +87,24 @@
                         <strong>Alamat</strong>:
                         <div>{{ $employee->address }}</div>
                     </div>
+                    @php
+                        $user = auth()->user();
+                        $canEdit = false;
+                        if ($user) {
+                            if ($user->isAdmin()) {
+                                $canEdit = true;
+                            } elseif ($user->isEmployee() && $employee->email && $employee->email === $user->email) {
+                                $canEdit = true;
+                            }
+                        }
+                    @endphp
+                    @if($canEdit)
+                        <div class="mt-3">
+                            <a href="{{ route('employees.edit', $employee) }}" class="btn btn-sm btn-primary">
+                                Edit Data Induk
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

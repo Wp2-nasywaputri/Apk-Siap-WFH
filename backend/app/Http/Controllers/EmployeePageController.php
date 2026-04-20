@@ -287,6 +287,20 @@ class EmployeePageController extends Controller
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
 
+        if (! $user) {
+            abort(403);
+        }
+
+        if (! $isAdmin) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            if (! $employee->email || $employee->email !== $user->email) {
+                abort(403);
+            }
+        }
+
         $types = EmployeeType::orderBy('name')->get();
         $templates = ScheduleTemplate::orderBy('name')->get();
 
@@ -338,6 +352,20 @@ class EmployeePageController extends Controller
     {
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
+
+        if (! $user) {
+            abort(403);
+        }
+
+        if (! $isAdmin) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            if (! $employee->email || $employee->email !== $user->email) {
+                abort(403);
+            }
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
