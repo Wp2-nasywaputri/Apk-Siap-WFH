@@ -75,7 +75,12 @@ class EmployeePageController extends Controller
 
         $isAdmin = $user->isAdmin();
         if (! $isAdmin) {
-            if (! $user->isEmployee() || ! $employee->email || $employee->email !== $user->email) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId || $selfEmployeeId !== $employee->id) {
                 abort(403);
             }
         }
@@ -311,7 +316,8 @@ class EmployeePageController extends Controller
                 abort(403);
             }
 
-            if (! $employee->email || $employee->email !== $user->email) {
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId || $selfEmployeeId !== $employee->id) {
                 abort(403);
             }
         }
@@ -377,7 +383,8 @@ class EmployeePageController extends Controller
                 abort(403);
             }
 
-            if (! $employee->email || $employee->email !== $user->email) {
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId || $selfEmployeeId !== $employee->id) {
                 abort(403);
             }
         }
