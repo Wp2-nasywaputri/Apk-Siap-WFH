@@ -36,7 +36,7 @@ class AttendanceReportController extends Controller
         $selfEmployee = null;
 
         if (! $isAdmin && $user) {
-            $selfEmployee = Employee::where('email', $user->email)->first();
+            $selfEmployee = Employee::findForUser($user);
 
             if ($selfEmployee) {
                 $employeeId = $selfEmployee->id;
@@ -112,7 +112,7 @@ class AttendanceReportController extends Controller
         $employeeId = (int) $request->input('employee_id');
 
         if (! $isAdmin && $user) {
-            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+            $selfEmployeeId = Employee::findIdForUser($user);
 
             if (! $selfEmployeeId) {
                 abort(403);

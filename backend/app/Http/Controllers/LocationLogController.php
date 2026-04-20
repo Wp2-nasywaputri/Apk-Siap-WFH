@@ -20,7 +20,7 @@ class LocationLogController extends Controller
 
         $user = $request->user();
 
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         $datetime = Carbon::parse($data['timestamp']);
 
@@ -41,7 +41,7 @@ class LocationLogController extends Controller
     {
         $user = $request->user();
 
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         $employee->mock_gps_detected = true;
         $employee->mock_gps_last_at = Carbon::now();

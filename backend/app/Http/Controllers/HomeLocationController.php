@@ -12,7 +12,7 @@ class HomeLocationController extends Controller
     public function show(Request $request)
     {
         $user = $request->user();
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         return response()->json([
             'latitude' => $employee->home_latitude,
@@ -29,7 +29,7 @@ class HomeLocationController extends Controller
         ]);
 
         $user = $request->user();
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         if ($employee->home_location_locked && $employee->home_latitude !== null && $employee->home_longitude !== null) {
             return response()->json([

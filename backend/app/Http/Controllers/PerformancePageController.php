@@ -74,8 +74,8 @@ class PerformancePageController extends Controller
             ];
         } else {
             $selfEmployee = null;
-            if ($user && $user->email) {
-                $selfEmployee = Employee::where('email', $user->email)->first();
+            if ($user) {
+                $selfEmployee = Employee::findForUser($user);
             }
 
             if ($selfEmployee) {
@@ -199,7 +199,7 @@ class PerformancePageController extends Controller
         }
 
         if ($user->isEmployee()) {
-            $selfEmployee = Employee::where('email', $user->email)->first();
+            $selfEmployee = Employee::findForUser($user);
             if (! $selfEmployee || $selfEmployee->id !== $employeeId) {
                 abort(403);
             }

@@ -27,13 +27,14 @@ class EmployeePageController extends Controller
         $isAdmin = $user && $user->isAdmin();
 
         if ($user && $user->isEmployee()) {
-            $employee = Employee::where('email', $user->email)->first();
+            $employee = Employee::findForUser($user);
 
             if ($employee) {
                 return redirect()->route('employees.show', $employee);
             }
 
-            abort(403, 'Data pegawai untuk akun ini belum dikonfigurasi.');
+            return redirect()->route('employees.create')
+                ->with('status', 'Data pegawai Anda belum ada, silakan isi data induk terlebih dahulu.');
         }
 
         $query = Employee::with('type');

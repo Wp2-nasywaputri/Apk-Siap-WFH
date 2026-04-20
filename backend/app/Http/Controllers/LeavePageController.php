@@ -25,7 +25,7 @@ class LeavePageController extends Controller
                 $query->where('employee_id', $request->integer('employee_id'));
             }
         } elseif ($user) {
-            $employee = Employee::where('email', $user->email)->first();
+            $employee = Employee::findForUser($user);
             if ($employee) {
                 $query->where('employee_id', $employee->id);
                 $employees = collect([$employee]);
@@ -61,7 +61,10 @@ class LeavePageController extends Controller
         ]);
 
         if (! $isAdmin && $user) {
-            $employee = Employee::where('email', $user->email)->firstOrFail();
+            $employee = Employee::findForUser($user);
+            if (! $employee) {
+                abort(403);
+            }
             $data['employee_id'] = $employee->id;
         }
 
@@ -81,7 +84,7 @@ class LeavePageController extends Controller
         $isAdmin = $user && $user->isAdmin();
 
         if (! $isAdmin && $user) {
-            $employee = Employee::where('email', $user->email)->first();
+            $employee = Employee::findForUser($user);
             if (! $employee || $employee->id !== $leave->employee_id) {
                 abort(403);
             }

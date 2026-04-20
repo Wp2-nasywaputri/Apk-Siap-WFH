@@ -24,7 +24,7 @@ class AttendancePageController extends Controller
                 $query->where('employee_id', $request->integer('employee_id'));
             }
         } elseif ($user) {
-            $selfEmployee = Employee::where('email', $user->email)->first();
+            $selfEmployee = Employee::findForUser($user);
             if ($selfEmployee) {
                 $query->where('employee_id', $selfEmployee->id);
             } else {

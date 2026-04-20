@@ -95,7 +95,7 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         $timestamp = $request->input('timestamp');
         $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
@@ -118,7 +118,7 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         $timestamp = $request->input('timestamp');
         $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
@@ -136,7 +136,7 @@ class AttendanceController extends Controller
     {
         $user = $request->user();
 
-        $employee = Employee::where('email', $user->email)->firstOrFail();
+        $employee = Employee::findForUser($user) ?? abort(404);
 
         $start = $request->query('start_date');
         $end = $request->query('end_date');

@@ -56,7 +56,7 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $employee = Employee::where('email', $user->email)->first();
+        $employee = Employee::findForUser($user);
 
         if ($employee && $deviceImei) {
             if ($employee->device_imei === null) {
@@ -112,8 +112,8 @@ class AuthController extends Controller
         $user = $request->user();
         $employee = null;
 
-        if ($user && $user->email) {
-            $employee = \App\Models\Employee::where('email', $user->email)->first();
+        if ($user) {
+            $employee = \App\Models\Employee::findForUser($user);
         }
 
         return response()->json([

@@ -24,7 +24,7 @@ class OvertimeReportController extends Controller
         $selfEmployee = null;
 
         if (! $isAdmin && $user) {
-            $selfEmployee = Employee::where('email', $user->email)->first();
+            $selfEmployee = Employee::findForUser($user);
 
             if ($selfEmployee) {
                 $employeeId = $selfEmployee->id;
@@ -58,7 +58,7 @@ class OvertimeReportController extends Controller
         $employeeId = (int) $request->input('employee_id');
 
         if (! $isAdmin && $user) {
-            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+            $selfEmployeeId = Employee::findIdForUser($user);
 
             if (! $selfEmployeeId) {
                 abort(403);
@@ -97,7 +97,7 @@ class OvertimeReportController extends Controller
             ->whereIn('event_type', [4, 5]);
 
         if (! $isAdmin && $user) {
-            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+            $selfEmployeeId = Employee::findIdForUser($user);
 
             if (! $selfEmployeeId) {
                 return view('reports.overtime_recap', [
@@ -174,7 +174,7 @@ class OvertimeReportController extends Controller
             ->whereIn('event_type', [4, 5]);
 
         if (! $isAdmin && $user) {
-            $selfEmployeeId = Employee::where('email', $user->email)->value('id');
+            $selfEmployeeId = Employee::findIdForUser($user);
 
             if (! $selfEmployeeId) {
                 abort(403);
