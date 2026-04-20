@@ -91,9 +91,7 @@
                         $user = auth()->user();
                         $canEdit = false;
                         if ($user) {
-                            if ($user->isAdmin()) {
-                                $canEdit = true;
-                            } elseif ($user->isEmployee() && $employee->email && $employee->email === $user->email) {
+                            if ($user->isAdmin() || $user->isEmployee()) {
                                 $canEdit = true;
                             }
                         }
