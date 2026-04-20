@@ -136,7 +136,7 @@ class AttendanceController extends Controller
 
         $data = $request->validate([
             'date' => ['required', 'date'],
-            'wfh_report' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:5120'],
+            'wfh_report' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:20480'],
         ]);
 
         $date = Carbon::parse($data['date'])->toDateString();
@@ -149,17 +149,6 @@ class AttendanceController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Belum ada data absensi pada tanggal tersebut.',
-            ], 422);
-        }
-
-        $schedule = EmployeeSchedule::where('employee_id', $employee->id)
-            ->whereDate('date', $date)
-            ->first();
-
-        if (! $schedule || ! $schedule->is_wfh) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tanggal yang dipilih bukan jadwal WFH.',
             ], 422);
         }
 
