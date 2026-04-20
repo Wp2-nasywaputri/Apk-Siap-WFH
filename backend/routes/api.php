@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('settings', [SettingApiController::class, 'index']);
 
-    Route::apiResource('employees', EmployeeController::class);
+    Route::apiResource('employees', EmployeeController::class)->names('api.employees');
     Route::apiResource('pegawai', PegawaiController::class);
 
     Route::apiResource('pegawai.riwayat-pendidikan', RiwayatPendidikanController::class)->shallow();
@@ -71,3 +71,4 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('performance/calculate', [PerformanceController::class, 'calculate']);
 });
+

@@ -93,7 +93,7 @@
                 <tr>
                     <td>
                         @if($employee)
-                            <a href="{{ route('performance.detail', ['employee' => $employee->id, 'year' => $year, 'month' => $month]) }}">
+                            <a href="{{ route('employees.show', $employee) }}">
                                 {{ $employee->name }}
                             </a>
                         @endif
