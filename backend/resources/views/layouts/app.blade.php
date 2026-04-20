@@ -72,12 +72,28 @@
             .content-wrapper {
                 padding: 1.5rem;
             }
+            .sidebar {
+                position: relative;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                bottom: 0;
+                left: -240px;
+                z-index: 1040;
+                transition: left .2s ease-in-out;
+            }
+            body.sidebar-open .sidebar {
+                left: 0;
+            }
         }
     </style>
 </head>
 <body>
 <div class="app-shell">
-    <aside class="sidebar d-none d-md-flex flex-column">
+    <aside class="sidebar d-flex flex-column">
         <div class="brand">
             Absensi Bawaslu
         </div>
@@ -154,6 +170,9 @@
     <div class="main-area">
         <header class="topbar">
             <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-primary d-md-none" type="button" id="sidebarToggle">
+                    ☰
+                </button>
                 <span class="fw-semibold">Absensi Bawaslu Backoffice</span>
             </div>
             <div class="d-flex align-items-center gap-3">
@@ -179,27 +198,6 @@
                 @endauth
             </div>
         </header>
-        <div class="d-md-none border-bottom bg-white">
-            <nav class="nav nav-pills small px-3 py-2">
-                <a href="{{ url('/employees') }}" class="nav-link px-2 {{ request()->is('employees*') ? 'active' : '' }}">
-                    Pegawai
-                </a>
-                @if($isAdmin)
-                    <a href="{{ route('attendances.index') }}" class="nav-link px-2 {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
-                        Rekap
-                    </a>
-                    <a href="{{ route('leaves.index') }}" class="nav-link px-2 {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
-                        Izin
-                    </a>
-                    <a href="{{ route('reports.attendance') }}" class="nav-link px-2 {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
-                        Daftar Hadir
-                    </a>
-                    <a href="{{ route('reports.overtime') }}" class="nav-link px-2 {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
-                        Lembur
-                    </a>
-                @endif
-            </nav>
-        </div>
         <main class="content-wrapper">
             @yield('content')
         </main>
@@ -208,10 +206,19 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-    document.addEventListener('keydown', function (e) {
-        if (e.ctrlKey && e.altKey && (e.key === 'd' || e.key === 'D')) {
-            window.location.href = '{{ route('secret.wfh.tools') }}';
+    document.addEventListener('DOMContentLoaded', function () {
+        var toggle = document.getElementById('sidebarToggle');
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                document.body.classList.toggle('sidebar-open');
+            });
         }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.altKey && (e.key === 'd' || e.key === 'D')) {
+                window.location.href = '{{ route('secret.wfh.tools') }}';
+            }
+        });
     });
 </script>
 </body>
