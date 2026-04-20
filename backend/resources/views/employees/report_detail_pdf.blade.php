@@ -17,7 +17,16 @@
 <h1>DATA PEGAWAI</h1>
 
 <h2>A. Data Induk</h2>
+
+@php
+    $photoPath = $employee->photo_path ? public_path('storage/' . $employee->photo_path) : null;
+    $hasPhoto = $photoPath && file_exists($photoPath);
+@endphp
+
 <table class="no-border">
+    <tr>
+        <td style="width: 70%; padding-right: 10px;">
+            <table class="no-border" style="width: 100%;">
     <tr>
         <td style="width: 20%;">Nama</td>
         <td style="width: 30%;">: {{ $employee->name }}</td>
@@ -77,9 +86,17 @@
         <td></td>
         <td></td>
     </tr>
-    <tr>
-        <td>Alamat</td>
-        <td colspan="3">: {{ $employee->address }}</td>
+            <tr>
+                <td style="width: 20%;">Alamat</td>
+                <td colspan="3">: {{ $employee->address }}</td>
+            </tr>
+            </table>
+        </td>
+        <td style="width: 30%; vertical-align: top; text-align: right;">
+            @if($hasPhoto)
+                <img src="{{ $photoPath }}" alt="Foto Pegawai" style="max-width: 90px; max-height: 120px; border: 1px solid #000;">
+            @endif
+        </td>
     </tr>
 </table>
 
@@ -213,4 +230,3 @@
 
 </body>
 </html>
-
