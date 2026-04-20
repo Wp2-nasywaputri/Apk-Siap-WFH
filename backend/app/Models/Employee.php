@@ -16,6 +16,7 @@ class Employee extends Model
         'employee_type_id',
         'schedule_template_id',
         'position',
+        'golongan',
         'work_unit',
         'place_of_birth',
         'date_of_birth',

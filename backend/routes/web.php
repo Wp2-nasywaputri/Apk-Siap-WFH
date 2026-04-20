@@ -55,6 +55,10 @@ Route::middleware('auth')->group(function () {
     Route::post('employees/{employee}/children-birth-certificates', [EmployeePageController::class, 'storeChild'])->name('employees.child.store');
     Route::delete('employees/children-birth-certificates/{certificate}', [EmployeePageController::class, 'destroyChild'])->name('employees.child.destroy');
 
+    Route::get('reports/employees/master', [EmployeePageController::class, 'reportMaster'])->name('reports.employees.master');
+    Route::get('employees/{employee}/report', [EmployeePageController::class, 'reportDetail'])->name('employees.report.detail');
+    Route::get('employees/{employee}/archive', [EmployeePageController::class, 'downloadArchive'])->name('employees.archive');
+
     Route::get('attendances', [AttendancePageController::class, 'index'])->name('attendances.index');
     Route::get('attendances/{attendance}/edit', [AttendancePageController::class, 'edit'])->name('attendances.edit');
     Route::put('attendances/{attendance}', [AttendancePageController::class, 'update'])->name('attendances.update');

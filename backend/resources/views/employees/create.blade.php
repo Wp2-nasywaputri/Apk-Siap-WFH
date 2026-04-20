@@ -33,6 +33,10 @@
             <input type="text" name="position" value="{{ old('position') }}" class="form-control">
         </div>
         <div class="col-md-4">
+            <label class="form-label">Golongan</label>
+            <input type="text" name="golongan" value="{{ old('golongan') }}" class="form-control">
+        </div>
+        <div class="col-md-4">
             <label class="form-label">Unit Kerja</label>
             <input type="text" name="work_unit" value="{{ old('work_unit') }}" class="form-control">
         </div>

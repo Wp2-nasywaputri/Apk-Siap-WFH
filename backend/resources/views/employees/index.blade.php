@@ -37,6 +37,7 @@
                 <th>NIP</th>
                 <th>NIK</th>
                 <th>Jenis</th>
+                <th>Golongan</th>
                 <th>Unit Kerja</th>
                 <th>Status</th>
                 <th class="text-center" style="width: 200px;">Aksi</th>
@@ -49,6 +50,7 @@
                     <td>{{ $employee->nip }}</td>
                     <td>{{ $employee->nik }}</td>
                     <td>{{ optional($employee->type)->name }}</td>
+                    <td>{{ $employee->golongan }}</td>
                     <td>{{ $employee->work_unit }}</td>
                     <td>
                         @if($employee->status === 'active')

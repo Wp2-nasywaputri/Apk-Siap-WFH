@@ -15,6 +15,8 @@ use App\Models\ScheduleTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Barryvdh\DomPDF\Facade\Pdf;
+use ZipArchive;
 
 class EmployeePageController extends Controller
 {
@@ -75,6 +77,149 @@ class EmployeePageController extends Controller
         ]);
 
         return view('employees.show', compact('employee'));
+    }
+
+    public function reportMaster()
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        $employees = Employee::with('type')->orderBy('name')->get();
+
+        $pdf = Pdf::loadView('employees.report_master_pdf', [
+            'employees' => $employees,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('data_induk_pegawai.pdf');
+    }
+
+    public function reportDetail(Employee $employee)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        $employee->load([
+            'type',
+            'educationHistories',
+            'jobHistories',
+            'rankHistories',
+            'placementHistories',
+            'trainingHistories',
+            'violationHistories',
+            'childrenBirthCertificates',
+        ]);
+
+        $pdf = Pdf::loadView('employees.report_detail_pdf', [
+            'employee' => $employee,
+        ])->setPaper('a4', 'portrait');
+
+        $fileName = 'data_pegawai_' . ($employee->nip ?: $employee->nik) . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
+    public function downloadArchive(Employee $employee)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        $employee->load([
+            'type',
+            'educationHistories',
+            'jobHistories',
+            'rankHistories',
+            'placementHistories',
+            'trainingHistories',
+            'violationHistories',
+            'childrenBirthCertificates',
+        ]);
+
+        $pdf = Pdf::loadView('employees.report_detail_pdf', [
+            'employee' => $employee,
+        ])->setPaper('a4', 'portrait');
+
+        $pdfContent = $pdf->output();
+
+        $zip = new ZipArchive();
+        $tmpFile = tempnam(sys_get_temp_dir(), 'arsip_kepegawaian_');
+
+        if ($zip->open($tmpFile, ZipArchive::OVERWRITE) !== true) {
+            abort(500, 'Tidak dapat membuat arsip ZIP.');
+        }
+
+        $zip->addFromString('01_data_pegawai.pdf', $pdfContent);
+
+        $files = [];
+
+        if ($employee->photo_path) {
+            $files[] = ['path' => storage_path('app/public/' . $employee->photo_path), 'name' => 'lampiran/foto/' . basename($employee->photo_path)];
+        }
+        if ($employee->ktp_path) {
+            $files[] = ['path' => storage_path('app/public/' . $employee->ktp_path), 'name' => 'lampiran/ktp/' . basename($employee->ktp_path)];
+        }
+        if ($employee->kk_path) {
+            $files[] = ['path' => storage_path('app/public/' . $employee->kk_path), 'name' => 'lampiran/kk/' . basename($employee->kk_path)];
+        }
+        if ($employee->npwp_path) {
+            $files[] = ['path' => storage_path('app/public/' . $employee->npwp_path), 'name' => 'lampiran/npwp/' . basename($employee->npwp_path)];
+        }
+        if ($employee->bpjs_path) {
+            $files[] = ['path' => storage_path('app/public/' . $employee->bpjs_path), 'name' => 'lampiran/bpjs/' . basename($employee->bpjs_path)];
+        }
+
+        foreach ($employee->educationHistories as $item) {
+            if ($item->certificate_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->certificate_path), 'name' => 'lampiran/pendidikan/' . basename($item->certificate_path)];
+            }
+        }
+
+        foreach ($employee->jobHistories as $item) {
+            if ($item->decree_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->decree_path), 'name' => 'lampiran/jabatan/' . basename($item->decree_path)];
+            }
+        }
+
+        foreach ($employee->rankHistories as $item) {
+            if ($item->decree_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->decree_path), 'name' => 'lampiran/pangkat/' . basename($item->decree_path)];
+            }
+        }
+
+        foreach ($employee->placementHistories as $item) {
+            if ($item->decree_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->decree_path), 'name' => 'lampiran/penempatan/' . basename($item->decree_path)];
+            }
+        }
+
+        foreach ($employee->trainingHistories as $item) {
+            if ($item->certificate_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->certificate_path), 'name' => 'lampiran/diklat/' . basename($item->certificate_path)];
+            }
+        }
+
+        foreach ($employee->childrenBirthCertificates as $item) {
+            if ($item->certificate_path) {
+                $files[] = ['path' => storage_path('app/public/' . $item->certificate_path), 'name' => 'lampiran/akta_anak/' . basename($item->certificate_path)];
+            }
+        }
+
+        foreach ($files as $file) {
+            if (is_file($file['path'])) {
+                $zip->addFile($file['path'], $file['name']);
+            }
+        }
+
+        $zip->close();
+
+        $fileName = 'arsip_kepegawaian_' . ($employee->nip ?: $employee->nik) . '.zip';
+
+        return response()->download($tmpFile, $fileName)->deleteFileAfterSend(true);
     }
 
     public function store(Request $request)

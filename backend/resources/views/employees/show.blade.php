@@ -30,6 +30,7 @@
                         </div>
                         <div class="col-md-6">
                             <div><strong>Jabatan</strong>: {{ $employee->position }}</div>
+                            <div><strong>Golongan</strong>: {{ $employee->golongan }}</div>
                             <div><strong>Unit Kerja</strong>: {{ $employee->work_unit }}</div>
                             <div><strong>Status</strong>: {{ $employee->status === 'active' ? 'Aktif' : 'Nonaktif' }}</div>
                             <div><strong>Tanggal Masuk</strong>: {{ optional($employee->join_date)->format('d-m-Y') }}</div>
@@ -130,6 +131,15 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="mb-3 d-flex gap-2">
+        <a href="{{ route('employees.report.detail', $employee) }}" class="btn btn-outline-secondary btn-sm">
+            Cetak Data Induk & Riwayat (PDF)
+        </a>
+        <a href="{{ route('employees.archive', $employee) }}" class="btn btn-outline-primary btn-sm">
+            Unduh Bundel Arsip (ZIP)
+        </a>
     </div>
 
     <ul class="nav nav-tabs mb-3" role="tablist">

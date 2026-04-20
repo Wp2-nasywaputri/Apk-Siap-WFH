@@ -34,6 +34,10 @@
             <input type="text" name="position" value="{{ old('position', $employee->position) }}" class="form-control">
         </div>
         <div class="col-md-4">
+            <label class="form-label">Golongan</label>
+            <input type="text" name="golongan" value="{{ old('golongan', $employee->golongan) }}" class="form-control">
+        </div>
+        <div class="col-md-4">
             <label class="form-label">Unit Kerja</label>
             <input type="text" name="work_unit" value="{{ old('work_unit', $employee->work_unit) }}" class="form-control">
         </div>
@@ -114,59 +118,65 @@
 
         <div class="col-md-4">
             <label class="form-label">Foto</label>
-            <input type="file" name="photo" class="form-control">
-            @if($employee->photo_path)
-                <small class="d-block mt-1">
-                    <a href="{{ asset('storage/' . $employee->photo_path) }}" target="_blank">Lihat foto</a>
-                </small>
-            @endif
+            <input type="file" name="photo" id="inputPhoto" class="form-control">
+            <div class="mt-2">
+                <img id="previewPhoto" src="{{ $employee->photo_path ? asset('storage/' . $employee->photo_path) : '' }}" alt="Preview Foto" class="img-fluid rounded" style="max-height: 160px; @if(!$employee->photo_path)display:none;@endif">
+            </div>
         </div>
         <div class="col-md-4">
             <label class="form-label">KTP</label>
-            <input type="file" name="ktp" class="form-control">
+            <input type="file" name="ktp" id="inputKtp" class="form-control">
             @if($employee->ktp_path)
                 @php $ext = strtolower(pathinfo($employee->ktp_path, PATHINFO_EXTENSION)); @endphp
-                <small class="d-block mt-1">
-                    <a href="{{ asset('storage/' . $employee->ktp_path) }}" target="_blank">
-                        Lihat KTP ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
-                    </a>
-                </small>
+                <div class="mt-2">
+                    @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                        <img id="previewKtpExisting" src="{{ asset('storage/' . $employee->ktp_path) }}" alt="Preview KTP" class="img-fluid rounded" style="max-height: 160px;">
+                    @else
+                        <a href="{{ asset('storage/' . $employee->ktp_path) }}" target="_blank">Lihat KTP ({{ strtoupper($ext) }})</a>
+                    @endif
+                </div>
             @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">KK</label>
-            <input type="file" name="kk" class="form-control">
+            <input type="file" name="kk" id="inputKk" class="form-control">
             @if($employee->kk_path)
                 @php $ext = strtolower(pathinfo($employee->kk_path, PATHINFO_EXTENSION)); @endphp
-                <small class="d-block mt-1">
-                    <a href="{{ asset('storage/' . $employee->kk_path) }}" target="_blank">
-                        Lihat KK ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
-                    </a>
-                </small>
+                <div class="mt-2">
+                    @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                        <img id="previewKkExisting" src="{{ asset('storage/' . $employee->kk_path) }}" alt="Preview KK" class="img-fluid rounded" style="max-height: 160px;">
+                    @else
+                        <a href="{{ asset('storage/' . $employee->kk_path) }}" target="_blank">Lihat KK ({{ strtoupper($ext) }})</a>
+                    @endif
+                </div>
             @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">NPWP</label>
-            <input type="file" name="npwp" class="form-control">
+            <input type="file" name="npwp" id="inputNpwp" class="form-control">
             @if($employee->npwp_path)
                 @php $ext = strtolower(pathinfo($employee->npwp_path, PATHINFO_EXTENSION)); @endphp
-                <small class="d-block mt-1">
-                    <a href="{{ asset('storage/' . $employee->npwp_path) }}" target="_blank">
-                        Lihat NPWP ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
-                    </a>
-                </small>
+                <div class="mt-2">
+                    @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                        <img id="previewNpwpExisting" src="{{ asset('storage/' . $employee->npwp_path) }}" alt="Preview NPWP" class="img-fluid rounded" style="max-height: 160px;">
+                    @else
+                        <a href="{{ asset('storage/' . $employee->npwp_path) }}" target="_blank">Lihat NPWP ({{ strtoupper($ext) }})</a>
+                    @endif
+                </div>
             @endif
         </div>
         <div class="col-md-4">
             <label class="form-label">BPJS</label>
-            <input type="file" name="bpjs" class="form-control">
+            <input type="file" name="bpjs" id="inputBpjs" class="form-control">
             @if($employee->bpjs_path)
                 @php $ext = strtolower(pathinfo($employee->bpjs_path, PATHINFO_EXTENSION)); @endphp
-                <small class="d-block mt-1">
-                    <a href="{{ asset('storage/' . $employee->bpjs_path) }}" target="_blank">
-                        Lihat BPJS ({{ $ext === 'pdf' ? 'PDF' : 'gambar' }})
-                    </a>
-                </small>
+                <div class="mt-2">
+                    @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                        <img id="previewBpjsExisting" src="{{ asset('storage/' . $employee->bpjs_path) }}" alt="Preview BPJS" class="img-fluid rounded" style="max-height: 160px;">
+                    @else
+                        <a href="{{ asset('storage/' . $employee->bpjs_path) }}" target="_blank">Lihat BPJS ({{ strtoupper($ext) }})</a>
+                    @endif
+                </div>
             @endif
         </div>
 
@@ -226,4 +236,38 @@
             <a href="{{ route('employees.index') }}" class="btn btn-secondary">Batal</a>
         </div>
     </form>
+    <script>
+        function setupPreview(inputId, previewId) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            if (!input || !preview) return;
+            input.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file) {
+                    preview.style.display = 'none';
+                    preview.src = '';
+                    return;
+                }
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (['jpg','jpeg','png','gif','webp'].indexOf(ext) === -1) {
+                    preview.style.display = 'none';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            setupPreview('inputPhoto', 'previewPhoto');
+            setupPreview('inputKtp', 'previewKtpExisting');
+            setupPreview('inputKk', 'previewKkExisting');
+            setupPreview('inputNpwp', 'previewNpwpExisting');
+            setupPreview('inputBpjs', 'previewBpjsExisting');
+        });
+    </script>
 @endsection
