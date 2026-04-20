@@ -44,8 +44,15 @@ class AuthWebController extends Controller
                 ->orWhere('nik', $identity)
                 ->first();
 
-            if ($employee && $employee->email) {
-                $user = User::where('email', $employee->email)->first();
+            if ($employee) {
+                $user = User::where('email', $employee->email)
+                    ->orWhere('email', $employee->nip . '@wfh.local')
+                    ->orWhere('email', $employee->nik . '@wfh.local')
+                    ->first();
+            }
+
+            if (! $user) {
+                $user = User::where('email', $identity)->first();
             }
         }
 

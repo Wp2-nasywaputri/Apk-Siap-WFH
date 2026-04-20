@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 
 class Employee extends Model
 {
@@ -68,6 +69,40 @@ class Employee extends Model
         'mock_gps_detected' => 'bool',
         'mock_gps_last_at' => 'datetime',
     ];
+
+    public static function findForUser(User $user): ?self
+    {
+        $email = $user->email;
+
+        if (str_ends_with($email, '@wfh.local')) {
+            $nip = strstr($email, '@', true);
+            if ($nip !== false && $nip !== '') {
+                $employee = static::where('nip', $nip)->first();
+                if ($employee) {
+                    return $employee;
+                }
+            }
+        }
+
+        $employee = static::where('email', $email)->first();
+        if ($employee) {
+            return $employee;
+        }
+
+        $employee = static::where('nip', $email)->first();
+        if ($employee) {
+            return $employee;
+        }
+
+        return null;
+    }
+
+    public static function findIdForUser(User $user): ?int
+    {
+        $employee = static::findForUser($user);
+
+        return $employee?->id;
+    }
 
     public function type()
     {

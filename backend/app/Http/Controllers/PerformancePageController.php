@@ -22,6 +22,9 @@ class PerformancePageController extends Controller
 
     public function index(Request $request)
     {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
         $now = Carbon::now();
 
         $year = (int) $request->input('year', $now->year);
@@ -29,39 +32,81 @@ class PerformancePageController extends Controller
         $employeeId = $request->input('employee_id');
 
         $employeeIds = null;
+        $employees = collect();
 
         if ($employeeId) {
             $employeeIds = [(int) $employeeId];
         }
 
-        $results = $this->service->calculate($year, $month, $employeeIds);
-
-        $employees = Employee::orderBy('name')->get()->keyBy('id');
-
         $today = Carbon::today();
-
-        $totalEmployees = Employee::count();
-
-        $workdayCount = EmployeeSchedule::where('date', $today->toDateString())
-            ->where('status', 'workday')
-            ->count();
-
-        $presentToday = Attendance::whereDate('date', $today->toDateString())
-            ->whereNotNull('check_in')
-            ->count();
-
-        $lateToday = Attendance::whereDate('date', $today->toDateString())
-            ->where('status', 'late')
-            ->count();
-
-        $absentToday = max(0, $workdayCount - $presentToday);
-
         $summary = [
-            'total_employees' => $totalEmployees,
-            'present_today' => $presentToday,
-            'late_today' => $lateToday,
-            'absent_today' => $absentToday,
+            'total_employees' => 0,
+            'present_today' => 0,
+            'late_today' => 0,
+            'absent_today' => 0,
         ];
+
+        if ($isAdmin) {
+            $results = $this->service->calculate($year, $month, $employeeIds);
+            $employees = Employee::orderBy('name')->get()->keyBy('id');
+
+            $totalEmployees = Employee::count();
+
+            $workdayCount = EmployeeSchedule::where('date', $today->toDateString())
+                ->where('status', 'workday')
+                ->count();
+
+            $presentToday = Attendance::whereDate('date', $today->toDateString())
+                ->whereNotNull('check_in')
+                ->count();
+
+            $lateToday = Attendance::whereDate('date', $today->toDateString())
+                ->where('status', 'late')
+                ->count();
+
+            $absentToday = max(0, $workdayCount - $presentToday);
+
+            $summary = [
+                'total_employees' => $totalEmployees,
+                'present_today' => $presentToday,
+                'late_today' => $lateToday,
+                'absent_today' => $absentToday,
+            ];
+        } else {
+            $selfEmployee = null;
+            if ($user && $user->email) {
+                $selfEmployee = Employee::where('email', $user->email)->first();
+            }
+
+            if ($selfEmployee) {
+                $employeeIds = [$selfEmployee->id];
+                $employees = collect([$selfEmployee])->keyBy('id');
+
+                $results = $this->service->calculate($year, $month, $employeeIds);
+
+                $scheduleTodayExists = EmployeeSchedule::where('employee_id', $selfEmployee->id)
+                    ->where('date', $today->toDateString())
+                    ->where('status', 'workday')
+                    ->exists();
+
+                $attendanceToday = Attendance::where('employee_id', $selfEmployee->id)
+                    ->whereDate('date', $today->toDateString())
+                    ->first();
+
+                $presentToday = $attendanceToday && $attendanceToday->check_in ? 1 : 0;
+                $lateToday = $attendanceToday && $attendanceToday->status === 'late' ? 1 : 0;
+                $absentToday = $scheduleTodayExists && (! $attendanceToday || ! $attendanceToday->check_in) ? 1 : 0;
+
+                $summary = [
+                    'total_employees' => 1,
+                    'present_today' => $presentToday,
+                    'late_today' => $lateToday,
+                    'absent_today' => $absentToday,
+                ];
+            } else {
+                $results = collect();
+            }
+        }
 
         return view('performance.index', [
             'results' => $results,
@@ -148,6 +193,18 @@ class PerformancePageController extends Controller
 
     public function detail(Request $request, int $employeeId)
     {
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        if ($user->isEmployee()) {
+            $selfEmployee = Employee::where('email', $user->email)->first();
+            if (! $selfEmployee || $selfEmployee->id !== $employeeId) {
+                abort(403);
+            }
+        }
+
         $now = Carbon::now();
 
         $year = (int) $request->input('year', $now->year);
