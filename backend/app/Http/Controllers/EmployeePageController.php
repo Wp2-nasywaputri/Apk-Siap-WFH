@@ -26,12 +26,14 @@ class EmployeePageController extends Controller
 
         $isAdmin = $user && $user->isAdmin();
 
-        if (! $isAdmin && $user) {
+        if ($user && $user->isEmployee()) {
             $employee = Employee::where('email', $user->email)->first();
 
             if ($employee) {
                 return redirect()->route('employees.show', $employee);
             }
+
+            abort(403, 'Data pegawai untuk akun ini belum dikonfigurasi.');
         }
 
         $query = Employee::with('type');
@@ -65,6 +67,18 @@ class EmployeePageController extends Controller
 
     public function show(Employee $employee)
     {
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $isAdmin = $user->isAdmin();
+        if (! $isAdmin) {
+            if (! $user->isEmployee() || ! $employee->email || $employee->email !== $user->email) {
+                abort(403);
+            }
+        }
+
         $employee->load([
             'type',
             'educationHistories',
