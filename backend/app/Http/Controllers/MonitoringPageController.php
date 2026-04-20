@@ -157,10 +157,10 @@ class MonitoringPageController extends Controller
         $ranking = $this->buildDailyRanking($date);
 
         $rows = [];
-        $rows[] = ['Ranking Pelanggaran WFH Harian'];
+        $rows[] = ['Ranking Ketaatan WFH Harian (berdasarkan persentase ketaatan)'];
         $rows[] = ['Tanggal', $date];
         $rows[] = [];
-        $rows[] = ['No', 'Nama', 'NIP', 'Titik >50m', 'Peringatan >2km', 'Pelanggaran >5km', 'Jarak Max'];
+        $rows[] = ['No', 'Nama', 'NIP', 'Titik >50m', 'Peringatan >2km', 'Pelanggaran >5km', 'Jarak Max', 'Ketaatan WFH (%)', 'Pelanggaran di luar lokasi (menit)'];
 
         foreach ($ranking as $index => $item) {
             $rows[] = [
@@ -171,6 +171,8 @@ class MonitoringPageController extends Controller
                 $item['warning_2km_count'],
                 $item['violation_5km_count'],
                 $item['max_distance_label'],
+                $item['obedience_percent'],
+                $item['outside_violation_minutes'],
             ];
         }
 
@@ -194,7 +196,7 @@ class MonitoringPageController extends Controller
 
     private function buildDailyRanking(string $date): array
     {
-        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip']);
+        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude']);
         $ranking = [];
 
         foreach ($employees as $employee) {
@@ -221,9 +223,7 @@ class MonitoringPageController extends Controller
             $violation5km = $distances->filter(fn ($d) => $d > 5000)->count();
             $outside50m = $distances->filter(fn ($d) => $d > self::HOME_RADIUS_METERS)->count();
 
-            if ($warning2km === 0 && $violation5km === 0 && $outside50m === 0) {
-                continue;
-            }
+            $stayStats = $this->computeStayAndTravelStats($logs, $employee->home_latitude, $employee->home_longitude);
 
             $ranking[] = [
                 'employee_id' => $employee->id,
@@ -234,12 +234,19 @@ class MonitoringPageController extends Controller
                 'violation_5km_count' => $violation5km,
                 'max_distance_meters' => round($maxDistance, 1),
                 'max_distance_label' => $this->formatDistance($maxDistance),
+                'home_stay_minutes' => round($stayStats['home_stay_seconds'] / 60, 1),
+                'other_stay_minutes' => round($stayStats['other_stay_seconds'] / 60, 1),
+                'travel_minutes' => round($stayStats['travel_seconds'] / 60, 1),
+                'outside_total_minutes' => round($stayStats['outside_total_seconds'] / 60, 1),
+                'outside_allowed_break_minutes' => round($stayStats['allowed_break_seconds'] / 60, 1),
+                'outside_violation_minutes' => round($stayStats['violation_outside_seconds'] / 60, 1),
+                'obedience_percent' => round($stayStats['obedience_ratio'] * 100, 1),
             ];
         }
 
         usort($ranking, function ($a, $b) {
-            return [$b['violation_5km_count'], $b['warning_2km_count'], $b['max_distance_meters']]
-                <=> [$a['violation_5km_count'], $a['warning_2km_count'], $a['max_distance_meters']];
+            return [$b['obedience_percent'], $a['outside_violation_minutes'] * -1, $b['violation_5km_count'], $b['warning_2km_count'], $b['max_distance_meters']]
+                <=> [$a['obedience_percent'], $b['outside_violation_minutes'] * -1, $a['violation_5km_count'], $a['warning_2km_count'], $a['max_distance_meters']];
         });
 
         return array_values($ranking);
@@ -533,6 +540,126 @@ class MonitoringPageController extends Controller
         return array_values($segments);
     }
 
+    private function computeStayAndTravelStats($logs, ?float $homeLat, ?float $homeLng): array
+    {
+        if ($logs->isEmpty()) {
+            return [
+                'home_stay_seconds' => 0,
+                'other_stay_seconds' => 0,
+                'travel_seconds' => 0,
+                'outside_total_seconds' => 0,
+                'required_work_seconds' => 8 * 3600,
+                'allowed_break_seconds' => 0,
+                'violation_outside_seconds' => 0,
+                'obedience_ratio' => 1.0,
+            ];
+        }
+
+        $clusters = [];
+        $current = null;
+        $radius = self::HOME_RADIUS_METERS;
+
+        foreach ($logs as $log) {
+            if (! $log->datetime) {
+                continue;
+            }
+
+            $time = Carbon::parse($log->datetime);
+            $lat = (float) $log->latitude;
+            $lng = (float) $log->longitude;
+
+            if ($current === null) {
+                $current = [
+                    'center_lat' => $lat,
+                    'center_lng' => $lng,
+                    'start' => $time->copy(),
+                    'end' => $time->copy(),
+                ];
+                continue;
+            }
+
+            $dist = $this->haversineMeters(
+                $current['center_lat'],
+                $current['center_lng'],
+                $lat,
+                $lng
+            );
+
+            if ($dist <= $radius) {
+                $current['end'] = $time->copy();
+            } else {
+                $duration = max(0, $current['start']->diffInSeconds($current['end']));
+                $current['duration'] = $duration;
+                $clusters[] = $current;
+
+                $current = [
+                    'center_lat' => $lat,
+                    'center_lng' => $lng,
+                    'start' => $time->copy(),
+                    'end' => $time->copy(),
+                ];
+            }
+        }
+
+        if ($current !== null) {
+            $current['duration'] = max(0, $current['start']->diffInSeconds($current['end']));
+            $clusters[] = $current;
+        }
+
+        $homeStay = 0;
+        $otherStay = 0;
+
+        foreach ($clusters as &$cluster) {
+            $atHome = false;
+
+            if ($homeLat !== null && $homeLng !== null) {
+                $dHome = $this->haversineMeters(
+                    $homeLat,
+                    $homeLng,
+                    $cluster['center_lat'],
+                    $cluster['center_lng']
+                );
+                $atHome = $dHome <= $radius;
+            }
+
+            $cluster['at_home'] = $atHome;
+
+            if ($atHome) {
+                $homeStay += $cluster['duration'];
+            } else {
+                $otherStay += $cluster['duration'];
+            }
+        }
+
+        $travel = 0;
+
+        for ($i = 0, $n = count($clusters); $i < $n - 1; $i++) {
+            $end = $clusters[$i]['end'];
+            $startNext = $clusters[$i + 1]['start'];
+            $travel += max(0, $end->diffInSeconds($startNext));
+        }
+
+        $outsideTotal = $otherStay + $travel;
+        $requiredWork = 8 * 3600;
+        $allowedBreak = min($outsideTotal, 3600);
+        $violationOutside = max(0, $outsideTotal - $allowedBreak);
+
+        $obedienceRatio = $requiredWork > 0
+            ? max(0.0, 1.0 - ($violationOutside / $requiredWork))
+            : 1.0;
+
+        return [
+            'home_stay_seconds' => $homeStay,
+            'other_stay_seconds' => $otherStay,
+            'travel_seconds' => $travel,
+            'outside_total_seconds' => $outsideTotal,
+            'required_work_seconds' => $requiredWork,
+            'allowed_break_seconds' => $allowedBreak,
+            'violation_outside_seconds' => $violationOutside,
+            'obedience_ratio' => $obedienceRatio,
+        ];
+    }
+
     private function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
     {
         $earthRadius = 6371000.0;
@@ -669,8 +796,9 @@ class MonitoringPageController extends Controller
         })->values()->all();
 
         $segments = $this->buildOutsideSegments($logs, $homeLat, $homeLng);
+        $stayStats = $this->computeStayAndTravelStats($logs, $homeLat, $homeLng);
 
-        $totalOutsideSeconds = collect($segments)->sum('duration_seconds');
+        $totalOutsideSeconds = (int) $stayStats['outside_total_seconds'];
         $maxDistance = collect($segments)->max('max_distance_meters') ?: 0.0;
         $warning2kmCount = collect($segments)->where('max_distance_meters', '>', 2000)->count();
         $violation5kmCount = collect($segments)->where('max_distance_meters', '>', 5000)->count();
@@ -697,6 +825,13 @@ class MonitoringPageController extends Controller
                 'warning_2km_count' => $warning2kmCount,
                 'violation_5km_count' => $violation5kmCount,
                 'radius_meters' => self::HOME_RADIUS_METERS,
+                'home_stay_minutes' => round($stayStats['home_stay_seconds'] / 60, 1),
+                'other_stay_minutes' => round($stayStats['other_stay_seconds'] / 60, 1),
+                'travel_minutes' => round($stayStats['travel_seconds'] / 60, 1),
+                'outside_total_minutes' => round($stayStats['outside_total_seconds'] / 60, 1),
+                'outside_allowed_break_minutes' => round($stayStats['allowed_break_seconds'] / 60, 1),
+                'outside_violation_minutes' => round($stayStats['violation_outside_seconds'] / 60, 1),
+                'obedience_percent' => round($stayStats['obedience_ratio'] * 100, 1),
             ],
             'segments' => $segments,
             'logs' => $logsWithDistance,

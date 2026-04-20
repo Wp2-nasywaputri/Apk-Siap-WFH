@@ -76,10 +76,11 @@
                         <th>Peringatan &gt;2km</th>
                         <th>Pelanggaran &gt;5km</th>
                         <th>Jarak Max</th>
+                        <th>Ketaatan WFH (%)</th>
                     </tr>
                     </thead>
                     <tbody>
-                    <tr><td colspan="7" class="text-center text-muted">Belum ada data</td></tr>
+                    <tr><td colspan="8" class="text-center text-muted">Belum ada data</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -98,6 +99,19 @@
             <p class="mb-1"><strong>Jarak terjauh dari rumah:</strong> <span id="sumMaxDistance">-</span></p>
             <p class="mb-1"><strong>Peringatan (&gt;2 KM):</strong> <span id="sumWarn2km">-</span></p>
             <p class="mb-1"><strong>Pelanggaran (&gt;5 KM):</strong> <span id="sumViol5km">-</span></p>
+            <hr class="my-2">
+            <p class="mb-1"><strong>Durasi di rumah (WFH):</strong> <span id="sumHomeStay">-</span> menit</p>
+            <p class="mb-1"><strong>Durasi diam di lokasi lain:</strong> <span id="sumOtherStay">-</span> menit</p>
+            <p class="mb-1"><strong>Durasi perjalanan:</strong> <span id="sumTravel">-</span> menit</p>
+            <p class="mb-1"><strong>Total di luar rumah:</strong> <span id="sumOutsideTotal">-</span> menit (termasuk perjalanan)</p>
+            <p class="mb-1"><strong>Dianggap istirahat yang diperbolehkan:</strong> <span id="sumOutsideBreak">-</span> menit</p>
+            <p class="mb-1"><strong>Pelanggaran di luar lokasi WFH:</strong> <span id="sumOutsideViolation">-</span> menit</p>
+            <p class="mb-1">
+                <strong>Persentase ketaatan disiplin WFH:</strong>
+                <span id="sumObedienceBadge" class="badge rounded-pill" style="font-size: 0.9rem; background-color: #6c757d; color: #fff;">
+                    <span id="sumObedience">-</span>%
+                </span>
+            </p>
         </div>
     </div>
 
@@ -280,6 +294,29 @@
             document.getElementById('sumMaxDistance').textContent = data.summary.max_distance_label;
             document.getElementById('sumWarn2km').textContent = data.summary.warning_2km_count;
             document.getElementById('sumViol5km').textContent = data.summary.violation_5km_count;
+            document.getElementById('sumHomeStay').textContent = (data.summary.home_stay_minutes ?? '-');
+            document.getElementById('sumOtherStay').textContent = (data.summary.other_stay_minutes ?? '-');
+            document.getElementById('sumTravel').textContent = (data.summary.travel_minutes ?? '-');
+            document.getElementById('sumOutsideTotal').textContent = (data.summary.outside_total_minutes ?? '-');
+            document.getElementById('sumOutsideBreak').textContent = (data.summary.outside_allowed_break_minutes ?? '-');
+            document.getElementById('sumOutsideViolation').textContent = (data.summary.outside_violation_minutes ?? '-');
+
+            const obedience = data.summary.obedience_percent ?? null;
+            const obedienceSpan = document.getElementById('sumObedience');
+            const obedienceBadge = document.getElementById('sumObedienceBadge');
+            if (obedience === null) {
+                obedienceSpan.textContent = '-';
+                obedienceBadge.style.backgroundColor = '#6c757d';
+            } else {
+                obedienceSpan.textContent = obedience;
+                if (obedience > 90) {
+                    obedienceBadge.style.backgroundColor = '#198754'; // hijau
+                } else if (obedience >= 80) {
+                    obedienceBadge.style.backgroundColor = '#ffc107'; // kuning
+                } else {
+                    obedienceBadge.style.backgroundColor = '#dc3545'; // merah
+                }
+            }
 
             const segBody = document.querySelector('#segmentsTable tbody');
             segBody.innerHTML = '';
@@ -348,7 +385,7 @@
                         const tbody = document.querySelector('#rankingTable tbody');
                         tbody.innerHTML = '';
                         if (!data.ranking.length) {
-                            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Tidak ada data pelanggaran pada tanggal ini</td></tr>';
+                            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Tidak ada data pelanggaran pada tanggal ini</td></tr>';
                             return;
                         }
                         data.ranking.forEach((item, index) => {
@@ -361,6 +398,15 @@
                                 <td>${item.warning_2km_count}</td>
                                 <td>${item.violation_5km_count}</td>
                                 <td>${item.max_distance_label}</td>
+                                <td>
+                                    <span class="badge rounded-pill" style="
+                                        ${item.obedience_percent > 90 ? 'background-color:#198754;' :
+                                           (item.obedience_percent >= 80 ? 'background-color:#ffc107;color:#000;' :
+                                            'background-color:#dc3545;')}
+                                        ">
+                                        ${item.obedience_percent != null ? item.obedience_percent : '-'}
+                                    </span>
+                                </td>
                             `;
                             tbody.appendChild(tr);
                         });

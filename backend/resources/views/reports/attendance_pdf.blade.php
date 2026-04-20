@@ -48,10 +48,17 @@
         <tr>
             <td style="width: 25%; vertical-align: top;">
                 @php
-                    $logoPath = public_path('logo bawaslu majalengka.png');
+                    $logoPublic = public_path('logo bawaslu majalengka.png');
+                    $logoRoot = base_path('../logo bawaslu majalengka.png');
+                    $logoPath = null;
+                    if (file_exists($logoPublic)) {
+                        $logoPath = $logoPublic;
+                    } elseif (file_exists($logoRoot)) {
+                        $logoPath = realpath($logoRoot) ?: $logoRoot;
+                    }
                 @endphp
-                @if(file_exists($logoPath))
-                    <img src="{{ $logoPath }}" alt="Logo Bawaslu" style="height: 60px;">
+                @if($logoPath)
+                    <img src="{{ $logoPath }}" alt="Logo Bawaslu" style="height: 70px;">
                 @else
                     <strong>BAWASLU</strong><br>
                     KABUPATEN MAJALENGKA
@@ -135,7 +142,7 @@
                         $label = $statusDisplayMap[$day['status']] ?? $day['status'];
                     @endphp
                     @if($showStatus)
-                        <td style="text-align: center; background-color: {{ $bg }};">{{ $label }}</td>
+                        <td style="text-align: center; background-color: {{ $bg }};" rowspan="2">{{ $label }}</td>
                     @else
                         <td style="text-align: center;">{{ $day['check_in'] }}</td>
                     @endif
@@ -147,9 +154,7 @@
                     @php
                         $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
                     @endphp
-                    @if($showStatus)
-                        <td style="text-align: center;"></td>
-                    @else
+                    @if(!$showStatus)
                         <td style="text-align: center;">{{ $day['check_out'] }}</td>
                     @endif
                     <td></td>

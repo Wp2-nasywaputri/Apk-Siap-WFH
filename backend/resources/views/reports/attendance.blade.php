@@ -108,7 +108,7 @@
                                         $label = $statusDisplayMap[$day['status']] ?? $day['status'];
                                     @endphp
                                     @if($showStatus)
-                                        <td class="text-center" style="background-color: {{ $bg }};">{{ $label }}</td>
+                                        <td class="text-center" style="background-color: {{ $bg }};" rowspan="2">{{ $label }}</td>
                                     @else
                                         <td class="text-center">{{ $day['check_in'] }}</td>
                                     @endif
@@ -120,9 +120,7 @@
                                     @php
                                         $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
                                     @endphp
-                                    @if($showStatus)
-                                        <td class="text-center"></td>
-                                    @else
+                                    @if(!$showStatus)
                                         <td class="text-center">{{ $day['check_out'] }}</td>
                                     @endif
                                     <td></td>
