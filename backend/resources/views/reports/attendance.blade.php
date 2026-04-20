@@ -61,8 +61,8 @@
                         'LUPA ABSEN MASUK' => '#ffccff',
                         'LUPA ABSEN PULANG' => '#ffccff',
                         'MASUK TERLAMBAT > 2 JAM' => '#ffd700',
-                        'PULANG CEPAT' => '#ffb347',
-                        'WFH' => '#cce0ff',
+                        'PULANG CEPAT' => '#00b050',
+                        'WFH' => '#0000ff',
                         'LIBUR' => '#e0e0e0',
                         'LIBUR WEEKEND' => '#f2f2f2',
                     ];
@@ -166,16 +166,8 @@
                             <span class="ms-1">Pulang Cepat</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #cce0ff; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #0000ff; border: 1px solid #ccc;"></span>
                             <span class="ms-1">WFH</span>
-                        </div>
-                        <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #e0e0e0; border: 1px solid #ccc;"></span>
-                            <span class="ms-1">Libur (Hari Libur)</span>
-                        </div>
-                        <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #f2f2f2; border: 1px solid #ccc;"></span>
-                            <span class="ms-1">Libur (Sabtu/Minggu)</span>
                         </div>
                     </div>
                     <div class="mt-1" style="font-size: 0.8rem;">

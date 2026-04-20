@@ -96,7 +96,7 @@
             'LUPA ABSEN MASUK' => '#ffccff',
             'LUPA ABSEN PULANG' => '#ffccff',
             'MASUK TERLAMBAT > 2 JAM' => '#ffd700',
-            'PULANG CEPAT' => '#ffb347',
+            'PULANG CEPAT' => '#00b050',
             'WFH' => '#0000ff',
             'LIBUR' => '#e0e0e0',
             'LIBUR WEEKEND' => '#f2f2f2',
@@ -185,18 +185,10 @@
         <tr>
             <td><span class="legend-color" style="background-color: #ffd700;"></span></td>
             <td>Masuk Terlambat &gt; 2 Jam</td>
-            <td><span class="legend-color" style="background-color: #ffb347;"></span></td>
-            <td>Pulang Cepat</td>
+            <td><span class="legend-color" style="background-color: #00b050;"></span></td>
+            <td>Izin Pulang Cepat</td>
             <td><span class="legend-color" style="background-color: #0000ff;"></span></td>
             <td>WFH</td>
-        </tr>
-        <tr>
-            <td><span class="legend-color" style="background-color: #e0e0e0;"></span></td>
-            <td>Libur (Hari Libur)</td>
-            <td><span class="legend-color" style="background-color: #f2f2f2;"></span></td>
-            <td>Libur (Sabtu/Minggu)</td>
-            <td></td>
-            <td></td>
         </tr>
     </table>
 
