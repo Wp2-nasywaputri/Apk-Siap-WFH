@@ -12,6 +12,8 @@
                         $leaveLabelMap = [
                             'Masuk Terlambat > 2 Jam' => 'Izin Masuk Terlambat > 2 Jam',
                             'Pulang Cepat' => 'Izin Pulang Cepat',
+                            'Lupa Absen Masuk' => 'Tidak Absen Masuk',
+                            'Lupa Absen Pulang' => 'Tidak Absen Pulang',
                         ];
                     @endphp
 

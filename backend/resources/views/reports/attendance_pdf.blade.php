@@ -87,17 +87,17 @@
 
     @php
         $statusColors = [
-            'DL' => '#ffff00',
-            'SAKIT' => '#00ff00',
-            'IZIN' => '#00ffff',
-            'CUTI' => '#ffa500',
-            'TANPA KETERANGAN' => '#ff9999',
-            'ALPA' => '#ff9999',
-            'LUPA ABSEN MASUK' => '#ffccff',
-            'LUPA ABSEN PULANG' => '#ffccff',
-            'MASUK TERLAMBAT > 2 JAM' => '#ffd700',
-            'PULANG CEPAT' => '#00b050',
-            'WFH' => '#0000ff',
+            'DL' => '#F0E926',
+            'SAKIT' => '#26A6F0',
+            'IZIN' => '#26F03A',
+            'CUTI' => '#F08426',
+            'TANPA KETERANGAN' => '#F02926',
+            'ALPA' => '#F02926',
+            'TIDAK ABSEN MASUK' => '#F02926',
+            'TIDAK ABSEN PULANG' => '#F02926',
+            'MASUK TERLAMBAT > 2 JAM' => '#26F03A',
+            'PULANG CEPAT' => '#26F03A',
+            'WFH' => '#263AF0',
             'LIBUR' => '#e0e0e0',
             'LIBUR WEEKEND' => '#f2f2f2',
         ];
@@ -107,7 +107,19 @@
             'PULANG CEPAT' => 'IZIN PULANG CEPAT',
         ];
 
-        $statusAsLabel = ['DL','SAKIT','IZIN','CUTI','TANPA KETERANGAN','ALPA','LUPA ABSEN MASUK','LUPA ABSEN PULANG','MASUK TERLAMBAT > 2 JAM','PULANG CEPAT','WFH'];
+        $statusAsLabel = [
+            'DL',
+            'SAKIT',
+            'IZIN',
+            'CUTI',
+            'TANPA KETERANGAN',
+            'ALPA',
+            'TIDAK ABSEN MASUK',
+            'TIDAK ABSEN PULANG',
+            'MASUK TERLAMBAT > 2 JAM',
+            'PULANG CEPAT',
+            'WFH',
+        ];
     @endphp
 
     @foreach($rows as $chunk)
@@ -167,27 +179,27 @@
 
     <table class="legend-table" style="margin-top: 10px;">
         <tr>
-            <td><span class="legend-color" style="background-color: #ffff00;"></span></td>
+            <td><span class="legend-color" style="background-color: #F0E926;"></span></td>
             <td>DL (Dinas Luar)</td>
-            <td><span class="legend-color" style="background-color: #00ff00;"></span></td>
+            <td><span class="legend-color" style="background-color: #26A6F0;"></span></td>
             <td>Sakit</td>
-            <td><span class="legend-color" style="background-color: #00ffff;"></span></td>
+            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
             <td>Izin</td>
         </tr>
         <tr>
-            <td><span class="legend-color" style="background-color: #ffa500;"></span></td>
+            <td><span class="legend-color" style="background-color: #F08426;"></span></td>
             <td>Cuti</td>
-            <td><span class="legend-color" style="background-color: #ff9999;"></span></td>
+            <td><span class="legend-color" style="background-color: #F02926;"></span></td>
             <td>Tanpa Keterangan / Alpa</td>
-            <td><span class="legend-color" style="background-color: #ffccff;"></span></td>
-            <td>Lupa Absen Masuk / Pulang</td>
+            <td><span class="legend-color" style="background-color: #F02926;"></span></td>
+            <td>Tidak Absen Masuk / Pulang</td>
         </tr>
         <tr>
-            <td><span class="legend-color" style="background-color: #ffd700;"></span></td>
+            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
             <td>Masuk Terlambat &gt; 2 Jam</td>
-            <td><span class="legend-color" style="background-color: #00b050;"></span></td>
+            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
             <td>Izin Pulang Cepat</td>
-            <td><span class="legend-color" style="background-color: #0000ff;"></span></td>
+            <td><span class="legend-color" style="background-color: #263AF0;"></span></td>
             <td>WFH</td>
         </tr>
     </table>

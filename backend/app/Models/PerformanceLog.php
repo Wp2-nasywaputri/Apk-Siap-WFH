@@ -19,9 +19,21 @@ class PerformanceLog extends Model
         'early_leave_count',
         'missing_attendance_count',
         'alpa_count',
-        'deduction',
         'overtime',
+        'deduction',
         'total_allowance',
+    ];
+
+    protected $casts = [
+        'total_late' => 'integer',
+        'total_absent' => 'integer',
+        'late_count' => 'integer',
+        'early_leave_count' => 'integer',
+        'missing_attendance_count' => 'integer',
+        'alpa_count' => 'integer',
+        'overtime' => 'integer',
+        'deduction' => 'float',
+        'total_allowance' => 'float',
     ];
 
     public function employee()

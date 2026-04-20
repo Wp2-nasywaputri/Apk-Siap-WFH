@@ -71,8 +71,17 @@ class AttendanceReportController extends Controller
 
             $flat = collect($rows)->flatten(1);
 
-            foreach (array_keys($summaryLeave) as $key) {
-                $summaryLeave[$key] = $flat->where('status', $key)->count();
+            foreach ($flat as $day) {
+                $status = $day['status'] ?? '';
+                if ($status === 'SAKIT') {
+                    $summaryLeave['SAKIT']++;
+                } elseif ($status === 'IZIN' || $status === 'MASUK TERLAMBAT > 2 JAM' || $status === 'PULANG CEPAT') {
+                    $summaryLeave['IZIN']++;
+                } elseif ($status === 'CUTI') {
+                    $summaryLeave['CUTI']++;
+                } elseif (in_array($status, ['ALPA', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'TANPA KETERANGAN'], true)) {
+                    $summaryLeave['ALPA']++;
+                }
             }
         }
 
@@ -129,8 +138,17 @@ class AttendanceReportController extends Controller
 
         $flat = collect($rows)->flatten(1);
 
-        foreach (array_keys($summaryLeave) as $key) {
-            $summaryLeave[$key] = $flat->where('status', $key)->count();
+        foreach ($flat as $day) {
+            $status = $day['status'] ?? '';
+            if ($status === 'SAKIT') {
+                $summaryLeave['SAKIT']++;
+            } elseif ($status === 'IZIN' || $status === 'MASUK TERLAMBAT > 2 JAM' || $status === 'PULANG CEPAT') {
+                $summaryLeave['IZIN']++;
+            } elseif ($status === 'CUTI') {
+                $summaryLeave['CUTI']++;
+            } elseif (in_array($status, ['ALPA', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'TANPA KETERANGAN'], true)) {
+                $summaryLeave['ALPA']++;
+            }
         }
 
         $pdf = Pdf::loadView('reports.attendance_pdf', [
@@ -234,9 +252,9 @@ class AttendanceReportController extends Controller
                 if (str_contains($leaveName, 'SAKIT')) {
                     $status = 'SAKIT';
                 } elseif (str_contains($leaveName, 'LUPA ABSEN MASUK')) {
-                    $status = 'LUPA ABSEN MASUK';
+                    $status = 'TIDAK ABSEN MASUK';
                 } elseif (str_contains($leaveName, 'LUPA ABSEN PULANG')) {
-                    $status = 'LUPA ABSEN PULANG';
+                    $status = 'TIDAK ABSEN PULANG';
                 } elseif (str_contains($leaveName, 'MASUK TERLAMBAT')) {
                     $status = 'MASUK TERLAMBAT > 2 JAM';
                     $hasLatePermission = true;

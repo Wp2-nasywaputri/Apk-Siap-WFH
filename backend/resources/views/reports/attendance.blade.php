@@ -52,17 +52,17 @@
 
                 @php
                     $statusColors = [
-                        'DL' => '#ffff00',
-                        'SAKIT' => '#00ff00',
-                        'IZIN' => '#00ffff',
-                        'CUTI' => '#ffa500',
-                        'TANPA KETERANGAN' => '#ff9999',
-                        'ALPA' => '#ff9999',
-                        'LUPA ABSEN MASUK' => '#ffccff',
-                        'LUPA ABSEN PULANG' => '#ffccff',
-                        'MASUK TERLAMBAT > 2 JAM' => '#ffd700',
-                        'PULANG CEPAT' => '#00b050',
-                        'WFH' => '#0000ff',
+                        'DL' => '#F0E926',
+                        'SAKIT' => '#26A6F0',
+                        'IZIN' => '#26F03A',
+                        'CUTI' => '#F08426',
+                        'TANPA KETERANGAN' => '#F02926',
+                        'ALPA' => '#F02926',
+                        'TIDAK ABSEN MASUK' => '#F02926',
+                        'TIDAK ABSEN PULANG' => '#F02926',
+                        'MASUK TERLAMBAT > 2 JAM' => '#26F03A',
+                        'PULANG CEPAT' => '#26F03A',
+                        'WFH' => '#263AF0',
                         'LIBUR' => '#e0e0e0',
                         'LIBUR WEEKEND' => '#f2f2f2',
                     ];
@@ -72,7 +72,19 @@
                         'PULANG CEPAT' => 'IZIN PULANG CEPAT',
                     ];
 
-                    $statusAsLabel = ['DL','SAKIT','IZIN','CUTI','TANPA KETERANGAN','ALPA','LUPA ABSEN MASUK','LUPA ABSEN PULANG','MASUK TERLAMBAT > 2 JAM','PULANG CEPAT','WFH'];
+                    $statusAsLabel = [
+                        'DL',
+                        'SAKIT',
+                        'IZIN',
+                        'CUTI',
+                        'TANPA KETERANGAN',
+                        'ALPA',
+                        'TIDAK ABSEN MASUK',
+                        'TIDAK ABSEN PULANG',
+                        'MASUK TERLAMBAT > 2 JAM',
+                        'PULANG CEPAT',
+                        'WFH',
+                    ];
                 @endphp
 
                 @foreach($rows as $chunk)
@@ -134,39 +146,39 @@
                 <div class="mt-2">
                     <div class="d-flex flex-wrap" style="font-size: 0.8rem;">
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ffff00; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #F0E926; border: 1px solid #ccc;"></span>
                             <span class="ms-1">DL (Dinas Luar)</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #00ff00; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #26A6F0; border: 1px solid #ccc;"></span>
                             <span class="ms-1">Sakit</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #00ffff; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #26F03A; border: 1px solid #ccc;"></span>
                             <span class="ms-1">Izin</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ffa500; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #F08426; border: 1px solid #ccc;"></span>
                             <span class="ms-1">Cuti</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ff9999; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #F02926; border: 1px solid #ccc;"></span>
                             <span class="ms-1">Tanpa Keterangan / Alpa</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ffccff; border: 1px solid #ccc;"></span>
-                            <span class="ms-1">Lupa Absen Masuk / Pulang</span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #F02926; border: 1px solid #ccc;"></span>
+                            <span class="ms-1">Tidak Absen Masuk / Pulang</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ffd700; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #26F03A; border: 1px solid #ccc;"></span>
                             <span class="ms-1">Masuk Terlambat &gt; 2 Jam</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #ffb347; border: 1px solid #ccc;"></span>
-                            <span class="ms-1">Pulang Cepat</span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #26F03A; border: 1px solid #ccc;"></span>
+                            <span class="ms-1">Izin Pulang Cepat</span>
                         </div>
                         <div class="me-3 mb-1">
-                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #0000ff; border: 1px solid #ccc;"></span>
+                            <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #263AF0; border: 1px solid #ccc;"></span>
                             <span class="ms-1">WFH</span>
                         </div>
                     </div>

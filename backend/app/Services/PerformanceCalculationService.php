@@ -185,7 +185,7 @@ class PerformanceCalculationService
             $performance->early_leave_count = $earlyLeaveCount;
             $performance->missing_attendance_count = $missingAttendanceCount;
             $performance->alpa_count = $alpaCount;
-            $performance->overtime = $totalOvertimeMinutes;
+            $performance->overtime = max(0, (int) round($totalOvertimeMinutes));
 
             $firstAttendance = $employeeAttendances->first();
             $employee = $firstAttendance?->employee;
