@@ -55,14 +55,14 @@ class AttendancePageController extends Controller
 
     public function edit(Attendance $attendance)
     {
-        $this->ensureAdmin();
+        $this->ensureSuperAdmin();
 
         return view('attendances.edit', compact('attendance'));
     }
 
     public function update(Request $request, Attendance $attendance)
     {
-        $this->ensureAdmin();
+        $this->ensureSuperAdmin();
 
         $data = $request->validate([
             'date' => ['required', 'date'],
@@ -97,7 +97,7 @@ class AttendancePageController extends Controller
 
     public function destroy(Attendance $attendance)
     {
-        $this->ensureAdmin();
+        $this->ensureSuperAdmin();
 
         $attendance->delete();
 
@@ -106,11 +106,11 @@ class AttendancePageController extends Controller
             ->with('status', 'Data absensi berhasil dihapus.');
     }
 
-    private function ensureAdmin(): void
+    private function ensureSuperAdmin(): void
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->isAdmin()) {
+        if (! $user || ! $user->isSuperAdmin()) {
             abort(403);
         }
     }

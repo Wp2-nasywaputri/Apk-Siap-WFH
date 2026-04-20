@@ -109,7 +109,25 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        $user = $request->user();
+        $employee = null;
+
+        if ($user && $user->email) {
+            $employee = \App\Models\Employee::where('email', $user->email)->first();
+        }
+
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $employee?->name ?? $user->name,
+                'email' => $user->email,
+                'nip' => $employee?->nip,
+                'nik' => $employee?->nik,
+                'position' => $employee?->position,
+                'workUnit' => $employee?->work_unit,
+                'wfhWhitelist' => (bool) ($employee?->wfh_whitelist ?? false),
+            ],
+        ]);
     }
 
     public function changePassword(Request $request)

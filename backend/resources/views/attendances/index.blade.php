@@ -6,7 +6,9 @@
 
 @section('content')
     @php
-        $isAdmin = auth()->check() && auth()->user()->isAdmin();
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+        $isSuperAdmin = $user && $user->isSuperAdmin();
     @endphp
     <h1 class="h4 mb-3">Rekap Absensi</h1>
 
@@ -47,7 +49,7 @@
                 <th>Pulang</th>
                 <th>Status</th>
                 <th>Catatan</th>
-                @if($isAdmin)
+                @if($isSuperAdmin)
                     <th class="text-center" style="width: 140px;">Aksi</th>
                 @endif
             </tr>
@@ -90,7 +92,7 @@
                             -
                         @endif
                     </td>
-                    @if($isAdmin)
+                    @if($isSuperAdmin)
                         <td class="text-center">
                             <a href="{{ route('attendances.edit', $attendance) }}" class="btn btn-sm btn-outline-primary">
                                 Edit
@@ -110,7 +112,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $isAdmin ? 8 : 7 }}" class="text-center">Belum ada data absensi.</td>
+                    <td colspan="{{ $isSuperAdmin ? 8 : 7 }}" class="text-center">Belum ada data absensi.</td>
                 </tr>
             @endforelse
             </tbody>

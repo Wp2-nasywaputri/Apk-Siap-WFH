@@ -32,7 +32,8 @@
                 <th>Email (Username)</th>
                 <th>NIP</th>
                 <th>NIK</th>
-                <th class="text-center" style="width: 180px;">Aksi</th>
+                <th>Tipe User</th>
+                <th class="text-center" style="width: 220px;">Aksi</th>
             </tr>
             </thead>
             <tbody>
@@ -45,6 +46,18 @@
                     <td>{{ $user->email }}</td>
                     <td>{{ $employee?->nip }}</td>
                     <td>{{ $employee?->nik }}</td>
+                    <td>
+                        <form action="{{ route('users.update', $user) }}" method="post" class="d-flex align-items-center gap-1">
+                            @csrf
+                            @method('patch')
+                            <select name="user_type" class="form-select form-select-sm">
+                                <option value="employee" @if($user->user_type === 'employee') selected @endif>employee</option>
+                                <option value="admin" @if($user->user_type === 'admin') selected @endif>admin</option>
+                                <option value="superadmin" @if($user->user_type === 'superadmin') selected @endif>superadmin</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Simpan</button>
+                        </form>
+                    </td>
                     <td class="text-center">
                         <form action="{{ route('users.reset-password', $user) }}"
                               method="post"
@@ -68,4 +81,3 @@
 
     {{ $users->links() }}
 @endsection
-

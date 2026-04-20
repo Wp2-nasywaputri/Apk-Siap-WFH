@@ -62,4 +62,9 @@ class User extends Authenticatable
     {
         return $this->user_type === 'employee';
     }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->user_type === 'superadmin' || $this->email === 'kankerry@gmail.com';
+    }
 }

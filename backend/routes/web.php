@@ -103,5 +103,6 @@ Route::middleware('auth')->group(function () {
     Route::post('secret/wfh-tools/dummy-tracking', [MonitoringPageController::class, 'secretDummyTracking'])->name('secret.wfh.tools.dummy');
 
     Route::get('users', [UserPageController::class, 'index'])->name('users.index');
+    Route::patch('users/{user}', [UserPageController::class, 'update'])->name('users.update');
     Route::post('users/{user}/reset-password', [UserPageController::class, 'resetPassword'])->name('users.reset-password');
 });
