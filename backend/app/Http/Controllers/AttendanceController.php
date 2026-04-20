@@ -8,6 +8,7 @@ use App\Models\Employee;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller
 {
@@ -100,11 +101,6 @@ class AttendanceController extends Controller
         $timestamp = $request->input('timestamp');
         $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
 
-        if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('absensi-photos', 'public');
-            $request->merge(['notes' => $path]);
-        }
-
         $request->merge([
             'employee_id' => $employee->id,
             'date' => $date,
@@ -123,11 +119,23 @@ class AttendanceController extends Controller
         $timestamp = $request->input('timestamp');
         $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
 
-        $request->merge([
+        $data = [
             'employee_id' => $employee->id,
             'date' => $date,
             'type' => 'check_out',
-        ]);
+        ];
+
+        if ($request->hasFile('photo')) {
+            $path = $request->file('photo')->store('absensi-photos', 'public');
+            $data['notes'] = $path;
+        }
+
+        if ($request->hasFile('wfh_report')) {
+            $reportPath = $request->file('wfh_report')->store('wfh-reports', 'public');
+            $data['wfh_report_path'] = $reportPath;
+        }
+
+        $request->merge($data);
 
         return $this->store($request);
     }

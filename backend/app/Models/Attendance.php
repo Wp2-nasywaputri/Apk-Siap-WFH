@@ -19,6 +19,7 @@ class Attendance extends Model
         'method',
         'status',
         'notes',
+        'wfh_report_path',
     ];
 
     protected $casts = [
@@ -34,4 +35,3 @@ class Attendance extends Model
         return $this->belongsTo(Employee::class);
     }
 }
-

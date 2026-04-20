@@ -49,6 +49,7 @@
                 <th>Pulang</th>
                 <th>Status</th>
                 <th>Catatan</th>
+                <th>Laporan WFH</th>
                 @if($isSuperAdmin)
                     <th class="text-center" style="width: 140px;">Aksi</th>
                 @endif
@@ -92,6 +93,16 @@
                             -
                         @endif
                     </td>
+                    <td>
+                        @php $reportPath = $attendance->wfh_report_path; @endphp
+                        @if($reportPath)
+                            <a href="{{ asset('storage/' . $reportPath) }}" target="_blank">
+                                {{ basename($reportPath) }}
+                            </a>
+                        @else
+                            -
+                        @endif
+                    </td>
                     @if($isSuperAdmin)
                         <td class="text-center">
                             <a href="{{ route('attendances.edit', $attendance) }}" class="btn btn-sm btn-outline-primary">
@@ -112,7 +123,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $isSuperAdmin ? 8 : 7 }}" class="text-center">Belum ada data absensi.</td>
+                    <td colspan="{{ $isSuperAdmin ? 9 : 8 }}" class="text-center">Belum ada data absensi.</td>
                 </tr>
             @endforelse
             </tbody>

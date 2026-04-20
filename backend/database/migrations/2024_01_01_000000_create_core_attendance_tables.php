@@ -104,6 +104,7 @@ return new class extends Migration
             $table->enum('method', ['fingerprint', 'mobile'])->nullable();
             $table->enum('status', ['present', 'late', 'absent'])->nullable();
             $table->text('notes')->nullable();
+            $table->string('wfh_report_path')->nullable();
             $table->timestamps();
             $table->unique(['employee_id', 'date']);
         });
