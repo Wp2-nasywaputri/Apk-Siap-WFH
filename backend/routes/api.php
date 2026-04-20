@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('absen/masuk', [AttendanceController::class, 'mobileCheckIn']);
     Route::post('absen/pulang', [AttendanceController::class, 'mobileCheckOut']);
+    Route::post('absen/wfh-report', [AttendanceController::class, 'mobileUploadWfhReport']);
 
         Route::get('absensi', [AttendanceController::class, 'mobileHistory']);
 

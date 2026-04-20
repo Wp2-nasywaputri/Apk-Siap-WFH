@@ -119,25 +119,72 @@ class AttendanceController extends Controller
         $timestamp = $request->input('timestamp');
         $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
 
-        $data = [
+        $request->merge([
             'employee_id' => $employee->id,
             'date' => $date,
             'type' => 'check_out',
-        ];
-
-        if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('absensi-photos', 'public');
-            $data['notes'] = $path;
-        }
-
-        if ($request->hasFile('wfh_report')) {
-            $reportPath = $request->file('wfh_report')->store('wfh-reports', 'public');
-            $data['wfh_report_path'] = $reportPath;
-        }
-
-        $request->merge($data);
+        ]);
 
         return $this->store($request);
+    }
+
+    public function mobileUploadWfhReport(Request $request)
+    {
+        $user = $request->user();
+
+        $employee = Employee::findForUser($user) ?? abort(404);
+
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'wfh_report' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:5120'],
+        ]);
+
+        $date = Carbon::parse($data['date'])->toDateString();
+        $today = Carbon::today()->toDateString();
+        $minDate = Carbon::today()->subDays(3)->toDateString();
+
+        if ($date < $minDate || $date > $today) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Laporan WFH hanya dapat diupload maksimal 3 hari setelah tanggal WFH dan tidak boleh melebihi hari ini.',
+            ], 422);
+        }
+
+        $attendance = Attendance::where('employee_id', $employee->id)
+            ->whereDate('date', $date)
+            ->first();
+
+        if (! $attendance) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Belum ada data absensi pada tanggal tersebut.',
+            ], 422);
+        }
+
+        $schedule = EmployeeSchedule::where('employee_id', $employee->id)
+            ->whereDate('date', $date)
+            ->first();
+
+        if (! $schedule || ! $schedule->is_wfh) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tanggal yang dipilih bukan jadwal WFH.',
+            ], 422);
+        }
+
+        if ($attendance->wfh_report_path) {
+            Storage::disk('public')->delete($attendance->wfh_report_path);
+        }
+
+        $path = $request->file('wfh_report')->store('wfh-reports', 'public');
+
+        $attendance->wfh_report_path = $path;
+        $attendance->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Laporan WFH berhasil diupload.',
+        ]);
     }
 
     public function mobileHistory(Request $request)
