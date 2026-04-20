@@ -100,8 +100,25 @@
         </div>
 
         <div class="col-md-4">
-            <label class="form-label">Tanggal Masuk</label>
+            <label class="form-label">Tipe ASN</label>
+            <select name="tipe_asn" class="form-select">
+                <option value="">(Pilih)</option>
+                <option value="PNS" @if(old('tipe_asn', $employee->tipe_asn) === 'PNS') selected @endif>PNS</option>
+                <option value="CPNS" @if(old('tipe_asn', $employee->tipe_asn) === 'CPNS') selected @endif>CPNS</option>
+                <option value="PPPK" @if(old('tipe_asn', $employee->tipe_asn) === 'PPPK') selected @endif>PPPK</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">TMT (PNS/CPNS)</label>
             <input type="date" name="join_date" value="{{ old('join_date', optional($employee->join_date)->toDateString()) }}" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Tanggal Kontrak Dari (PPPK)</label>
+            <input type="date" name="contract_start_date" value="{{ old('contract_start_date', optional($employee->contract_start_date)->toDateString()) }}" class="form-control">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Tanggal Kontrak Sampai Dengan (PPPK)</label>
+            <input type="date" name="contract_end_date" value="{{ old('contract_end_date', optional($employee->contract_end_date)->toDateString()) }}" class="form-control">
         </div>
         <div class="col-md-4">
             <label class="form-label">Tukin Penuh (per bulan)</label>

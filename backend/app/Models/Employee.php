@@ -14,6 +14,7 @@ class Employee extends Model
         'nip',
         'nik',
         'employee_type_id',
+        'tipe_asn',
         'schedule_template_id',
         'position',
         'golongan',
@@ -51,6 +52,8 @@ class Employee extends Model
 
     protected $casts = [
         'join_date' => 'date',
+        'contract_start_date' => 'date',
+        'contract_end_date' => 'date',
         'date_of_birth' => 'date',
         'base_allowance' => 'float',
         'home_latitude' => 'float',

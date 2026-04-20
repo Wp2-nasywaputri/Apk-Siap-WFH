@@ -33,7 +33,16 @@
                             <div><strong>Golongan</strong>: {{ $employee->golongan }}</div>
                             <div><strong>Unit Kerja</strong>: {{ $employee->work_unit }}</div>
                             <div><strong>Status</strong>: {{ $employee->status === 'active' ? 'Aktif' : 'Nonaktif' }}</div>
-                            <div><strong>Tanggal Masuk</strong>: {{ optional($employee->join_date)->format('d-m-Y') }}</div>
+                            <div><strong>Tipe ASN</strong>: {{ $employee->tipe_asn }}</div>
+                            <div><strong>TMT (PNS/CPNS)</strong>: {{ optional($employee->join_date)->format('d-m-Y') }}</div>
+                            <div><strong>Kontrak PPPK</strong>:
+                                @if($employee->contract_start_date || $employee->contract_end_date)
+                                    {{ optional($employee->contract_start_date)->format('d-m-Y') }}
+                                    @if($employee->contract_start_date || $employee->contract_end_date)
+                                        s/d {{ optional($employee->contract_end_date)->format('d-m-Y') }}
+                                    @endif
+                                @endif
+                            </div>
                         </div>
                     </div>
                     <div class="row mb-2">

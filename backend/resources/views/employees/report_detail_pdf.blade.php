@@ -27,69 +27,74 @@
     <tr>
         <td style="width: 70%; padding-right: 10px;">
             <table class="no-border" style="width: 100%;">
-    <tr>
-        <td style="width: 20%;">Nama</td>
-        <td style="width: 30%;">: {{ $employee->name }}</td>
-        <td style="width: 20%;">NIP</td>
-        <td style="width: 30%;">: {{ $employee->nip }}</td>
-    </tr>
-    <tr>
-        <td>NIK</td>
-        <td>: {{ $employee->nik }}</td>
-        <td>Jenis Pegawai</td>
-        <td>: {{ optional($employee->type)->name }}</td>
-    </tr>
-    <tr>
-        <td>Jabatan</td>
-        <td>: {{ $employee->position }}</td>
-        <td>Golongan</td>
-        <td>: {{ $employee->golongan }}</td>
-    </tr>
-    <tr>
-        <td>Unit Kerja</td>
-        <td>: {{ $employee->work_unit }}</td>
-        <td>Status</td>
-        <td>: {{ $employee->status === 'active' ? 'Aktif' : 'Nonaktif' }}</td>
-    </tr>
-    <tr>
-        <td>Tempat, Tgl Lahir</td>
-        <td>:
-            {{ $employee->place_of_birth }}
-            @if($employee->date_of_birth)
-                , {{ $employee->date_of_birth->format('d-m-Y') }}
-            @endif
-        </td>
-        <td>Jenis Kelamin</td>
-        <td>: {{ $employee->gender }}</td>
-    </tr>
-    <tr>
-        <td>Agama</td>
-        <td>: {{ $employee->religion }}</td>
-        <td>Status Perkawinan</td>
-        <td>: {{ $employee->marital_status }}</td>
-    </tr>
-    <tr>
-        <td>No. HP</td>
-        <td>: {{ $employee->phone }}</td>
-        <td>Email</td>
-        <td>: {{ $employee->email }}</td>
-    </tr>
-    <tr>
-        <td>Tanggal Masuk</td>
-        <td>: {{ optional($employee->join_date)->format('d-m-Y') }}</td>
-        <td>Pendidikan Terakhir</td>
-        <td>: {{ $employee->last_education }}</td>
-    </tr>
-    <tr>
-        <td>Pendidikan Saat Ini</td>
-        <td>: {{ $employee->current_education }}</td>
-        <td></td>
-        <td></td>
-    </tr>
-            <tr>
-                <td style="width: 20%;">Alamat</td>
-                <td colspan="3">: {{ $employee->address }}</td>
-            </tr>
+                <tr>
+                    <td style="width: 20%;">Nama</td>
+                    <td style="width: 30%;">: {{ $employee->name }}</td>
+                    <td style="width: 20%;">NIP</td>
+                    <td style="width: 30%;">: {{ $employee->nip }}</td>
+                </tr>
+                <tr>
+                    <td>NIK</td>
+                    <td>: {{ $employee->nik }}</td>
+                    <td>Jenis Pegawai</td>
+                    <td>: {{ optional($employee->type)->name }}</td>
+                </tr>
+                <tr>
+                    <td>Jabatan</td>
+                    <td>: {{ $employee->position }}</td>
+                    <td>Golongan</td>
+                    <td>: {{ $employee->golongan }}</td>
+                </tr>
+                <tr>
+                    <td>Unit Kerja</td>
+                    <td>: {{ $employee->work_unit }}</td>
+                    <td>Status</td>
+                    <td>: {{ $employee->status === 'active' ? 'Aktif' : 'Nonaktif' }}</td>
+                </tr>
+                <tr>
+                    <td>Tempat, Tgl Lahir</td>
+                    <td>: {{ $employee->place_of_birth }}@if($employee->date_of_birth), {{ $employee->date_of_birth->format('d-m-Y') }}@endif</td>
+                    <td>Jenis Kelamin</td>
+                    <td>: {{ $employee->gender }}</td>
+                </tr>
+                <tr>
+                    <td>Agama</td>
+                    <td>: {{ $employee->religion }}</td>
+                    <td>Status Perkawinan</td>
+                    <td>: {{ $employee->marital_status }}</td>
+                </tr>
+                <tr>
+                    <td>No. HP</td>
+                    <td>: {{ $employee->phone }}</td>
+                    <td>Email</td>
+                    <td>: {{ $employee->email }}</td>
+                </tr>
+                <tr>
+                    <td>Tipe ASN</td>
+                    <td>: {{ $employee->tipe_asn }}</td>
+                    <td>TMT (PNS/CPNS)</td>
+                    <td>: {{ optional($employee->join_date)->format('d-m-Y') }}</td>
+                </tr>
+                <tr>
+                    <td>Kontrak PPPK</td>
+                    <td colspan="3">
+                        :
+                        @if($employee->contract_start_date || $employee->contract_end_date)
+                            {{ optional($employee->contract_start_date)->format('d-m-Y') }}
+                            s/d {{ optional($employee->contract_end_date)->format('d-m-Y') }}
+                        @endif
+                    </td>
+                </tr>
+                <tr>
+                    <td>Pendidikan Terakhir</td>
+                    <td>: {{ $employee->last_education }}</td>
+                    <td>Pendidikan Saat Ini</td>
+                    <td>: {{ $employee->current_education }}</td>
+                </tr>
+                <tr>
+                    <td>Alamat</td>
+                    <td colspan="3">: {{ $employee->address }}</td>
+                </tr>
             </table>
         </td>
         <td style="width: 30%; vertical-align: top; text-align: right;">
