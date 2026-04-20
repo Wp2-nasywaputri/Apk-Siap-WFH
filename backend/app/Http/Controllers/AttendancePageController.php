@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Employee;
+use App\Models\LocationLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -99,7 +100,16 @@ class AttendancePageController extends Controller
     {
         $this->ensureSuperAdmin();
 
+        $employeeId = $attendance->employee_id;
+        $date = $attendance->date;
+
         $attendance->delete();
+
+        if ($employeeId && $date) {
+            LocationLog::where('employee_id', $employeeId)
+                ->whereDate('datetime', $date)
+                ->delete();
+        }
 
         return redirect()
             ->route('attendances.index')

@@ -420,36 +420,68 @@ class MonitoringPageController extends Controller
             ->whereDate('datetime', $date)
             ->delete();
 
-        $lat = (float) $employee->home_latitude;
-        $lng = (float) $employee->home_longitude;
+        $homeLat = (float) $employee->home_latitude;
+        $homeLng = (float) $employee->home_longitude;
+
+        $homePoints = max(2, (int) floor($points * 0.85));
+        $outsidePoints = max(1, $points - $homePoints);
+        $firstHomeSegment = (int) floor($homePoints * 0.6);
+        $secondHomeSegment = $homePoints - $firstHomeSegment;
+
+        $earthRadius = 6371000.0;
+
+        $latRad = deg2rad($homeLat);
+        $lngRad = deg2rad($homeLng);
+
+        $outsideDistance = mt_rand(800, 2000);
+        $outsideBearing = deg2rad(mt_rand(0, 359));
+        $outsideAngDist = $outsideDistance / $earthRadius;
+
+        $outsideLatRad = asin(sin($latRad) * cos($outsideAngDist) + cos($latRad) * sin($outsideAngDist) * cos($outsideBearing));
+        $outsideLngRad = $lngRad + atan2(
+            sin($outsideBearing) * sin($outsideAngDist) * cos($latRad),
+            cos($outsideAngDist) - sin($latRad) * sin($outsideLatRad)
+        );
+
+        $outsideLat = rad2deg($outsideLatRad);
+        $outsideLng = rad2deg($outsideLngRad);
 
         for ($i = 0; $i < $points; $i++) {
-            $distance = mt_rand(0, 2000);
-            $bearingDeg = mt_rand(0, 359);
-            $bearing = deg2rad($bearingDeg);
-            $earthRadius = 6371000.0;
+            $timestamp = $start->copy()->addSeconds($i * $step);
 
-            $latRad = deg2rad($lat);
-            $lngRad = deg2rad($lng);
+            $inHomePhase = $i < $firstHomeSegment || $i >= ($firstHomeSegment + $outsidePoints);
 
-            $angDist = $distance / $earthRadius;
+            if ($inHomePhase) {
+                $baseLat = $homeLat;
+                $baseLng = $homeLng;
+                $maxOffset = 30;
+            } else {
+                $baseLat = $outsideLat;
+                $baseLng = $outsideLng;
+                $maxOffset = 50;
+            }
 
-            $newLatRad = asin(sin($latRad) * cos($angDist) + cos($latRad) * sin($angDist) * cos($bearing));
-            $newLngRad = $lngRad + atan2(
-                sin($bearing) * sin($angDist) * cos($latRad),
-                cos($angDist) - sin($latRad) * sin($newLatRad)
+            $offsetDistance = mt_rand(0, $maxOffset);
+            $offsetBearing = deg2rad(mt_rand(0, 359));
+            $offsetAngDist = $offsetDistance / $earthRadius;
+
+            $baseLatRad = deg2rad($baseLat);
+            $baseLngRad = deg2rad($baseLng);
+
+            $pointLatRad = asin(sin($baseLatRad) * cos($offsetAngDist) + cos($baseLatRad) * sin($offsetAngDist) * cos($offsetBearing));
+            $pointLngRad = $baseLngRad + atan2(
+                sin($offsetBearing) * sin($offsetAngDist) * cos($baseLatRad),
+                cos($offsetAngDist) - sin($baseLatRad) * sin($pointLatRad)
             );
 
-            $newLat = rad2deg($newLatRad);
-            $newLng = rad2deg($newLngRad);
-
-            $timestamp = $start->copy()->addSeconds($i * $step);
+            $pointLat = rad2deg($pointLatRad);
+            $pointLng = rad2deg($pointLngRad);
 
             LocationLog::create([
                 'employee_id' => $employee->id,
                 'datetime' => $timestamp,
-                'latitude' => $newLat,
-                'longitude' => $newLng,
+                'latitude' => $pointLat,
+                'longitude' => $pointLng,
             ]);
         }
 

@@ -11,6 +11,56 @@
         </div>
     @endif
 
+    <div class="card mb-3">
+        <div class="card-header">
+            Tambah User Baru
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ route('users.store') }}" class="row g-2 align-items-end">
+                @csrf
+                <div class="col-md-3">
+                    <label class="form-label">Pegawai (Opsional)</label>
+                    <select id="selectEmployee" class="form-select">
+                        <option value="">(Tidak pilih pegawai)</option>
+                        @foreach($employeesForSelect as $emp)
+                            <option value="{{ $emp->nip }}"
+                                    data-name="{{ $emp->name }}"
+                                    data-email="{{ $emp->email }}">
+                                {{ $emp->name }} @if($emp->nip) ({{ $emp->nip }}) @endif
+                            </option>
+                        @endforeach
+                    </select>
+                    <small class="text-muted">Jika memilih pegawai, username bisa otomatis diisi NIP@wfh.local.</small>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Nama User</label>
+                    <input type="text" name="name" id="inputName" value="{{ old('name') }}" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Username (Email)</label>
+                    <input type="email" name="email" id="inputEmail" value="{{ old('email') }}" class="form-control" required>
+                    <small class="text-muted">Untuk akun NIP, akan otomatis diisi seperti NIP@wfh.local.</small>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Tipe User</label>
+                    <select name="user_type" class="form-select" required>
+                        <option value="employee" @if(old('user_type') === 'employee') selected @endif>employee</option>
+                        <option value="admin" @if(old('user_type') === 'admin') selected @endif>admin</option>
+                        <option value="superadmin" @if(old('user_type') === 'superadmin') selected @endif>superadmin</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Password Awal</label>
+                    <input type="text" class="form-control" value="123" disabled>
+                    <small class="text-muted">User wajib ganti setelah login.</small>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Simpan User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <form method="get" class="row g-2 mb-3">
         <div class="col-md-4">
             <input type="text"
@@ -72,7 +122,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="5" class="text-center">Belum ada data user.</td>
+                    <td colspan="6" class="text-center">Belum ada data user.</td>
                 </tr>
             @endforelse
             </tbody>
@@ -80,4 +130,26 @@
     </div>
 
     {{ $users->links() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const selectEmployee = document.getElementById('selectEmployee');
+            const inputName = document.getElementById('inputName');
+            const inputEmail = document.getElementById('inputEmail');
+
+            if (!selectEmployee || !inputName || !inputEmail) return;
+
+            selectEmployee.addEventListener('change', function () {
+                const selected = this.options[this.selectedIndex];
+                const nip = selected.value;
+                const name = selected.getAttribute('data-name');
+
+                if (nip) {
+                    if (!inputName.value) {
+                        inputName.value = name || '';
+                    }
+                    inputEmail.value = nip + '@wfh.local';
+                }
+            });
+        });
+    </script>
 @endsection
