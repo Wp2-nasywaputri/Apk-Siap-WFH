@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -186,6 +187,48 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Password berhasil diubah',
+        ]);
+    }
+
+    public function updatePhoto(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+
+        $employee = Employee::findForUser($user);
+
+        if (! $employee) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pegawai tidak ditemukan untuk akun ini.',
+            ], 404);
+        }
+
+        $data = $request->validate([
+            'photo' => ['required', 'file', 'image', 'max:2048'],
+        ]);
+
+        $disk = 'public';
+
+        if ($employee->photo_path) {
+            Storage::disk($disk)->delete($employee->photo_path);
+        }
+
+        $path = $request->file('photo')->store('pegawai/foto', $disk);
+
+        $employee->photo_path = $path;
+        $employee->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Foto profil berhasil diperbarui.',
+            'photoUrl' => asset('storage/' . $employee->photo_path),
         ]);
     }
 }
