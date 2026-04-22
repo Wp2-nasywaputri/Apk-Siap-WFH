@@ -93,9 +93,10 @@
 
                 @foreach($rows as $chunk)
                     <div class="table-responsive mb-3">
-                        <table class="table table-bordered align-middle mb-0">
+                        <table class="table table-bordered align-middle mb-0" style="table-layout: fixed; width: 100%;">
                             <thead>
                             <tr>
+                                <th class="text-center" style="width: 10%; background-color: #f8f9fa; font-size: 0.8rem;">TANGGAL</th>
                                 @foreach($chunk as $day)
                                     @php
                                         $effectiveStatus = $day['status'];
@@ -105,23 +106,30 @@
                                         }
                                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                     @endphp
-                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || $effectiveStatus === 'WFH' || $effectiveStatus === 'ALPA') ? '#fff' : '#212529' }};">TGL {{ $day['date'] }}</th>
-                                    <th class="text-center">
-                                        @if(!empty($day['needs_paraf']))
-                                            PARAF
-                                        @endif
-                                    </th>
+                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || $effectiveStatus === 'WFH' || $effectiveStatus === 'ALPA') ? '#fff' : '#212529' }}; width: 5%;">{{ $day['date'] }}</th>
+                                    <th class="text-center" style="width: 5%; font-size: 0.7rem;">PARAF</th>
                                 @endforeach
+                                @php $emptyCells = 9 - count($chunk); @endphp
+                                @for($i = 0; $i < $emptyCells; $i++)
+                                    <th style="width: 5%;"></th>
+                                    <th style="width: 5%;"></th>
+                                @endfor
                             </tr>
                             <tr>
+                                <th class="text-center" style="background-color: #f8f9fa; font-size: 0.8rem;">HARI</th>
                                 @foreach($chunk as $day)
-                                    <th class="text-center">{{ $day['day_name'] }}</th>
+                                    <th class="text-center" style="font-size: 0.75rem;">{{ $day['day_name'] }}</th>
                                     <th></th>
                                 @endforeach
+                                @for($i = 0; $i < $emptyCells; $i++)
+                                    <th></th>
+                                    <th></th>
+                                @endfor
                             </tr>
                             </thead>
                             <tbody>
                             <tr>
+                                <th class="text-center" style="background-color: #f8f9fa; font-size: 0.75rem;">JAM DATANG</th>
                                 @foreach($chunk as $day)
                                     @php
                                         $effectiveStatus = $day['status'];
@@ -136,14 +144,19 @@
                                         if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                                     @endphp
                                     @if($showStatus)
-                                        <td class="text-center" style="background-color: {{ $bg }}; color: #fff;" rowspan="2">{{ $label }}</td>
+                                        <td class="text-center" style="background-color: {{ $bg }}; color: #fff; font-size: 0.75rem;" rowspan="2">{{ $label }}</td>
                                     @else
-                                        <td class="text-center">{{ $day['check_in'] }}</td>
+                                        <td class="text-center" style="font-size: 0.8rem;">{{ $day['check_in'] }}</td>
                                     @endif
                                     <td></td>
                                 @endforeach
+                                @for($i = 0; $i < $emptyCells; $i++)
+                                    <td></td>
+                                    <td></td>
+                                @endfor
                             </tr>
                             <tr>
+                                <th class="text-center" style="background-color: #f8f9fa; font-size: 0.75rem;">JAM PULANG</th>
                                 @foreach($chunk as $day)
                                     @php
                                         $effectiveStatus = $day['status'];
@@ -154,10 +167,14 @@
                                         $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
                                     @endphp
                                     @if(!$showStatus)
-                                        <td class="text-center">{{ $day['check_out'] }}</td>
+                                        <td class="text-center" style="font-size: 0.8rem;">{{ $day['check_out'] }}</td>
                                     @endif
                                     <td></td>
                                 @endforeach
+                                @for($i = 0; $i < $emptyCells; $i++)
+                                    <td></td>
+                                    <td></td>
+                                @endfor
                             </tr>
                             </tbody>
                         </table>

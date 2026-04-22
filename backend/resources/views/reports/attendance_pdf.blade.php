@@ -44,29 +44,34 @@
     </style>
 </head>
 <body>
-    <table class="header-table">
+    <table class="header-table" style="width: 100%;">
         <tr>
-            <td style="width: 25%; vertical-align: top;">
+            <td style="width: 50%; vertical-align: top;">
                 @php
-                    $logoPublic = public_path('logo bawaslu majalengka.png');
-                    $logoRoot = base_path('../logo bawaslu majalengka.png');
-                    $logoPath = null;
-                    if (file_exists($logoPublic)) {
-                        $logoPath = $logoPublic;
-                    } elseif (file_exists($logoRoot)) {
-                        $logoPath = realpath($logoRoot) ?: $logoRoot;
+                    $logoPath = public_path('assets/logo/logo-bawaslu.png');
+                    if (!file_exists($logoPath)) {
+                        $logoPath = base_path('../logo bawaslu majalengka.png');
                     }
                 @endphp
-                @if($logoPath)
-                    <img src="{{ $logoPath }}" alt="Logo Bawaslu" style="height: 70px;">
-                @else
-                    <strong>BAWASLU</strong><br>
-                    KABUPATEN MAJALENGKA
+                @if(file_exists($logoPath))
+                    <img src="{{ $logoPath }}" alt="Logo Bawaslu" style="height: 60px;">
                 @endif
+                <div style="font-size: 8px; margin-top: 5px;">
+                    Jalan Letkol Abdul Gani No. 7 Majalengka<br>
+                    Telp/Fax : 0233 (8292244)<br>
+                    Laman : <a href="https://www.majalengkakab.bawaslu.go.id" style="text-decoration: none; color: #000;">www.majalengkakab.bawaslu.go.id</a>
+                </div>
             </td>
-            <td>
-                <div class="title">
-                    DAFTAR HADIR PEGAWAI<br>
+            <td style="width: 50%; vertical-align: middle; text-align: right;">
+                <div class="title" style="margin-bottom: 0; text-align: right;">
+                    @php
+                        $typeName = strtoupper(optional($employee->type)->name ?? '');
+                        $titleLabel = 'PEGAWAI';
+                        if ($typeName === 'ASN') {
+                            $titleLabel = 'PEGAWAI NEGERI SIPIL (PNS)';
+                        }
+                    @endphp
+                    DAFTAR HADIR {{ $titleLabel }}<br>
                     DI LINGKUNGAN SEKRETARIAT BAWASLU KABUPATEN MAJALENGKA<br>
                     BULAN {{ \Carbon\Carbon::create($year, $month, 1)->translatedFormat('F Y') }}
                 </div>
@@ -74,14 +79,24 @@
         </tr>
     </table>
 
-    <table style="margin-top: 10px; margin-bottom: 10px;">
+    <table style="margin-top: 15px; margin-bottom: 10px; border: none;" class="header-table">
         <tr>
-            <td class="label">NAMA</td>
-            <td>: {{ $employee->name }}</td>
+            <td class="label" style="width: 100px;">NAMA</td>
+            <td>: {{ strtoupper($employee->name) }}</td>
+        </tr>
+        @if($employee->isAsn())
+        <tr>
+            <td class="label">NIP PNS</td>
+            <td>: {{ $employee->nip }}</td>
         </tr>
         <tr>
+            <td class="label">GOLONGAN</td>
+            <td>: {{ $employee->golongan }}</td>
+        </tr>
+        @endif
+        <tr>
             <td class="label">JABATAN</td>
-            <td>: {{ $employee->position }}</td>
+            <td>: {{ strtoupper($employee->position) }}</td>
         </tr>
     </table>
 
@@ -100,6 +115,8 @@
             'WFH' => '#263AF0',
             'LIBUR' => '#e0e0e0',
             'LIBUR WEEKEND' => '#f2f2f2',
+            'SECURITY_HADIR' => '#0d6efd',
+            'PRAMUBAKTI_HADIR' => '#6f42c1',
         ];
 
         $statusDisplayMap = [
@@ -108,69 +125,94 @@
         ];
 
         $statusAsLabel = [
-            'DL',
-            'SAKIT',
-            'IZIN',
-            'CUTI',
-            'TANPA KETERANGAN',
-            'ALPA',
-            'TIDAK ABSEN MASUK',
-            'TIDAK ABSEN PULANG',
-            'MASUK TERLAMBAT > 2 JAM',
-            'PULANG CEPAT',
-            'WFH',
+            'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA', 
+            'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'MASUK TERLAMBAT > 2 JAM', 
+            'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR'
         ];
     @endphp
 
     @foreach($rows as $chunk)
-        <table>
+        <table style="table-layout: fixed; width: 100%;">
             <thead>
             <tr>
+                <th style="width: 10%; background-color: #f2f2f2;">TANGGAL</th>
                 @foreach($chunk as $day)
                     @php
-                        $bg = $day['status'] && isset($statusColors[$day['status']]) ? $statusColors[$day['status']] : '#ffffff';
+                        $effectiveStatus = $day['status'];
+                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
+                        }
+                        $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                     @endphp
-                    <th style="text-align: center; background-color: {{ $bg }};">TANGGAL {{ $day['date'] }}</th>
-                    <th style="text-align: center;">
-                        @if(!empty($day['needs_paraf']))
-                            PARAF
-                        @endif
-                    </th>
+                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || $effectiveStatus === 'WFH' || $effectiveStatus === 'ALPA') ? '#fff' : '#000' }}; width: 5%;">{{ $day['date'] }}</th>
+                    <th style="text-align: center; width: 5%;">PARAF</th>
                 @endforeach
+                @php $emptyCells = 9 - count($chunk); @endphp
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <th style="width: 5%;"></th>
+                    <th style="width: 5%;"></th>
+                @endfor
             </tr>
             <tr>
+                <th style="background-color: #f2f2f2;">HARI</th>
                 @foreach($chunk as $day)
-                    <th style="text-align: center;">{{ $day['day_name'] }}</th>
+                    <th style="text-align: center; font-size: 8px;">{{ $day['day_name'] }}</th>
                     <th></th>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <th></th>
+                    <th></th>
+                @endfor
             </tr>
             </thead>
             <tbody>
             <tr>
+                <th style="background-color: #f2f2f2;">JAM DATANG</th>
                 @foreach($chunk as $day)
                     @php
-                        $bg = $day['status'] && isset($statusColors[$day['status']]) ? $statusColors[$day['status']] : '#ffffff';
-                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
-                        $label = $statusDisplayMap[$day['status']] ?? $day['status'];
+                        $effectiveStatus = $day['status'];
+                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
+                        }
+                        $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
+                        $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
+                        $label = $statusDisplayMap[$effectiveStatus] ?? $effectiveStatus;
+                        if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                     @endphp
                     @if($showStatus)
-                        <td style="text-align: center; background-color: {{ $bg }};" rowspan="2">{{ $label }}</td>
+                        <td style="text-align: center; background-color: {{ $bg }}; color: #fff; font-size: 8px;" rowspan="2">{{ $label }}</td>
                     @else
                         <td style="text-align: center;">{{ $day['check_in'] }}</td>
                     @endif
                     <td></td>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <td></td>
+                    <td></td>
+                @endfor
             </tr>
             <tr>
+                <th style="background-color: #f2f2f2;">JAM PULANG</th>
                 @foreach($chunk as $day)
                     @php
-                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
+                        $effectiveStatus = $day['status'];
+                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
+                        }
+                        $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
                     @endphp
                     @if(!$showStatus)
                         <td style="text-align: center;">{{ $day['check_out'] }}</td>
                     @endif
                     <td></td>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <td></td>
+                    <td></td>
+                @endfor
             </tr>
             </tbody>
         </table>

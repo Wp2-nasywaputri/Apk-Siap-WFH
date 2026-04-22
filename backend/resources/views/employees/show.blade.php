@@ -238,10 +238,12 @@
                     <input type="text" name="gpa" class="form-control form-control-sm" placeholder="IPK">
                 </div>
                 <div class="col-md-1">
-                    <select name="is_last" class="form-select form-select-sm">
-                        <option value="">Terakhir?</option>
-                        <option value="1">Ya</option>
-                    </select>
+                    <div class="form-check pt-1">
+                        <input class="form-check-input" type="checkbox" name="is_last" value="1" id="isLastCheck">
+                        <label class="form-check-label small" for="isLastCheck">
+                            Terakhir
+                        </label>
+                    </div>
                 </div>
                 <div class="col-md-2">
                     <input type="file" name="ijazah" class="form-control form-control-sm">

@@ -494,6 +494,7 @@ class EmployeePageController extends Controller
         ]);
 
         $data['employee_id'] = $employee->id;
+        $data['is_last'] = $request->boolean('is_last');
 
         if ($request->hasFile('ijazah')) {
             $data['certificate_path'] = $request->file('ijazah')->store('pegawai/ijazah', 'public');
