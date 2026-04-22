@@ -12,6 +12,7 @@ class EmployeeTypeSeeder extends Seeder
         $types = [
             'ASN',
             'NON ASN',
+            'SECURITY',
         ];
 
         foreach ($types as $type) {

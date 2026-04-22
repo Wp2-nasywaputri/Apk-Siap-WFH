@@ -47,7 +47,26 @@ class AttendanceController extends Controller
             'photo' => ['nullable', 'file', 'image', 'max:4096'],
         ]);
 
-        $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : Carbon::now()->toDateString();
+        $employee = Employee::with('type')->findOrFail($data['employee_id']);
+        $now = Carbon::now();
+        $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : $now->toDateString();
+
+        // Special handling for Security (24h shift)
+        if ($data['type'] === 'check_out' && $employee->isSecurity()) {
+            // If check out is between 00:00 and 10:00, it might be for yesterday's shift
+            if ($now->hour < 10) {
+                $yesterday = $now->copy()->subDay()->toDateString();
+                $yesterdayAttendance = Attendance::where('employee_id', $employee->id)
+                    ->where('date', $yesterday)
+                    ->whereNotNull('check_in')
+                    ->whereNull('check_out')
+                    ->first();
+
+                if ($yesterdayAttendance) {
+                    $date = $yesterday;
+                }
+            }
+        }
 
         $attendance = Attendance::firstOrNew([
             'employee_id' => $data['employee_id'],
@@ -55,9 +74,9 @@ class AttendanceController extends Controller
         ]);
 
         if ($data['type'] === 'check_in') {
-            $attendance->check_in = Carbon::now();
+            $attendance->check_in = $now;
         } else {
-            $attendance->check_out = Carbon::now();
+            $attendance->check_out = $now;
         }
 
         if (isset($data['latitude'])) {

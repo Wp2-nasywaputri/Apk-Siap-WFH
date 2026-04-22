@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\Employee;
 use App\Models\EmployeeSchedule;
 use App\Models\FingerprintLog;
 use Carbon\Carbon;
@@ -24,24 +25,16 @@ class FingerprintParserService
             return [];
         }
 
-        $aggregated = [];
+        $allLogs = [];
 
         while (($line = fgets($handle)) !== false) {
             $line = trim($line);
-
-            if ($line === '') {
-                continue;
-            }
+            if ($line === '') continue;
 
             $parsed = $this->parseLine($line);
-
-            if ($parsed === null) {
-                continue;
-            }
+            if ($parsed === null) continue;
 
             [$employeeId, $datetime, $deviceId, $rawData, $eventType] = $parsed;
-
-            $dateString = $datetime->toDateString();
 
             FingerprintLog::create([
                 'employee_id' => $employeeId,
@@ -51,73 +44,111 @@ class FingerprintParserService
                 'raw_data' => $rawData,
             ]);
 
-            $key = $employeeId . '|' . $dateString;
-
-            if (!isset($aggregated[$key])) {
-                $aggregated[$key] = [
-                    'employee_id' => $employeeId,
-                    'date' => $dateString,
-                    'check_in' => null,
-                    'check_out' => null,
-                ];
-            }
-
-            if ($eventType === null) {
-                if ($aggregated[$key]['check_in'] === null || $datetime->lt($aggregated[$key]['check_in'])) {
-                    $aggregated[$key]['check_in'] = $datetime;
-                }
-
-                if ($aggregated[$key]['check_out'] === null || $datetime->gt($aggregated[$key]['check_out'])) {
-                    $aggregated[$key]['check_out'] = $datetime;
-                }
-
-                continue;
-            }
-
-            if (in_array($eventType, [0, 4], true)) {
-                if ($aggregated[$key]['check_in'] === null || $datetime->lt($aggregated[$key]['check_in'])) {
-                    $aggregated[$key]['check_in'] = $datetime;
-                }
-            } elseif (in_array($eventType, [1, 5], true)) {
-                if ($aggregated[$key]['check_out'] === null || $datetime->gt($aggregated[$key]['check_out'])) {
-                    $aggregated[$key]['check_out'] = $datetime;
-                }
-            }
+            $allLogs[] = [
+                'employee_id' => $employeeId,
+                'datetime' => $datetime,
+                'eventType' => $eventType,
+            ];
         }
 
         fclose($handle);
 
+        // Group by employee to handle their logic separately
+        $groupedByEmployee = collect($allLogs)->groupBy('employee_id');
         $summary = [];
 
-        foreach ($aggregated as $data) {
-            $attendance = Attendance::firstOrNew([
-                'employee_id' => $data['employee_id'],
-                'date' => $data['date'],
-            ]);
+        foreach ($groupedByEmployee as $employeeId => $logs) {
+            $employee = Employee::with('type')->find($employeeId);
+            if (!$employee) continue;
 
-            if ($data['check_in'] !== null) {
-                if ($attendance->check_in === null || $data['check_in']->lt($attendance->check_in)) {
-                    $attendance->check_in = $data['check_in'];
+            $isSecurity = $employee->isSecurity();
+            $sortedLogs = $logs->sortBy('datetime');
+
+            $aggregated = [];
+
+            foreach ($sortedLogs as $log) {
+                $dt = $log['datetime'];
+                $dateStr = $dt->toDateString();
+                $type = $log['eventType'];
+
+                // Special logic for Security: check-out in early morning belongs to yesterday
+                if ($isSecurity && $dt->hour < 10 && ($type === null || in_array($type, [1, 5], true))) {
+                    $yesterdayStr = $dt->copy()->subDay()->toDateString();
+                    // If we have a record for yesterday with a check-in but no check-out yet in this batch
+                    // Or if we need to check DB, but let's stick to batch for now or check existing record
+                    
+                    if (isset($aggregated[$yesterdayStr]) && $aggregated[$yesterdayStr]['check_in'] !== null && $aggregated[$aggregated[$yesterdayStr]['check_in']->toDateString()]['check_out'] === null) {
+                         $dateStr = $yesterdayStr;
+                    } else {
+                        // Check if Day 1 record exists in DB and needs a checkout
+                        $exists = Attendance::where('employee_id', $employeeId)
+                            ->where('date', $yesterdayStr)
+                            ->whereNotNull('check_in')
+                            ->whereNull('check_out')
+                            ->first();
+                        if ($exists) {
+                            $dateStr = $yesterdayStr;
+                        }
+                    }
+                }
+
+                if (!isset($aggregated[$dateStr])) {
+                    $aggregated[$dateStr] = [
+                        'employee_id' => $employeeId,
+                        'date' => $dateStr,
+                        'check_in' => null,
+                        'check_out' => null,
+                    ];
+                }
+
+                if ($type === null) {
+                    if ($aggregated[$dateStr]['check_in'] === null || $dt->lt($aggregated[$dateStr]['check_in'])) {
+                        $aggregated[$dateStr]['check_in'] = $dt;
+                    }
+                    if ($aggregated[$dateStr]['check_out'] === null || $dt->gt($aggregated[$dateStr]['check_out'])) {
+                        $aggregated[$dateStr]['check_out'] = $dt;
+                    }
+                } elseif (in_array($type, [0, 4], true)) {
+                    if ($aggregated[$dateStr]['check_in'] === null || $dt->lt($aggregated[$dateStr]['check_in'])) {
+                        $aggregated[$dateStr]['check_in'] = $dt;
+                    }
+                } elseif (in_array($type, [1, 5], true)) {
+                    if ($aggregated[$dateStr]['check_out'] === null || $dt->gt($aggregated[$dateStr]['check_out'])) {
+                        $aggregated[$dateStr]['check_out'] = $dt;
+                    }
                 }
             }
 
-            if ($data['check_out'] !== null) {
-                if ($attendance->check_out === null || $data['check_out']->gt($attendance->check_out)) {
-                    $attendance->check_out = $data['check_out'];
+            foreach ($aggregated as $data) {
+                $attendance = Attendance::firstOrNew([
+                    'employee_id' => $data['employee_id'],
+                    'date' => $data['date'],
+                ]);
+
+                if ($data['check_in'] !== null) {
+                    if ($attendance->check_in === null || $data['check_in']->lt($attendance->check_in)) {
+                        $attendance->check_in = $data['check_in'];
+                    }
                 }
+
+                if ($data['check_out'] !== null) {
+                    if ($attendance->check_out === null || $data['check_out']->gt($attendance->check_out)) {
+                        $attendance->check_out = $data['check_out'];
+                    }
+                }
+
+                $attendance->method = 'fingerprint';
+                $attendance->status = $this->calculateStatus($attendance);
+                $attendance->save();
+
+                $summary[] = [
+                    'employee_id' => $attendance->employee_id,
+                    'date' => $attendance->date?->toDateString(),
+                    'check_in' => $attendance->check_in?->toDateTimeString(),
+                    'check_out' => $attendance->check_out?->toDateTimeString(),
+                    'status' => $attendance->status,
+                ];
             }
-
-            $attendance->method = 'fingerprint';
-            $attendance->status = $this->calculateStatus($attendance);
-            $attendance->save();
-
-            $summary[] = [
-                'employee_id' => $attendance->employee_id,
-                'date' => $attendance->date?->toDateString(),
-                'check_in' => $attendance->check_in?->toDateTimeString(),
-                'check_out' => $attendance->check_out?->toDateTimeString(),
-                'status' => $attendance->status,
-            ];
         }
 
         return $summary;

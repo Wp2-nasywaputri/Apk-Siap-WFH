@@ -188,4 +188,17 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeeOvertime::class);
     }
+
+    public function isSecurity(): bool
+    {
+        $typeName = strtoupper((string) optional($this->type)->name);
+        if ($typeName === 'SECURITY') {
+            return true;
+        }
+
+        $position = strtolower((string) $this->position);
+        return str_contains($position, 'satpam') || 
+               str_contains($position, 'security') || 
+               str_contains($position, 'pengamanan');
+    }
 }
