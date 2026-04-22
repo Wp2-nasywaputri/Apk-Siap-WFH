@@ -208,4 +208,10 @@ class Employee extends Model
         $typeName = strtoupper((string) optional($this->type)->name);
         return $typeName === 'PRAMUBAKTI';
     }
+
+    public function isAsn(): bool
+    {
+        $typeName = strtoupper((string) optional($this->type)->name);
+        return $typeName === 'ASN';
+    }
 }
