@@ -166,6 +166,254 @@ class AttendanceReportController extends Controller
         return $pdf->download($fileName);
     }
 
+    public function dailyRecapPdf(Request $request)
+    {
+        $this->ensureAdmin();
+        $date = $request->input('date', Carbon::today()->toDateString());
+        
+        $employees = Employee::orderBy('name')->get();
+        $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
+        
+        $data = $employees->map(function($emp) use ($attendances) {
+            $att = $attendances->get($emp->id);
+            return [
+                'name' => $emp->name,
+                'position' => $emp->position,
+                'check_in' => $att?->check_in?->format('H:i'),
+                'check_out' => $att?->check_out?->format('H:i'),
+                'status' => $att?->status ?? 'absent',
+                'notes' => $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
+            ];
+        });
+
+        $pdf = Pdf::loadView('reports.daily_recap_pdf', [
+            'date' => $date,
+            'data' => $data,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('rekap_harian_' . $date . '.pdf');
+    }
+
+    public function wfhDailyPdf(Request $request)
+    {
+        $this->ensureAdmin();
+        $date = $request->input('date', Carbon::today()->toDateString());
+        
+        $wfhSchedules = EmployeeSchedule::where('date', $date)
+            ->where('is_wfh', true)
+            ->pluck('employee_id');
+            
+        $employees = Employee::whereIn('id', $wfhSchedules)->orderBy('name')->get();
+        $attendances = Attendance::where('date', $date)
+            ->whereIn('employee_id', $wfhSchedules)
+            ->get()
+            ->keyBy('employee_id');
+            
+        $data = $employees->map(function($emp) use ($attendances) {
+            $att = $attendances->get($emp->id);
+            return [
+                'name' => $emp->name,
+                'check_in' => $att?->check_in?->format('H:i'),
+                'check_out' => $att?->check_out?->format('H:i'),
+                'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
+                'photo_out' => $att?->selfie_path_out,
+                'address_in' => $att?->address,
+                'address_out' => $att?->address_out,
+            ];
+        });
+
+        $pdf = Pdf::loadView('reports.wfh_daily_pdf', [
+            'date' => $date,
+            'data' => $data,
+        ])->setPaper('a4', 'landscape');
+
+        return $pdf->download('rekap_wfh_harian_' . $date . '.pdf');
+    }
+
+    public function wfhMonthlyPdf(Request $request)
+    {
+        $this->ensureAdmin();
+        $month = $request->input('month', Carbon::today()->format('Y-m'));
+        [$year, $m] = explode('-', $month);
+        
+        $start = Carbon::create($year, $m, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        
+        $employees = Employee::orderBy('name')->get();
+        
+        $data = $employees->map(function($emp) use ($start, $end) {
+            $schedules = EmployeeSchedule::where('employee_id', $emp->id)
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->get();
+                
+            $workdays = $schedules->where('status', 'workday');
+            $wfhDays = $workdays->where('is_wfh', true);
+            
+            $wfhDates = $wfhDays->pluck('date')->map(fn($d) => $d->toDateString());
+            
+            $attendances = Attendance::where('employee_id', $emp->id)
+                ->whereIn('date', $wfhDates)
+                ->whereNotNull('check_in')
+                ->count();
+                
+            $totalWfh = $wfhDays->count();
+            
+            return [
+                'name' => $emp->name,
+                'identifier' => $emp->nip ?: $emp->nik,
+                'total_workdays' => $workdays->count(),
+                'total_wfh_days' => $totalWfh,
+                'wfh_present' => $attendances,
+                'wfh_absent' => $totalWfh - $attendances,
+                'obedience_rate' => $totalWfh > 0 ? ($attendances / $totalWfh) * 100 : 100,
+            ];
+        });
+
+        $pdf = Pdf::loadView('reports.wfh_monthly_pdf', [
+            'month' => $month,
+            'data' => $data,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('rekap_wfh_bulanan_' . $month . '.pdf');
+    }
+
+    public function dailyRecapExcel(Request $request)
+    {
+        $this->ensureAdmin();
+        $date = $request->input('date', Carbon::today()->toDateString());
+        
+        $employees = Employee::orderBy('name')->get();
+        $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
+        
+        $callback = function() use ($date, $employees, $attendances) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ["REKAP ABSENSI HARIAN PEGAWAI"]);
+            fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
+            fputcsv($file, ["Tanggal:", $date]);
+            fputcsv($file, []);
+            fputcsv($file, ["NO", "NAMA PEGAWAI", "JABATAN", "MASUK", "PULANG", "STATUS", "KETERANGAN"]);
+            
+            foreach ($employees as $index => $emp) {
+                $att = $attendances->get($emp->id);
+                fputcsv($file, [
+                    $index + 1,
+                    $emp->name,
+                    $emp->position,
+                    $att?->check_in?->format('H:i') ?? '-',
+                    $att?->check_out?->format('H:i') ?? '-',
+                    strtoupper($att?->status ?? 'ABSENT'),
+                    $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->streamDownload($callback, 'rekap_harian_' . $date . '.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    public function wfhDailyExcel(Request $request)
+    {
+        $this->ensureAdmin();
+        $date = $request->input('date', Carbon::today()->toDateString());
+        
+        $wfhSchedules = EmployeeSchedule::where('date', $date)
+            ->where('is_wfh', true)
+            ->pluck('employee_id');
+            
+        $employees = Employee::whereIn('id', $wfhSchedules)->orderBy('name')->get();
+        $attendances = Attendance::where('date', $date)
+            ->whereIn('employee_id', $wfhSchedules)
+            ->get()
+            ->keyBy('employee_id');
+            
+        $callback = function() use ($date, $employees, $attendances) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ["REKAP PRESENSI WFH HARIAN"]);
+            fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
+            fputcsv($file, ["Tanggal:", $date]);
+            fputcsv($file, []);
+            fputcsv($file, ["NO", "NAMA PEGAWAI", "JAM MASUK", "JAM PULANG", "LOKASI MASUK (ALAMAT)", "LOKASI PULANG (ALAMAT)"]);
+            
+            foreach ($employees as $index => $emp) {
+                $att = $attendances->get($emp->id);
+                fputcsv($file, [
+                    $index + 1,
+                    $emp->name,
+                    $att?->check_in?->format('H:i') ?? '-',
+                    $att?->check_out?->format('H:i') ?? '-',
+                    $att?->address ?? '-',
+                    $att?->address_out ?? '-',
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->streamDownload($callback, 'rekap_wfh_harian_' . $date . '.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    public function wfhMonthlyExcel(Request $request)
+    {
+        $this->ensureAdmin();
+        $month = $request->input('month', Carbon::today()->format('Y-m'));
+        [$year, $m] = explode('-', $month);
+        $start = Carbon::create($year, $m, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        
+        $employees = Employee::orderBy('name')->get();
+        
+        $callback = function() use ($month, $employees, $start, $end) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, ["REKAP PRESENSI WFH BULANAN"]);
+            fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
+            fputcsv($file, ["Bulan:", $month]);
+            fputcsv($file, []);
+            fputcsv($file, ["NO", "NAMA PEGAWAI", "NIP/NIK", "TOTAL HARI KERJA", "TOTAL WFH", "HADIR (WFH)", "ALPA (WFH)", "KETAATAN (%)"]);
+            
+            foreach ($employees as $index => $emp) {
+                $schedules = EmployeeSchedule::where('employee_id', $emp->id)
+                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                    ->get();
+                $workdays = $schedules->where('status', 'workday');
+                $wfhDays = $workdays->where('is_wfh', true);
+                $wfhDates = $wfhDays->pluck('date')->map(fn($d) => $d->toDateString());
+                $attendances = Attendance::where('employee_id', $emp->id)
+                    ->whereIn('date', $wfhDates)
+                    ->whereNotNull('check_in')
+                    ->count();
+                $totalWfh = $wfhDays->count();
+                $rate = $totalWfh > 0 ? ($attendances / $totalWfh) * 100 : 100;
+                
+                fputcsv($file, [
+                    $index + 1,
+                    $emp->name,
+                    $emp->nip ?: $emp->nik,
+                    $workdays->count(),
+                    $totalWfh,
+                    $attendances,
+                    $totalWfh - $attendances,
+                    number_format($rate, 1) . "%"
+                ]);
+            }
+            fclose($file);
+        };
+
+        return response()->streamDownload($callback, 'rekap_wfh_bulanan_' . $month . '.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    private function ensureAdmin(): void
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+    }
+
     protected function buildData(int $employeeId, int $year, int $month): array
     {
         $employee = Employee::with('type')->findOrFail($employeeId);

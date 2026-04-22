@@ -7,11 +7,12 @@
     <h1 class="h4 mb-3">Daftar Hadir Pegawai</h1>
 
     <form method="get" class="row g-2 mb-3" id="attendanceFilterForm">
+        <!-- Pegawai Detail Report (Existing) -->
         <div class="col-md-3">
             <label class="form-label">Pegawai</label>
             @if($isAdmin)
-                <select name="employee_id" class="form-select" required>
-                    <option value="">Pilih Pegawai</option>
+                <select name="employee_id" id="employee_id" class="form-select">
+                    <option value="">Pilih Pegawai (Untuk Detail)</option>
                     @foreach($employees as $item)
                         <option value="{{ $item->id }}" @if($employeeId == $item->id) selected @endif>
                             {{ $item->name }}
@@ -26,18 +27,62 @@
         </div>
         <div class="col-md-2">
             <label class="form-label">Tahun</label>
-            <input type="number" name="year" value="{{ $year }}" class="form-control" required>
+            <input type="number" name="year" id="year" value="{{ $year }}" class="form-control" required>
         </div>
         <div class="col-md-2">
             <label class="form-label">Bulan</label>
-            <input type="number" name="month" value="{{ $month }}" class="form-control" min="1" max="12" required>
+            <input type="number" name="month" id="month" value="{{ $month }}" class="form-control" min="1" max="12" required>
         </div>
         <div class="col-md-2 align-self-end">
-            <button type="submit" class="btn btn-outline-secondary w-100">Tampilkan</button>
+            <button type="submit" class="btn btn-outline-secondary w-100">Tampilkan Detail</button>
         </div>
         <div class="col-md-3 align-self-end text-end">
-            <button type="button" id="downloadPdfBtn" class="btn btn-outline-primary">Unduh PDF</button>
+            <button type="button" id="downloadPdfBtn" class="btn btn-outline-primary">Unduh PDF Detail</button>
         </div>
+
+        @if($isAdmin)
+            <div class="col-12 mt-4">
+                <h2 class="h6 mb-3 border-bottom pb-2">Laporan Rekapitulasi (Admin)</h2>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label">Tanggal Rekap Harian</label>
+                        <input type="date" id="recap_date" class="form-control" value="{{ date('Y-m-d') }}">
+                    </div>
+                    <div class="col-md-8 align-self-end">
+                        <div class="btn-group w-100">
+                            <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-file-earmark-bar-graph"></i> Export Rekap Harian
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('daily', 'pdf')">Rekap Harian (PDF)</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('daily', 'excel')">Rekap Harian (Excel)</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_daily', 'pdf')">Rekap WFH Harian (PDF)</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_daily', 'excel')">Rekap WFH Harian (Excel)</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-2 mt-2">
+                    <div class="col-md-4">
+                        <label class="form-label">Bulan Rekap Bulanan</label>
+                        <input type="month" id="recap_month" class="form-control" value="{{ date('Y-m') }}">
+                    </div>
+                    <div class="col-md-8 align-self-end">
+                        <div class="btn-group w-100">
+                            <button type="button" class="btn btn-outline-info dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-calendar-check"></i> Export Rekap WFH Bulanan
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_monthly', 'pdf')">Rekap WFH Bulanan (PDF)</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_monthly', 'excel')">Rekap WFH Bulanan (Excel)</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
     </form>
 
     @if($employee)
@@ -268,5 +313,28 @@
                 window.location.href = baseUrl + '?' + params.toString();
             });
         })();
+
+        function downloadRecap(type, format) {
+            let url = '';
+            let params = new URLSearchParams();
+
+            if (type === 'daily') {
+                const date = document.getElementById('recap_date').value;
+                url = format === 'pdf' ? "{{ route('reports.daily_recap.pdf') }}" : "{{ route('reports.daily_recap.excel') }}";
+                params.append('date', date);
+            } else if (type === 'wfh_daily') {
+                const date = document.getElementById('recap_date').value;
+                url = format === 'pdf' ? "{{ route('reports.wfh_daily.pdf') }}" : "{{ route('reports.wfh_daily.excel') }}";
+                params.append('date', date);
+            } else if (type === 'wfh_monthly') {
+                const month = document.getElementById('recap_month').value;
+                url = format === 'pdf' ? "{{ route('reports.wfh_monthly.pdf') }}" : "{{ route('reports.wfh_monthly.excel') }}";
+                params.append('month', month);
+            }
+
+            if (url) {
+                window.location.href = url + '?' + params.toString();
+            }
+        }
     </script>
 @endsection
