@@ -48,7 +48,8 @@
                 <th>Masuk</th>
                 <th>Pulang</th>
                 <th>Status</th>
-                <th>Catatan</th>
+                <th>Foto Masuk</th>
+                <th>Foto Pulang</th>
                 <th>Laporan WFH</th>
                 @if($isSuperAdmin)
                     <th class="text-center" style="width: 140px;">Aksi</th>
@@ -105,7 +106,7 @@
                             @if($looksLikePath)
                                 @if($isImage)
                                     <a href="{{ asset('storage/' . $notes) }}" target="_blank">
-                                        <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
+                                        <img src="{{ asset('storage/' . $notes) }}" alt="Foto masuk"
                                              style="max-width: 80px; max-height: 80px; object-fit: cover;">
                                     </a>
                                 @else
@@ -116,6 +117,17 @@
                             @else
                                 {{ $notes }}
                             @endif
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td>
+                        @php $selfieOut = $attendance->selfie_path_out; @endphp
+                        @if($selfieOut)
+                            <a href="{{ asset('storage/' . $selfieOut) }}" target="_blank">
+                                <img src="{{ asset('storage/' . $selfieOut) }}" alt="Foto pulang"
+                                     style="max-width: 80px; max-height: 80px; object-fit: cover;">
+                            </a>
                         @else
                             -
                         @endif
