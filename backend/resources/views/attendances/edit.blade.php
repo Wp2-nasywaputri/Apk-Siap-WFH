@@ -97,25 +97,51 @@
                 </div>
             </div>
 
-            <div class="col-12">
-                <label class="form-label">Catatan Sistem (Selfie / Lampiran)</label>
+            <div class="col-md-6">
+                <label class="form-label">Foto Selfie Masuk</label>
                 @php
                     $notes = $attendance->notes;
                     $looksLikePath = is_string($notes) && \Illuminate\Support\Str::contains($notes, '/');
                 @endphp
                 @if($looksLikePath)
                     <div class="d-flex align-items-center gap-3">
-                        <a href="{{ asset('storage/' . $notes) }}" target="_blank">{{ basename($notes) }}</a>
-                        @php $ext = strtolower(pathinfo($notes, PATHINFO_EXTENSION)); @endphp
-                        @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
-                            <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
-                                 style="max-width: 120px; max-height: 120px; object-fit: cover;">
-                        @endif
+                        <a href="{{ asset('storage/' . $notes) }}" target="_blank">
+                            @php $ext = strtolower(pathinfo($notes, PATHINFO_EXTENSION)); @endphp
+                            @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                                <img src="{{ asset('storage/' . $notes) }}" alt="Foto Masuk"
+                                     style="max-width: 150px; max-height: 150px; object-fit: cover;" class="img-thumbnail">
+                            @else
+                                Lihat Lampiran ({{ strtoupper($ext) }})
+                            @endif
+                        </a>
                     </div>
-                @elseif($notes)
-                    <div class="text-muted">{{ $notes }}</div>
                 @else
-                    <div class="text-muted">-</div>
+                    <div class="text-muted small">Tidak ada foto masuk</div>
+                @endif
+                @if($attendance->address)
+                    <div class="mt-1 small text-primary"><i class="bi bi-geo-alt"></i> {{ $attendance->address }}</div>
+                    <div class="text-muted x-small">{{ $attendance->latitude }}, {{ $attendance->longitude }}</div>
+                @endif
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Foto Selfie Pulang</label>
+                @php
+                    $selfieOut = $attendance->selfie_path_out;
+                @endphp
+                @if($selfieOut)
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="{{ asset('storage/' . $selfieOut) }}" target="_blank">
+                            <img src="{{ asset('storage/' . $selfieOut) }}" alt="Foto Pulang"
+                                 style="max-width: 150px; max-height: 150px; object-fit: cover;" class="img-thumbnail">
+                        </a>
+                    </div>
+                @else
+                    <div class="text-muted small">Tidak ada foto pulang</div>
+                @endif
+                @if($attendance->address_out)
+                    <div class="mt-1 small text-primary"><i class="bi bi-geo-alt"></i> {{ $attendance->address_out }}</div>
+                    <div class="text-muted x-small">{{ $attendance->latitude_out }}, {{ $attendance->longitude_out }}</div>
                 @endif
             </div>
         </div>

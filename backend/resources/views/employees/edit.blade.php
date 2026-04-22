@@ -41,17 +41,6 @@
             <label class="form-label">Unit Kerja</label>
             <input type="text" name="work_unit" value="{{ old('work_unit', $employee->work_unit) }}" class="form-control">
         </div>
-        <div class="col-md-4">
-            <label class="form-label">Template Jadwal</label>
-            <select name="schedule_template_id" class="form-select">
-                <option value="">(Pilih Template)</option>
-                @foreach($templates as $template)
-                    <option value="{{ $template->id }}" @if(old('schedule_template_id', $employee->schedule_template_id) == $template->id) selected @endif>
-                        {{ $template->name }} ({{ $template->type }})
-                    </option>
-                @endforeach
-            </select>
-        </div>
 
         <div class="col-md-4">
             <label class="form-label">Tempat Lahir</label>

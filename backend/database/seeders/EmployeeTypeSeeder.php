@@ -11,6 +11,7 @@ class EmployeeTypeSeeder extends Seeder
     {
         $types = [
             'ASN',
+            'PPPK',
             'PRAMUBAKTI',
             'SECURITY',
         ];

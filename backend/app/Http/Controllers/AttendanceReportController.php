@@ -75,7 +75,7 @@ class AttendanceReportController extends Controller
                 $status = $day['status'] ?? '';
                 if ($status === 'SAKIT') {
                     $summaryLeave['SAKIT']++;
-                } elseif ($status === 'IZIN' || $status === 'MASUK TERLAMBAT > 2 JAM' || $status === 'PULANG CEPAT') {
+                } elseif ($status === 'IZIN' || $status === 'IZIN MASUK TERLAMBAT' || $status === 'PULANG CEPAT') {
                     $summaryLeave['IZIN']++;
                 } elseif ($status === 'CUTI') {
                     $summaryLeave['CUTI']++;
@@ -142,7 +142,7 @@ class AttendanceReportController extends Controller
             $status = $day['status'] ?? '';
             if ($status === 'SAKIT') {
                 $summaryLeave['SAKIT']++;
-            } elseif ($status === 'IZIN' || $status === 'MASUK TERLAMBAT > 2 JAM' || $status === 'PULANG CEPAT') {
+            } elseif ($status === 'IZIN' || $status === 'IZIN MASUK TERLAMBAT' || $status === 'PULANG CEPAT') {
                 $summaryLeave['IZIN']++;
             } elseif ($status === 'CUTI') {
                 $summaryLeave['CUTI']++;
@@ -256,7 +256,7 @@ class AttendanceReportController extends Controller
                 } elseif (str_contains($leaveName, 'LUPA ABSEN PULANG')) {
                     $status = 'TIDAK ABSEN PULANG';
                 } elseif (str_contains($leaveName, 'MASUK TERLAMBAT')) {
-                    $status = 'MASUK TERLAMBAT > 2 JAM';
+                    $status = 'IZIN MASUK TERLAMBAT';
                     $hasLatePermission = true;
                 } elseif (str_contains($leaveName, 'PULANG CEPAT')) {
                     $status = 'PULANG CEPAT';

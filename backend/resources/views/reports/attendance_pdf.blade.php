@@ -66,14 +66,20 @@
                 <div class="title" style="margin-bottom: 0; text-align: right;">
                     @php
                         $typeName = strtoupper(optional($employee->type)->name ?? '');
+                        $tipeAsn = strtoupper($employee->tipe_asn ?? '');
+                        
                         $titleLabel = 'PEGAWAI';
                         if ($typeName === 'ASN') {
-                            $titleLabel = 'PEGAWAI NEGERI SIPIL (PNS)';
+                            if ($tipeAsn === 'PPPK') {
+                                $titleLabel = 'PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA (PPPK)';
+                            } else {
+                                $titleLabel = 'PEGAWAI NEGERI SIPIL (PNS)';
+                            }
                         }
                     @endphp
                     DAFTAR HADIR {{ $titleLabel }}<br>
                     DI LINGKUNGAN SEKRETARIAT BAWASLU KABUPATEN MAJALENGKA<br>
-                    BULAN {{ \Carbon\Carbon::create($year, $month, 1)->translatedFormat('F Y') }}
+                    BULAN {{ strtoupper(\Carbon\Carbon::create($year, $month, 1)->translatedFormat('F Y')) }}
                 </div>
             </td>
         </tr>
@@ -110,7 +116,7 @@
             'ALPA' => '#F02926',
             'TIDAK ABSEN MASUK' => '#F02926',
             'TIDAK ABSEN PULANG' => '#F02926',
-            'MASUK TERLAMBAT > 2 JAM' => '#26F03A',
+            'IZIN MASUK TERLAMBAT' => '#26F03A',
             'PULANG CEPAT' => '#26F03A',
             'WFH' => '#263AF0',
             'LIBUR' => '#e0e0e0',
@@ -120,13 +126,13 @@
         ];
 
         $statusDisplayMap = [
-            'MASUK TERLAMBAT > 2 JAM' => 'IZIN MASUK TERLAMBAT',
+            'IZIN MASUK TERLAMBAT' => 'IZIN MASUK TERLAMBAT',
             'PULANG CEPAT' => 'IZIN PULANG CEPAT',
         ];
 
         $statusAsLabel = [
             'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA', 
-            'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'MASUK TERLAMBAT > 2 JAM', 
+            'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 
             'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR'
         ];
     @endphp
@@ -219,57 +225,18 @@
         <br>
     @endforeach
 
-    <table class="legend-table" style="margin-top: 10px;">
+    <table style="width: 100%; border: none; margin-top: 30px;" class="header-table">
         <tr>
-            <td><span class="legend-color" style="background-color: #F0E926;"></span></td>
-            <td>DL (Dinas Luar)</td>
-            <td><span class="legend-color" style="background-color: #26A6F0;"></span></td>
-            <td>Sakit</td>
-            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
-            <td>Izin</td>
-        </tr>
-        <tr>
-            <td><span class="legend-color" style="background-color: #F08426;"></span></td>
-            <td>Cuti</td>
-            <td><span class="legend-color" style="background-color: #F02926;"></span></td>
-            <td>Tanpa Keterangan / Alpa</td>
-            <td><span class="legend-color" style="background-color: #F02926;"></span></td>
-            <td>Tidak Absen Masuk / Pulang</td>
-        </tr>
-        <tr>
-            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
-            <td>Masuk Terlambat &gt; 2 Jam</td>
-            <td><span class="legend-color" style="background-color: #26F03A;"></span></td>
-            <td>Izin Pulang Cepat</td>
-            <td><span class="legend-color" style="background-color: #263AF0;"></span></td>
-            <td>WFH</td>
-        </tr>
-    </table>
-
-    <table style="margin-top: 8px; width: 50%;">
-        <tr>
-            <td class="label">Terlambat</td>
-            <td>: {{ $summaryLateMinutes ?? 0 }} menit</td>
-        </tr>
-        <tr>
-            <td class="label">Lembur</td>
-            <td>: {{ $summaryOvertimeMinutes ?? 0 }} menit</td>
-        </tr>
-        <tr>
-            <td class="label">Izin</td>
-            <td>: {{ $summaryLeave['IZIN'] ?? 0 }} x</td>
-        </tr>
-        <tr>
-            <td class="label">Sakit</td>
-            <td>: {{ $summaryLeave['SAKIT'] ?? 0 }} x</td>
-        </tr>
-        <tr>
-            <td class="label">Cuti</td>
-            <td>: {{ $summaryLeave['CUTI'] ?? 0 }} x</td>
-        </tr>
-        <tr>
-            <td class="label">Alpa</td>
-            <td>: {{ $summaryLeave['ALPA'] ?? 0 }} x</td>
+            <td style="width: 50%; text-align: center; border: none;">
+                Mengetahui,<br>
+                Kepala Sekretariat<br><br><br><br><br>
+                (................................................)
+            </td>
+            <td style="width: 50%; text-align: center; border: none;">
+                Majalengka, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}<br>
+                Pegawai yang bersangkutan,<br><br><br><br><br>
+                <strong>{{ strtoupper($employee->name) }}</strong>
+            </td>
         </tr>
     </table>
 </body>

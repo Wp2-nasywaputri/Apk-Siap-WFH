@@ -75,28 +75,29 @@ class AttendanceController extends Controller
 
         if ($data['type'] === 'check_in') {
             $attendance->check_in = $now;
+            if (isset($data['latitude'])) $attendance->latitude = $data['latitude'];
+            if (isset($data['longitude'])) $attendance->longitude = $data['longitude'];
+            if (isset($data['notes'])) $attendance->address = $data['notes']; // Use address field if exists or notes
+
+            if ($request->hasFile('photo')) {
+                $oldNotes = $attendance->notes; // notes field used for selfie path in old logic
+                if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
+                    Storage::disk('public')->delete($oldNotes);
+                }
+                $attendance->notes = $request->file('photo')->store('absensi/selfie', 'public');
+            }
         } else {
             $attendance->check_out = $now;
-        }
+            if (isset($data['latitude'])) $attendance->latitude_out = $data['latitude'];
+            if (isset($data['longitude'])) $attendance->longitude_out = $data['longitude'];
+            if (isset($data['notes'])) $attendance->address_out = $data['notes'];
 
-        if (isset($data['latitude'])) {
-            $attendance->latitude = $data['latitude'];
-        }
-
-        if (isset($data['longitude'])) {
-            $attendance->longitude = $data['longitude'];
-        }
-
-        if (isset($data['notes'])) {
-            $attendance->notes = $data['notes'];
-        }
-
-        if ($data['type'] === 'check_in' && $request->hasFile('photo')) {
-            $oldNotes = $attendance->notes;
-            if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
-                Storage::disk('public')->delete($oldNotes);
+            if ($request->hasFile('photo')) {
+                if ($attendance->selfie_path_out) {
+                    Storage::disk('public')->delete($attendance->selfie_path_out);
+                }
+                $attendance->selfie_path_out = $request->file('photo')->store('absensi/selfie_out', 'public');
             }
-            $attendance->notes = $request->file('photo')->store('absensi/selfie', 'public');
         }
 
         $attendance->method = 'mobile';

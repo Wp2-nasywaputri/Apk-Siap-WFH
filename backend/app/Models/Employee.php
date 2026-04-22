@@ -214,4 +214,10 @@ class Employee extends Model
         $typeName = strtoupper((string) optional($this->type)->name);
         return $typeName === 'ASN';
     }
+
+    public function isPppk(): bool
+    {
+        $typeName = strtoupper((string) optional($this->type)->name);
+        return $typeName === 'PPPK';
+    }
 }
