@@ -76,18 +76,23 @@
                         @php $notes = $attendance->notes; @endphp
                         @if($notes)
                             @php
-                                $ext = strtolower(pathinfo($notes, PATHINFO_EXTENSION));
-                                $isImage = in_array($ext, ['jpg','jpeg','png','gif','webp']);
+                                $looksLikePath = is_string($notes) && Str::contains($notes, '/');
+                                $ext = $looksLikePath ? strtolower(pathinfo($notes, PATHINFO_EXTENSION)) : '';
+                                $isImage = $looksLikePath && in_array($ext, ['jpg','jpeg','png','gif','webp']);
                             @endphp
-                            @if($isImage)
-                                <a href="{{ asset('storage/' . $notes) }}" target="_blank">
-                                    <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
-                                         style="max-width: 80px; max-height: 80px; object-fit: cover;">
-                                </a>
+                            @if($looksLikePath)
+                                @if($isImage)
+                                    <a href="{{ asset('storage/' . $notes) }}" target="_blank">
+                                        <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
+                                             style="max-width: 80px; max-height: 80px; object-fit: cover;">
+                                    </a>
+                                @else
+                                    <a href="{{ asset('storage/' . $notes) }}" target="_blank">
+                                        {{ basename($notes) }}
+                                    </a>
+                                @endif
                             @else
-                                <a href="{{ asset('storage/' . $notes) }}" target="_blank">
-                                    {{ basename($notes) }}
-                                </a>
+                                {{ $notes }}
                             @endif
                         @else
                             -

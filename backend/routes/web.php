@@ -7,6 +7,7 @@ use App\Http\Controllers\EmployeePageController;
 use App\Http\Controllers\HolidayPageController;
 use App\Http\Controllers\LeavePageController;
 use App\Http\Controllers\ScheduleGeneratePageController;
+use App\Http\Controllers\ScheduleMonthlyPageController;
 use App\Http\Controllers\WorkShiftPageController;
 use App\Http\Controllers\FingerprintImportPageController;
 use App\Http\Controllers\OvertimeReportController;
@@ -33,6 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('holidays', HolidayPageController::class)->except(['show']);
     Route::get('schedule/generate', [ScheduleGeneratePageController::class, 'index'])->name('schedule.generate.index');
     Route::post('schedule/generate', [ScheduleGeneratePageController::class, 'store'])->name('schedule.generate.store');
+    Route::get('schedule/monthly', [ScheduleMonthlyPageController::class, 'index'])->name('schedule.monthly.index');
+    Route::post('schedule/monthly', [ScheduleMonthlyPageController::class, 'store'])->name('schedule.monthly.store');
 
     Route::post('employees/{employee}/education-histories', [EmployeePageController::class, 'storeEducation'])->name('employees.education.store');
     Route::delete('employees/education-histories/{history}', [EmployeePageController::class, 'destroyEducation'])->name('employees.education.destroy');

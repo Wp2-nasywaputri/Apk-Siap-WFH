@@ -130,6 +130,9 @@
                 <a href="{{ route('shifts.index') }}" class="nav-link {{ request()->routeIs('shifts.*') ? 'active' : '' }}">
                     <span class="icon">⏰</span> Shift Kerja
                 </a>
+                <a href="{{ route('schedule.monthly.index') }}" class="nav-link {{ request()->routeIs('schedule.monthly.*') ? 'active' : '' }}">
+                    <span class="icon">🧩</span> Jadwal Bulanan
+                </a>
                 <a href="{{ route('holidays.index') }}" class="nav-link {{ request()->routeIs('holidays.*') ? 'active' : '' }}">
                     <span class="icon">📅</span> Hari Libur
                 </a>

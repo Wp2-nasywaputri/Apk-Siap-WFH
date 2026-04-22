@@ -44,6 +44,7 @@ class AttendanceController extends Controller
             'latitude' => ['nullable', 'numeric'],
             'longitude' => ['nullable', 'numeric'],
             'notes' => ['nullable', 'string'],
+            'photo' => ['nullable', 'file', 'image', 'max:4096'],
         ]);
 
         $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : Carbon::now()->toDateString();
@@ -69,6 +70,14 @@ class AttendanceController extends Controller
 
         if (isset($data['notes'])) {
             $attendance->notes = $data['notes'];
+        }
+
+        if ($data['type'] === 'check_in' && $request->hasFile('photo')) {
+            $oldNotes = $attendance->notes;
+            if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
+                Storage::disk('public')->delete($oldNotes);
+            }
+            $attendance->notes = $request->file('photo')->store('absensi/selfie', 'public');
         }
 
         $attendance->method = 'mobile';
