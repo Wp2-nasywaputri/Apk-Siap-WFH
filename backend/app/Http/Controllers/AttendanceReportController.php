@@ -199,13 +199,22 @@ class AttendanceReportController extends Controller
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
         
-        $wfhSchedules = EmployeeSchedule::where('date', $date)
+        // Ambil ID pegawai yang memiliki jadwal WFH ATAU melakukan absen via mobile pada hari tersebut
+        $wfhScheduleIds = EmployeeSchedule::where('date', $date)
             ->where('is_wfh', true)
-            ->pluck('employee_id');
+            ->pluck('employee_id')
+            ->toArray();
             
-        $employees = Employee::whereIn('id', $wfhSchedules)->orderBy('name')->get();
+        $mobileAttendanceIds = Attendance::where('date', $date)
+            ->where('method', 'mobile')
+            ->pluck('employee_id')
+            ->toArray();
+            
+        $allWfhIds = array_unique(array_merge($wfhScheduleIds, $mobileAttendanceIds));
+            
+        $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
         $attendances = Attendance::where('date', $date)
-            ->whereIn('employee_id', $wfhSchedules)
+            ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
             
@@ -242,32 +251,48 @@ class AttendanceReportController extends Controller
         $employees = Employee::orderBy('name')->get();
         
         $data = $employees->map(function($emp) use ($start, $end) {
+            // Semua jadwal di bulan tersebut
             $schedules = EmployeeSchedule::where('employee_id', $emp->id)
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                 ->get();
                 
-            $workdays = $schedules->where('status', 'workday');
-            $wfhDays = $workdays->where('is_wfh', true);
-            
-            $wfhDates = $wfhDays->pluck('date')->map(fn($d) => $d->toDateString());
-            
-            $attendances = Attendance::where('employee_id', $emp->id)
-                ->whereIn('date', $wfhDates)
-                ->whereNotNull('check_in')
-                ->count();
+            // Semua absensi mobile di bulan tersebut
+            $mobileAttendances = Attendance::where('employee_id', $emp->id)
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->where('method', 'mobile')
+                ->get()
+                ->keyBy(fn($a) => $a->date->toDateString());
                 
-            $totalWfh = $wfhDays->count();
+            $workdays = $schedules->where('status', 'workday');
             
+            // WFH dianggap jika dijadwalkan WFH ATAU absen via mobile
+            $wfhCount = 0;
+            $wfhPresent = 0;
+            
+            foreach ($workdays as $sd) {
+                $d = $sd->date->toDateString();
+                $isScheduledWfh = $sd->is_wfh;
+                $hasMobileAtt = isset($mobileAttendances[$d]);
+                
+                if ($isScheduledWfh || $hasMobileAtt) {
+                    $wfhCount++;
+                    if ($hasMobileAtt && $mobileAttendances[$d]->check_in) {
+                        $wfhPresent++;
+                    }
+                }
+            }
+            
+            // Jika tidak ada data WFH sama sekali untuk pegawai ini, kita bisa lewati atau tetap tampilkan 0
             return [
                 'name' => $emp->name,
                 'identifier' => $emp->nip ?: $emp->nik,
                 'total_workdays' => $workdays->count(),
-                'total_wfh_days' => $totalWfh,
-                'wfh_present' => $attendances,
-                'wfh_absent' => $totalWfh - $attendances,
-                'obedience_rate' => $totalWfh > 0 ? ($attendances / $totalWfh) * 100 : 100,
+                'total_wfh_days' => $wfhCount,
+                'wfh_present' => $wfhPresent,
+                'wfh_absent' => max(0, $wfhCount - $wfhPresent),
+                'obedience_rate' => $wfhCount > 0 ? ($wfhPresent / $wfhCount) * 100 : 100,
             ];
-        });
+        })->filter(fn($row) => $row['total_wfh_days'] > 0)->values(); // Hanya tampilkan yang ada record WFH-nya
 
         $pdf = Pdf::loadView('reports.wfh_monthly_pdf', [
             'month' => $month,
@@ -318,13 +343,21 @@ class AttendanceReportController extends Controller
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
         
-        $wfhSchedules = EmployeeSchedule::where('date', $date)
+        $wfhScheduleIds = EmployeeSchedule::where('date', $date)
             ->where('is_wfh', true)
-            ->pluck('employee_id');
+            ->pluck('employee_id')
+            ->toArray();
             
-        $employees = Employee::whereIn('id', $wfhSchedules)->orderBy('name')->get();
+        $mobileAttendanceIds = Attendance::where('date', $date)
+            ->where('method', 'mobile')
+            ->pluck('employee_id')
+            ->toArray();
+            
+        $allWfhIds = array_unique(array_merge($wfhScheduleIds, $mobileAttendanceIds));
+            
+        $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
         $attendances = Attendance::where('date', $date)
-            ->whereIn('employee_id', $wfhSchedules)
+            ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
             
@@ -377,24 +410,42 @@ class AttendanceReportController extends Controller
                 $schedules = EmployeeSchedule::where('employee_id', $emp->id)
                     ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                     ->get();
+                $mobileAttendances = Attendance::where('employee_id', $emp->id)
+                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                    ->where('method', 'mobile')
+                    ->get()
+                    ->keyBy(fn($a) => $a->date->toDateString());
+
                 $workdays = $schedules->where('status', 'workday');
-                $wfhDays = $workdays->where('is_wfh', true);
-                $wfhDates = $wfhDays->pluck('date')->map(fn($d) => $d->toDateString());
-                $attendances = Attendance::where('employee_id', $emp->id)
-                    ->whereIn('date', $wfhDates)
-                    ->whereNotNull('check_in')
-                    ->count();
-                $totalWfh = $wfhDays->count();
-                $rate = $totalWfh > 0 ? ($attendances / $totalWfh) * 100 : 100;
+                
+                $wfhCount = 0;
+                $wfhPresent = 0;
+                
+                foreach ($workdays as $sd) {
+                    $d = $sd->date->toDateString();
+                    $isScheduledWfh = $sd->is_wfh;
+                    $hasMobileAtt = isset($mobileAttendances[$d]);
+                    
+                    if ($isScheduledWfh || $hasMobileAtt) {
+                        $wfhCount++;
+                        if ($hasMobileAtt && $mobileAttendances[$d]->check_in) {
+                            $wfhPresent++;
+                        }
+                    }
+                }
+                
+                if ($wfhCount === 0) continue;
+
+                $rate = ($wfhPresent / $wfhCount) * 100;
                 
                 fputcsv($file, [
                     $index + 1,
                     $emp->name,
                     $emp->nip ?: $emp->nik,
                     $workdays->count(),
-                    $totalWfh,
-                    $attendances,
-                    $totalWfh - $attendances,
+                    $wfhCount,
+                    $wfhPresent,
+                    $wfhCount - $wfhPresent,
                     number_format($rate, 1) . "%"
                 ]);
             }

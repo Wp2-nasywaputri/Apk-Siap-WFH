@@ -99,6 +99,9 @@
 
         <div class="d-flex gap-2 mt-3">
             <button type="submit" class="btn btn-primary">Simpan Jadwal</button>
+            <a href="{{ route('schedule.monthly.pdf', ['year' => $year, 'month' => $month]) }}" class="btn btn-outline-danger">
+                <i class="bi bi-file-earmark-pdf"></i> Cetak PDF
+            </a>
         </div>
     </form>
 

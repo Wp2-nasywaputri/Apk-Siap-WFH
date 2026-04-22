@@ -21,6 +21,32 @@ class ScheduleMonthlyPageController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
 
+        $data = $this->buildMatrixData($year, $month);
+
+        return view('schedule.monthly', array_merge(['year' => $year, 'month' => $month], $data));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $year = (int) $request->input('year', Carbon::now()->year);
+        $month = (int) $request->input('month', Carbon::now()->month);
+
+        $data = $this->buildMatrixData($year, $month);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedule.monthly_pdf', array_merge([
+            'year' => $year,
+            'month' => $month
+        ], $data))->setPaper('a4', 'landscape');
+
+        $fileName = 'jadwal_kerja_' . $year . '_' . str_pad($month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
+    private function buildMatrixData(int $year, int $month): array
+    {
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
 
@@ -37,7 +63,7 @@ class ScheduleMonthlyPageController extends Controller
             ->get()
             ->keyBy(fn (Holiday $holiday) => $holiday->date->toDateString());
 
-        $schedules = EmployeeSchedule::whereIn('employee_id', $employeeIds)
+        $schedules = EmployeeSchedule::with('shift')->whereIn('employee_id', $employeeIds)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get();
 
@@ -66,6 +92,7 @@ class ScheduleMonthlyPageController extends Controller
 
         $matrixType = [];
         $matrixShiftId = [];
+        $matrixShiftLabel = [];
         foreach ($employees as $employee) {
             foreach ($dateKeys as $dateKey) {
                 $existing = $scheduleMap[$employee->id][$dateKey] ?? null;
@@ -78,6 +105,7 @@ class ScheduleMonthlyPageController extends Controller
                         $matrixType[$employee->id][$dateKey] = $existing->is_wfh ? 'WFH' : 'WFO';
                     }
                     $matrixShiftId[$employee->id][$dateKey] = $existing->shift_id;
+                    $matrixShiftLabel[$employee->id][$dateKey] = $existing->shift?->shift_name ?? '-';
                     continue;
                 }
 
@@ -88,25 +116,24 @@ class ScheduleMonthlyPageController extends Controller
                 if ($isWeekend || $isHoliday) {
                     $matrixType[$employee->id][$dateKey] = 'LIBUR';
                     $matrixShiftId[$employee->id][$dateKey] = null;
-                } elseif ($date->dayOfWeekIso === 5) {
-                    $matrixType[$employee->id][$dateKey] = 'WFH';
-                    $matrixShiftId[$employee->id][$dateKey] = $this->defaultShiftIdFor($employee, $date, $shifts);
+                    $matrixShiftLabel[$employee->id][$dateKey] = '-';
                 } else {
-                    $matrixType[$employee->id][$dateKey] = 'WFO';
-                    $matrixShiftId[$employee->id][$dateKey] = $this->defaultShiftIdFor($employee, $date, $shifts);
+                    $defShiftId = $this->defaultShiftIdFor($employee, $date, $shifts);
+                    $matrixType[$employee->id][$dateKey] = ($date->dayOfWeekIso === 5) ? 'WFH' : 'WFO';
+                    $matrixShiftId[$employee->id][$dateKey] = $defShiftId;
+                    $matrixShiftLabel[$employee->id][$dateKey] = $shifts->find($defShiftId)?->shift_name ?? '-';
                 }
             }
         }
 
-        return view('schedule.monthly', [
-            'year' => $year,
-            'month' => $month,
+        return [
             'employees' => $employees,
             'days' => $days,
             'matrixType' => $matrixType,
             'matrixShiftId' => $matrixShiftId,
+            'matrixShiftLabel' => $matrixShiftLabel,
             'shifts' => $shifts,
-        ]);
+        ];
     }
 
     public function store(Request $request)
