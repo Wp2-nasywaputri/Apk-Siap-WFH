@@ -72,15 +72,15 @@ class FingerprintParserService
                 $type = $log['eventType'];
 
                 // Special logic for Security: check-out in early morning belongs to yesterday
+                // Check if it's before 10 AM and it's a check-out (type 1/5) or unknown (null)
                 if ($isSecurity && $dt->hour < 10 && ($type === null || in_array($type, [1, 5], true))) {
                     $yesterdayStr = $dt->copy()->subDay()->toDateString();
-                    // If we have a record for yesterday with a check-in but no check-out yet in this batch
-                    // Or if we need to check DB, but let's stick to batch for now or check existing record
                     
-                    if (isset($aggregated[$yesterdayStr]) && $aggregated[$yesterdayStr]['check_in'] !== null && $aggregated[$aggregated[$yesterdayStr]['check_in']->toDateString()]['check_out'] === null) {
+                    // Priority 1: Check if we already have a check-in for yesterday in this current batch
+                    if (isset($aggregated[$yesterdayStr]) && $aggregated[$yesterdayStr]['check_in'] !== null) {
                          $dateStr = $yesterdayStr;
                     } else {
-                        // Check if Day 1 record exists in DB and needs a checkout
+                        // Priority 2: Check if Day 1 record exists in DB and needs a checkout
                         $exists = Attendance::where('employee_id', $employeeId)
                             ->where('date', $yesterdayStr)
                             ->whereNotNull('check_in')

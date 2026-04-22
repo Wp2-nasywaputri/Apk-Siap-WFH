@@ -11,12 +11,15 @@ class EmployeeTypeSeeder extends Seeder
     {
         $types = [
             'ASN',
-            'NON ASN',
+            'PRAMUSAJI',
             'SECURITY',
         ];
 
         foreach ($types as $type) {
-            EmployeeType::firstOrCreate(['name' => $type]);
+            EmployeeType::updateOrCreate(['name' => $type]);
         }
+        
+        // Cleanup old types that are not in the list
+        EmployeeType::whereNotIn('name', $types)->delete();
     }
 }

@@ -65,6 +65,8 @@
                         'WFH' => '#263AF0',
                         'LIBUR' => '#e0e0e0',
                         'LIBUR WEEKEND' => '#f2f2f2',
+                        'SECURITY_HADIR' => '#0d6efd', // Blue
+                        'PRAMUSAJI_HADIR' => '#6f42c1', // Purple
                     ];
 
                     $statusDisplayMap = [
@@ -84,6 +86,8 @@
                         'MASUK TERLAMBAT > 2 JAM',
                         'PULANG CEPAT',
                         'WFH',
+                        'SECURITY_HADIR',
+                        'PRAMUSAJI_HADIR',
                     ];
                 @endphp
 
@@ -94,9 +98,14 @@
                             <tr>
                                 @foreach($chunk as $day)
                                     @php
-                                        $bg = $day['status'] && isset($statusColors[$day['status']]) ? $statusColors[$day['status']] : '#ffffff';
+                                        $effectiveStatus = $day['status'];
+                                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                        }
+                                        $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                     @endphp
-                                    <th class="text-center" style="background-color: {{ $bg }};">TGL {{ $day['date'] }}</th>
+                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || $effectiveStatus === 'WFH' || $effectiveStatus === 'ALPA') ? '#fff' : '#212529' }};">TGL {{ $day['date'] }}</th>
                                     <th class="text-center">
                                         @if(!empty($day['needs_paraf']))
                                             PARAF
@@ -115,12 +124,19 @@
                             <tr>
                                 @foreach($chunk as $day)
                                     @php
-                                        $bg = $day['status'] && isset($statusColors[$day['status']]) ? $statusColors[$day['status']] : '#ffffff';
-                                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
-                                        $label = $statusDisplayMap[$day['status']] ?? $day['status'];
+                                        $effectiveStatus = $day['status'];
+                                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                        }
+                                        $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
+                                        $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
+                                        
+                                        $label = $statusDisplayMap[$effectiveStatus] ?? $effectiveStatus;
+                                        if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                                     @endphp
                                     @if($showStatus)
-                                        <td class="text-center" style="background-color: {{ $bg }};" rowspan="2">{{ $label }}</td>
+                                        <td class="text-center" style="background-color: {{ $bg }}; color: #fff;" rowspan="2">{{ $label }}</td>
                                     @else
                                         <td class="text-center">{{ $day['check_in'] }}</td>
                                     @endif
@@ -130,7 +146,12 @@
                             <tr>
                                 @foreach($chunk as $day)
                                     @php
-                                        $showStatus = $day['status'] && in_array($day['status'], $statusAsLabel, true);
+                                        $effectiveStatus = $day['status'];
+                                        if ($effectiveStatus === '' && !empty($day['check_in'])) {
+                                            if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
+                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                        }
+                                        $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
                                     @endphp
                                     @if(!$showStatus)
                                         <td class="text-center">{{ $day['check_out'] }}</td>

@@ -199,6 +199,13 @@ class Employee extends Model
         $position = strtolower((string) $this->position);
         return str_contains($position, 'satpam') || 
                str_contains($position, 'security') || 
-               str_contains($position, 'pengamanan');
+               str_contains($position, 'pengamanan') ||
+               str_contains($position, 'penjaga');
+    }
+
+    public function isPramusaji(): bool
+    {
+        $typeName = strtoupper((string) optional($this->type)->name);
+        return $typeName === 'PRAMUSAJI';
     }
 }

@@ -64,12 +64,34 @@
                     <td>{{ optional($attendance->check_in)->format('H:i') }}</td>
                     <td>{{ optional($attendance->check_out)->format('H:i') }}</td>
                     <td>
-                        @if($attendance->status === 'late')
-                            <span class="badge bg-warning text-dark">Terlambat</span>
-                        @elseif($attendance->status === 'absent')
-                            <span class="badge bg-danger">Alpa</span>
-                        @elseif($attendance->status === 'present')
-                            <span class="badge bg-success">Hadir</span>
+                        @php
+                            $employee = $attendance->employee;
+                            $statusBadgeClass = 'bg-success';
+                            $statusLabel = 'Hadir';
+
+                            if ($attendance->status === 'late') {
+                                $statusBadgeClass = 'bg-warning text-dark';
+                                $statusLabel = 'Terlambat';
+                            } elseif ($attendance->status === 'absent') {
+                                $statusBadgeClass = 'bg-danger';
+                                $statusLabel = 'Alpa';
+                            } else {
+                                // Specific coloring for SECURITY and PRAMUSAJI
+                                if ($employee) {
+                                    if ($employee->isSecurity()) {
+                                        $statusBadgeClass = 'bg-primary'; // Blue
+                                    } elseif ($employee->isPramusaji()) {
+                                        $statusBadgeClass = 'bg-info text-white'; // Teal/Purple like
+                                        // Use custom style for purple if needed
+                                    }
+                                }
+                            }
+                        @endphp
+                        
+                        @if($employee && $employee->isPramusaji() && $attendance->status === 'present')
+                            <span class="badge" style="background-color: #6f42c1;">Hadir</span>
+                        @else
+                            <span class="badge {{ $statusBadgeClass }}">{{ $statusLabel }}</span>
                         @endif
                     </td>
                     <td>
