@@ -72,21 +72,29 @@ class FingerprintParserService
                 $type = $log['eventType'];
 
                 // Special logic for Security: check-out in early morning belongs to yesterday
-                // Check if it's before 10 AM and it's a check-out (type 1/5) or unknown (null)
                 if ($isSecurity && $dt->hour < 10 && ($type === null || in_array($type, [1, 5], true))) {
                     $yesterdayStr = $dt->copy()->subDay()->toDateString();
                     
-                    // Priority 1: Check if we already have a check-in for yesterday in this current batch
-                    if (isset($aggregated[$yesterdayStr]) && $aggregated[$yesterdayStr]['check_in'] !== null) {
-                         $dateStr = $yesterdayStr;
-                    } else {
-                        // Priority 2: Check if Day 1 record exists in DB and needs a checkout
-                        $exists = Attendance::where('employee_id', $employeeId)
+                    // Logic: If it's early morning, assume it belongs to yesterday's shift
+                    // if yesterday has a check-in or if the schedule for yesterday was a workday
+                    $hasYesterdayCheckIn = isset($aggregated[$yesterdayStr]) && $aggregated[$yesterdayStr]['check_in'] !== null;
+                    
+                    if (!$hasYesterdayCheckIn) {
+                        $dbYesterday = Attendance::where('employee_id', $employeeId)
                             ->where('date', $yesterdayStr)
                             ->whereNotNull('check_in')
-                            ->whereNull('check_out')
                             ->first();
-                        if ($exists) {
+                        $hasYesterdayCheckIn = ($dbYesterday !== null);
+                    }
+
+                    if ($hasYesterdayCheckIn) {
+                        $dateStr = $yesterdayStr;
+                    } else {
+                        // Even if no check-in yesterday, if this is a morning log for Security, 
+                        // we should be careful about creating a new row for today just for a "check-out"
+                        // If it's only a check-out and no check-in, and it's early morning, 
+                        // it's almost certainly a late check-out from an unrecorded check-in yesterday.
+                        if ($type === 1 || $type === 5 || $type === null) {
                             $dateStr = $yesterdayStr;
                         }
                     }
@@ -139,6 +147,17 @@ class FingerprintParserService
 
                 $attendance->method = 'fingerprint';
                 $attendance->status = $this->calculateStatus($attendance);
+                
+                // If this is a record that only has a check-out and it's for a Security 
+                // and we already pushed it to yesterday, we might end up with a blank row 
+                // for the current day if we're not careful. 
+                // However, the logic above already changes $dateStr.
+                
+                // One more check: If check_in and check_out are both null, don't save.
+                if ($attendance->check_in === null && $attendance->check_out === null) {
+                    continue;
+                }
+                
                 $attendance->save();
 
                 $summary[] = [
