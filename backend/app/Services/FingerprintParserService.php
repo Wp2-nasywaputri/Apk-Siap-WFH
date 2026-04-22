@@ -160,6 +160,25 @@ class FingerprintParserService
                 
                 $attendance->save();
 
+                // GHOST CLEANUP: If we just saved a record for "yesterday", 
+                // check if there's a "ghost" record for "today" (the original date of the log)
+                // that was created by a previous faulty import.
+                if ($isSecurity) {
+                    $possibleGhostDate = Carbon::parse($data['date'])->addDay()->toDateString();
+                    $ghost = Attendance::where('employee_id', $employeeId)
+                        ->where('date', $possibleGhostDate)
+                        ->where('method', 'fingerprint')
+                        ->whereNull('check_in')
+                        ->whereNotNull('check_out')
+                        ->first();
+                    
+                    if ($ghost && $ghost->check_out->hour < 10) {
+                        // If the ghost's checkout is the same as what we just processed or similar, delete it.
+                        // To be safe, we only delete if it has NO check_in.
+                        $ghost->delete();
+                    }
+                }
+
                 $summary[] = [
                     'employee_id' => $attendance->employee_id,
                     'date' => $attendance->date?->toDateString(),
