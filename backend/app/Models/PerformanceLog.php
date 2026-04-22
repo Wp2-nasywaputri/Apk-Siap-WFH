@@ -47,6 +47,7 @@ class PerformanceLog extends Model
         'alpa_count' => 'integer',
         'overtime' => 'integer',
         'deduction' => 'float',
+        'total_meal_deduction' => 'float',
         'total_allowance' => 'float',
         'tl1_penalty' => 'float',
         'tl2_penalty' => 'float',
