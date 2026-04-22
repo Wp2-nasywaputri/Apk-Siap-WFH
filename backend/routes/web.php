@@ -58,6 +58,12 @@ Route::middleware('auth')->group(function () {
     Route::post('employees/{employee}/children-birth-certificates', [EmployeePageController::class, 'storeChild'])->name('employees.child.store');
     Route::delete('employees/children-birth-certificates/{certificate}', [EmployeePageController::class, 'destroyChild'])->name('employees.child.destroy');
 
+    Route::post('employees/{employee}/study-assignments', [EmployeePageController::class, 'storeStudyAssignment'])->name('employees.study_assignment.store');
+    Route::delete('employees/study-assignments/{assignment}', [EmployeePageController::class, 'destroyStudyAssignment'])->name('employees.study_assignment.destroy');
+
+    Route::post('employees/{employee}/overtimes', [EmployeePageController::class, 'storeOvertime'])->name('employees.overtime.store');
+    Route::delete('employees/overtimes/{overtime}', [EmployeePageController::class, 'destroyOvertime'])->name('employees.overtime.destroy');
+
     Route::get('reports/employees/master', [EmployeePageController::class, 'reportMaster'])->name('reports.employees.master');
     Route::get('employees/{employee}/report', [EmployeePageController::class, 'reportDetail'])->name('employees.report.detail');
     Route::get('employees/{employee}/archive', [EmployeePageController::class, 'downloadArchive'])->name('employees.archive');

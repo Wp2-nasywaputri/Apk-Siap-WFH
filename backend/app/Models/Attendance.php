@@ -19,7 +19,15 @@ class Attendance extends Model
         'method',
         'status',
         'notes',
+        'admin_notes',
+        'correction_flag',
+        'correction_note',
+        'corrected_at',
+        'corrected_by_user_id',
         'wfh_report_path',
+        'correction_status',
+        'correction_reason',
+        'correction_verified',
     ];
 
     protected $casts = [

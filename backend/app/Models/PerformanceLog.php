@@ -22,6 +22,19 @@ class PerformanceLog extends Model
         'overtime',
         'deduction',
         'total_allowance',
+        'tl1_penalty',
+        'tl2_penalty',
+        'tl3_penalty',
+        'early_leave_0_30_penalty',
+        'early_leave_31_60_penalty',
+        'early_leave_over_60_penalty',
+        'forget_attendance_penalty',
+        'alpa_penalty',
+        'sick_leave_8_15_penalty',
+        'sick_leave_16_30_penalty',
+        'sick_leave_over_30_penalty',
+        'unpaid_leave_penalty',
+        'study_assignment_penalty',
     ];
 
     protected $casts = [
@@ -34,6 +47,19 @@ class PerformanceLog extends Model
         'overtime' => 'integer',
         'deduction' => 'float',
         'total_allowance' => 'float',
+        'tl1_penalty' => 'float',
+        'tl2_penalty' => 'float',
+        'tl3_penalty' => 'float',
+        'early_leave_0_30_penalty' => 'float',
+        'early_leave_31_60_penalty' => 'float',
+        'early_leave_over_60_penalty' => 'float',
+        'forget_attendance_penalty' => 'float',
+        'alpa_penalty' => 'float',
+        'sick_leave_8_15_penalty' => 'float',
+        'sick_leave_16_30_penalty' => 'float',
+        'sick_leave_over_30_penalty' => 'float',
+        'unpaid_leave_penalty' => 'float',
+        'study_assignment_penalty' => 'float',
     ];
 
     public function employee()

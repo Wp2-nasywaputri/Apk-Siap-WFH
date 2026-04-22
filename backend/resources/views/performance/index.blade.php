@@ -106,7 +106,12 @@
                     <td class="text-end">{{ $row['total_late_minutes'] }}</td>
                     <td class="text-end">{{ $row['total_absent_days'] }}</td>
                     <td class="text-end">{{ $row['total_overtime_minutes'] }}</td>
-                    <td class="text-end">{{ number_format($row['penalty_percent_total'], 2) }}</td>
+                    <td class="text-end">
+                        <span class="badge bg-danger" data-bs-toggle="tooltip" data-bs-html="true" 
+                              title="TL1: {{ $row['penalty_breakdown']['tl1'] }}%<br>TL2: {{ $row['penalty_breakdown']['tl2'] }}%<br>TL3: {{ $row['penalty_breakdown']['tl3'] }}%<br>Pulang Cepat: {{ $row['penalty_breakdown']['early_leave'] }}%<br>Lupa Absen: {{ $row['penalty_breakdown']['forget'] }}%<br>Alpa: {{ $row['penalty_breakdown']['alpa'] }}%<br>Sakit: {{ $row['penalty_breakdown']['sick'] }}%<br>CLTN: {{ $row['penalty_breakdown']['unpaid'] }}%<br>Tugas Belajar: {{ $row['penalty_breakdown']['study_assignment'] }}%">
+                            {{ number_format(array_sum($row['penalty_breakdown']), 2) }}%
+                        </span>
+                    </td>
                     <td class="text-end">{{ number_format($row['base_amount'] ?? ($row['base_allowance'] ?? 0), 0, ',', '.') }}</td>
                     <td class="text-end">{{ number_format($row['deduction'], 0, ',', '.') }}</td>
                     <td class="text-end">{{ number_format($row['total_allowance'], 0, ',', '.') }}</td>

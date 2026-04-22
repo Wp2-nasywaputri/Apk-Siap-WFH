@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\Employee;
 use App\Models\FingerprintLog;
+use App\Models\LeaveRequest;
 use App\Models\PerformanceLog;
 use App\Models\Setting;
 use App\Models\EmployeeSchedule;
@@ -17,15 +19,36 @@ class PerformanceCalculationService
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
 
-        $allowedLateMinutesSetting = Setting::firstWhere('key', 'allowed_late_compensation_minutes');
-        $allowedLateMinutes = (int) ($allowedLateMinutesSetting?->value ?? 120);
-        $alpaLateLimitMinutes = 120;
-        $maxOvertimeMinutesPerDay = (int) Setting::firstWhere('key', 'max_overtime_minutes_per_day')?->value ?: 0;
-        $penaltyLate = (float) Setting::firstWhere('key', 'penalty_percent_late')?->value ?: 0.0;
-        $penaltyEarlyLeave = (float) Setting::firstWhere('key', 'penalty_percent_early_leave')?->value ?: 0.0;
-        $penaltyMissingAttendance = (float) Setting::firstWhere('key', 'penalty_percent_missing_attendance')?->value ?: 0.0;
-        $penaltyAlpa = (float) Setting::firstWhere('key', 'penalty_percent_alpa')?->value ?: 0.0;
+        // Fetch all relevant settings
+        $settings = Setting::all()->keyBy('key');
 
+        $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 61);
+        $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 90);
+        $tl1Penalty = (float) ($settings->get('tl1_penalty_percent')?->value ?: 0.5);
+
+        $tl2Start = (int) ($settings->get('tl2_start_minutes')?->value ?: 91);
+        $tl2End = (int) ($settings->get('tl2_end_minutes')?->value ?: 120);
+        $tl2Penalty = (float) ($settings->get('tl2_penalty_percent')?->value ?: 1.25);
+
+        $tl3Start = (int) ($settings->get('tl3_start_minutes')?->value ?: 121);
+        $tl3Penalty = (float) ($settings->get('tl3_penalty_percent')?->value ?: 2.5);
+
+        $earlyLeave0_30_Penalty = (float) ($settings->get('early_leave_0_30_penalty')?->value ?: 0.5);
+        $earlyLeave31_60_Penalty = (float) ($settings->get('early_leave_31_60_penalty')?->value ?: 1.25);
+        $earlyLeaveOver60_Penalty = (float) ($settings->get('early_leave_over_60_penalty')?->value ?: 2.5);
+
+        $forgetAttendancePenalty = (float) ($settings->get('forget_attendance_penalty')?->value ?: 2.5);
+        $alpaPenalty = (float) ($settings->get('alpa_penalty')?->value ?: 5.0);
+
+        $sick8_15_Penalty = (float) ($settings->get('sick_leave_8_15_penalty')?->value ?: 10.0);
+        $sick16_30_Penalty = (float) ($settings->get('sick_leave_16_30_penalty')?->value ?: 15.0);
+        $sickOver30_Penalty = (float) ($settings->get('sick_leave_over_30_penalty')?->value ?: 50.0);
+        $sickOver30_DailyPenalty = (float) ($settings->get('sick_leave_over_30_daily_penalty')?->value ?: 1.5);
+        $unpaidLeavePenalty = (float) ($settings->get('unpaid_leave_penalty')?->value ?: 100.0);
+
+        $maxOvertimeMinutesPerDay = (int) ($settings->get('max_overtime_minutes_per_day')?->value ?: 0);
+
+        // Fetch attendances
         $attendanceQuery = Attendance::query()
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()]);
 
@@ -38,6 +61,21 @@ class PerformanceCalculationService
             ->get()
             ->groupBy('employee_id');
 
+        // Fetch leave requests
+        $leaveQuery = LeaveRequest::query()
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->where('status', 'approved');
+
+        if ($employeeIds !== null && $employeeIds !== []) {
+            $leaveQuery->whereIn('employee_id', $employeeIds);
+        }
+
+        $leaveRequests = $leaveQuery
+            ->with('type')
+            ->get()
+            ->groupBy('employee_id');
+
+        // Fetch overtime logs (Fingerprint logs with event_type 4/5)
         $overtimeLogsQuery = FingerprintLog::query()
             ->whereBetween('datetime', [$start, $end])
             ->whereIn('event_type', [4, 5]);
@@ -53,17 +91,45 @@ class PerformanceCalculationService
 
         $results = [];
 
-        foreach ($attendances as $employeeId => $employeeAttendances) {
+        // Fetch all employees in the period if we want to calculate everyone
+        $employeesQuery = Employee::query();
+        if ($employeeIds !== null && $employeeIds !== []) {
+            $employeesQuery->whereIn('id', $employeeIds);
+        }
+        $employees = $employeesQuery->with(['type', 'studyAssignments'])->get();
+
+        foreach ($employees as $employee) {
+            $employeeId = $employee->id;
+            $employeeAttendances = $attendances->get($employeeId) ?? collect();
+            $employeeLeaves = $leaveRequests->get($employeeId) ?? collect();
+
             $totalLateMinutes = 0;
             $totalAbsentDays = 0;
             $totalOvertimeMinutes = 0;
+            
+            $tl1_total_penalty = 0;
+            $tl2_total_penalty = 0;
+            $tl3_total_penalty = 0;
+            $early_leave_0_30_total_penalty = 0;
+            $early_leave_31_60_total_penalty = 0;
+            $early_leave_over_60_total_penalty = 0;
+            $forget_penalty = 0;
+            $alpa_total_penalty = 0;
+            $sick_total_penalty = 0;
+            $unpaid_total_penalty = 0;
+            $study_assignment_total_penalty = 0;
+
             $lateCount = 0;
             $earlyLeaveCount = 0;
             $missingAttendanceCount = 0;
             $alpaCount = 0;
 
-            $byDate = $employeeAttendances->keyBy(function (Attendance $attendance) {
+            $byDateAttendance = $employeeAttendances->keyBy(function (Attendance $attendance) {
                 return $attendance->date->toDateString();
+            });
+
+            $byDateLeave = $employeeLeaves->keyBy(function (LeaveRequest $leave) {
+                return $leave->date->toDateString();
             });
 
             $schedules = EmployeeSchedule::with('shift')
@@ -74,10 +140,44 @@ class PerformanceCalculationService
 
             $period = CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay());
 
+            $sickDaysInMonth = 0;
+            $isMiscarriage = false;
+            
+            // Check for Study Assignment Penalty
+            $studyAssignment = $employee->studyAssignments
+                ->where('start_date', '<=', $end->toDateString())
+                ->where(function($q) use ($start) {
+                    return $q->whereNull('end_date') || $q->where('end_date', '>=', $start->toDateString());
+                })
+                ->sortByDesc('start_date')
+                ->first();
+
+            if ($studyAssignment) {
+                $assignmentStart = $studyAssignment->start_date->copy()->startOfMonth();
+                $calculationMonthStart = $start->copy()->startOfMonth();
+                
+                // Diff in months: Month 1 to 6 = 0%, Month 7+ = 10%
+                $monthsElapsed = $assignmentStart->diffInMonths($calculationMonthStart);
+                
+                if ($monthsElapsed >= 6) {
+                    $study_assignment_total_penalty = 10.0;
+                }
+            }
+
+            // Count sick days for tiered penalty
+            foreach ($employeeLeaves as $leave) {
+                if ($leave->type?->name === 'Sakit') {
+                    $sickDaysInMonth++;
+                }
+                if ($leave->type?->name === 'Sakit Karena Keguguran') {
+                    $isMiscarriage = true;
+                }
+            }
+
             foreach ($period as $date) {
                 $dateKey = $date->toDateString();
-
-                $attendance = $byDate->get($dateKey);
+                $attendance = $byDateAttendance->get($dateKey);
+                $leave = $byDateLeave->get($dateKey);
                 $schedule = $schedules->get($dateKey);
                 $shift = $schedule?->shift;
 
@@ -85,18 +185,49 @@ class PerformanceCalculationService
                     continue;
                 }
 
-                if ($attendance === null) {
-                    $alpaCount++;
+                if ($schedule->status === 'study_assignment') {
+                    // No attendance needed for study assignment
                     continue;
                 }
 
+                // Handle Leave first
+                if ($leave) {
+                    $leaveTypeName = $leave->type?->name;
+                    if ($leaveTypeName === 'Cuti di Luar Tanggungan Negara') {
+                        $unpaid_total_penalty += $unpaidLeavePenalty;
+                    } elseif ($leaveTypeName === 'Sakit' && !$isMiscarriage) {
+                        // Sick leave penalty is calculated based on total days in month
+                        // We will handle this after the loop
+                    } elseif ($leaveTypeName === 'Tanpa Keterangan' || $leaveTypeName === 'Mangkir Absen') {
+                        $alpaCount++;
+                        $alpa_total_penalty += $alpaPenalty;
+                    }
+                    continue;
+                }
+
+                // If no leave and no attendance, it's ALPA
+                if ($attendance === null) {
+                    $alpaCount++;
+                    $alpa_total_penalty += $alpaPenalty;
+                    $totalAbsentDays++;
+                    continue;
+                }
+
+                // Logic for "Tidak Terbaca Sistem" correction
+                $isSystemUnread = $attendance->correction_status === 'verified' && $attendance->correction_verified;
+
                 $shiftIn = Carbon::parse($dateKey . ' ' . $shift->check_in_time);
                 $shiftOut = Carbon::parse($dateKey . ' ' . $shift->check_out_time);
+                if ($shiftOut->lte($shiftIn)) {
+                    $shiftOut->addDay();
+                }
 
                 $scheduledMinutes = max(0, $shiftOut->diffInMinutes($shiftIn));
 
+                // Handle missing check-in or check-out
                 if ($attendance->check_in === null || $attendance->check_out === null) {
                     $missingAttendanceCount++;
+                    $forget_penalty += $forgetAttendancePenalty;
                     $totalAbsentDays++;
                     continue;
                 }
@@ -111,68 +242,86 @@ class PerformanceCalculationService
                     $rawLateMinutes = $checkIn->diffInMinutes($shiftIn);
                 }
 
-                if ($rawLateMinutes > $alpaLateLimitMinutes) {
-                    $alpaCount++;
-                    $totalAbsentDays++;
-                    continue;
+                $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
+
+                // Late Penalty Logic for ASN
+                if ($rawLateMinutes > 0) {
+                    if ($rawLateMinutes >= $tl3Start) {
+                        $tl3_total_penalty += $tl3Penalty;
+                        $lateCount++;
+                    } elseif ($rawLateMinutes >= $tl2Start) {
+                        // Compensation possible for TL2
+                        if ($workMinutes < $scheduledMinutes) {
+                            $tl2_total_penalty += $tl2Penalty;
+                            $lateCount++;
+                        }
+                    } elseif ($rawLateMinutes >= $tl1Start) {
+                        // Compensation possible for TL1
+                        if ($workMinutes < $scheduledMinutes) {
+                            $tl1_total_penalty += $tl1Penalty;
+                            $lateCount++;
+                        }
+                    }
                 }
 
-                $lateForDay = $rawLateMinutes;
-
-                if ($rawLateMinutes > 0 && $rawLateMinutes <= $allowedLateMinutes && $workMinutes >= $scheduledMinutes) {
-                    $lateForDay = 0;
+                // Early Leave Penalty Logic
+                if ($checkOut->lt($shiftOut)) {
+                    $earlyMinutes = $shiftOut->diffInMinutes($checkOut);
+                    if ($earlyMinutes > 60) {
+                        $early_leave_over_60_total_penalty += $earlyLeaveOver60_Penalty;
+                        $earlyLeaveCount++;
+                    } elseif ($earlyMinutes >= 31) {
+                        $early_leave_31_60_total_penalty += $earlyLeave31_60_Penalty;
+                        $earlyLeaveCount++;
+                    } elseif ($earlyMinutes > 0) {
+                        $early_leave_0_30_total_penalty += $earlyLeave0_30_Penalty;
+                        $earlyLeaveCount++;
+                    }
                 }
 
-                if ($lateForDay > 0) {
-                    $lateCount++;
-                }
-
-                if ($checkOut->lt($shiftOut) && $workMinutes < $scheduledMinutes) {
-                    $earlyLeaveCount++;
-                }
-
-                $totalLateMinutes += $lateForDay;
+                $totalLateMinutes += $rawLateMinutes;
             }
 
-            $employeeOvertimeLogs = $overtimeLogs->get($employeeId) ?? collect();
+            // Sick Leave Tiered Penalty Logic
+            if ($sickDaysInMonth > 0 && !$isMiscarriage) {
+                if ($sickDaysInMonth > 30) {
+                    $sick_total_penalty = $sickOver30_Penalty;
+                    $extraSickDays = $sickDaysInMonth - 30;
+                    $fiveDayBlocks = floor($extraSickDays / 5);
+                    $sick_total_penalty += ($fiveDayBlocks * $sickOver30_DailyPenalty);
+                } elseif ($sickDaysInMonth >= 16) {
+                    $sick_total_penalty = $sick16_30_Penalty;
+                } elseif ($sickDaysInMonth >= 8) {
+                    $sick_total_penalty = $sick8_15_Penalty;
+                }
+            }
 
+            // Calculate Overtime
+            $employeeOvertimeLogs = $overtimeLogs->get($employeeId) ?? collect();
             if ($employeeOvertimeLogs->isNotEmpty()) {
                 $logsByDate = $employeeOvertimeLogs->groupBy(function (FingerprintLog $log) {
                     return $log->datetime->toDateString();
                 });
 
                 foreach ($logsByDate as $dateKey => $logsOfDay) {
-                    $overtimeIn = $logsOfDay
-                        ->where('event_type', 4)
-                        ->sortBy('datetime')
-                        ->first();
+                    $overtimeIn = $logsOfDay->where('event_type', 4)->sortBy('datetime')->first();
+                    $overtimeOut = $logsOfDay->where('event_type', 5)->sortByDesc('datetime')->first();
 
-                    $overtimeOut = $logsOfDay
-                        ->where('event_type', 5)
-                        ->sortByDesc('datetime')
-                        ->first();
-
-                    if ($overtimeIn === null || $overtimeOut === null) {
-                        continue;
+                    if ($overtimeIn && $overtimeOut) {
+                        $from = $overtimeIn->datetime->copy();
+                        $to = $overtimeOut->datetime->copy();
+                        if ($to->gt($from)) {
+                            $rawOvertime = $to->diffInMinutes($from);
+                            if ($maxOvertimeMinutesPerDay > 0) {
+                                $rawOvertime = min($rawOvertime, $maxOvertimeMinutesPerDay);
+                            }
+                            $totalOvertimeMinutes += $rawOvertime;
+                        }
                     }
-
-                    $from = $overtimeIn->datetime->copy();
-                    $to = $overtimeOut->datetime->copy();
-
-                    if ($to->lte($from)) {
-                        continue;
-                    }
-
-                    $rawOvertime = $to->diffInMinutes($from);
-
-                    if ($maxOvertimeMinutesPerDay > 0) {
-                        $rawOvertime = min($rawOvertime, $maxOvertimeMinutesPerDay);
-                    }
-
-                    $totalOvertimeMinutes += $rawOvertime;
                 }
             }
 
+            // Save to PerformanceLog
             $performance = PerformanceLog::firstOrNew([
                 'employee_id' => $employeeId,
                 'month' => $month,
@@ -187,52 +336,57 @@ class PerformanceCalculationService
             $performance->alpa_count = $alpaCount;
             $performance->overtime = max(0, (int) round($totalOvertimeMinutes));
 
-            $firstAttendance = $employeeAttendances->first();
-            $employee = $firstAttendance?->employee;
+            $performance->tl1_penalty = $tl1_total_penalty;
+            $performance->tl2_penalty = $tl2_total_penalty;
+            $performance->tl3_penalty = $tl3_total_penalty;
+            
+            $performance->early_leave_0_30_penalty = $early_leave_0_30_total_penalty;
+            $performance->early_leave_31_60_penalty = $early_leave_31_60_total_penalty;
+            $performance->early_leave_over_60_penalty = $early_leave_over_60_total_penalty;
+            
+            $performance->forget_attendance_penalty = $forget_penalty;
+            $performance->alpa_penalty = $alpa_total_penalty;
+            $performance->sick_leave_8_15_penalty = ($sickDaysInMonth >= 8 && $sickDaysInMonth <= 15) ? $sick_total_penalty : 0;
+            $performance->sick_leave_16_30_penalty = ($sickDaysInMonth >= 16 && $sickDaysInMonth <= 30) ? $sick_total_penalty : 0;
+            $performance->sick_leave_over_30_penalty = ($sickDaysInMonth > 30) ? $sick_total_penalty : 0;
+            $performance->unpaid_leave_penalty = $unpaid_total_penalty;
+            $performance->study_assignment_penalty = $study_assignment_total_penalty;
 
-            $baseAllowance = $employee?->base_allowance ?? 0.0;
+            $totalPenaltyPercent = $tl1_total_penalty + $tl2_total_penalty + $tl3_total_penalty + 
+                                  $early_leave_0_30_total_penalty + $early_leave_31_60_total_penalty + $early_leave_over_60_total_penalty +
+                                  $forget_penalty + $alpa_total_penalty + 
+                                  $sick_total_penalty + $unpaid_total_penalty + $study_assignment_total_penalty;
 
-            $typeName = $employee?->type?->name;
-            $isAsn = false;
-
-            if ($typeName !== null) {
-                $upper = strtoupper($typeName);
-                $isAsn = $upper === 'ASN';
-            }
-
+            $baseAllowance = $employee->base_allowance ?? 0.0;
+            $typeName = $employee->type?->name;
+            $isAsn = (strtoupper($typeName ?? '') === 'ASN');
             $baseAmount = $isAsn ? $baseAllowance : 0.0;
-
-            $totalPenaltyPercent = ($lateCount * $penaltyLate)
-                + ($earlyLeaveCount * $penaltyEarlyLeave)
-                + ($missingAttendanceCount * $penaltyMissingAttendance)
-                + ($alpaCount * $penaltyAlpa);
 
             $deduction = $baseAmount * ($totalPenaltyPercent / 100.0);
             $totalAllowance = $baseAmount - $deduction;
 
             $performance->deduction = $deduction;
             $performance->total_allowance = $totalAllowance;
-
             $performance->save();
 
             $results[] = [
                 'employee_id' => $employeeId,
+                'employee_name' => $employee->name,
                 'month' => $month,
                 'year' => $year,
-                'total_late_minutes' => $totalLateMinutes,
-                'total_absent_days' => $totalAbsentDays,
-                'total_overtime_minutes' => $totalOvertimeMinutes,
-                'late_count' => $lateCount,
-                'early_leave_count' => $earlyLeaveCount,
-                'missing_attendance_count' => $missingAttendanceCount,
-                'alpa_count' => $alpaCount,
-                'penalty_percent_total' => $totalPenaltyPercent,
-                'employee_type_name' => $typeName,
-                'base_amount' => $baseAmount,
-                'amount_type' => $isAsn ? 'tukin' : 'none',
-                'base_allowance' => $baseAllowance,
-                'deduction' => $performance->deduction,
-                'total_allowance' => $performance->total_allowance,
+                'deduction' => $deduction,
+                'total_allowance' => $totalAllowance,
+                'penalty_breakdown' => [
+                    'tl1' => $tl1_total_penalty,
+                    'tl2' => $tl2_total_penalty,
+                    'tl3' => $tl3_total_penalty,
+                    'early_leave' => $early_leave_0_30_total_penalty + $early_leave_31_60_total_penalty + $early_leave_over_60_total_penalty,
+                    'forget' => $forget_penalty,
+                    'alpa' => $alpa_total_penalty,
+                    'sick' => $sick_total_penalty,
+                    'unpaid' => $unpaid_total_penalty,
+                    'study_assignment' => $study_assignment_total_penalty,
+                ]
             ];
         }
 

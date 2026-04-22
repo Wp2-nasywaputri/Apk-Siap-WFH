@@ -124,9 +124,6 @@
                 </a>
 
                 <div class="nav-group-title">Jadwal</div>
-                <a href="{{ route('templates.index') }}" class="nav-link {{ request()->routeIs('templates.*') ? 'active' : '' }}">
-                    <span class="icon">🗓️</span> Template Jadwal
-                </a>
                 <a href="{{ route('shifts.index') }}" class="nav-link {{ request()->routeIs('shifts.*') ? 'active' : '' }}">
                     <span class="icon">⏰</span> Shift Kerja
                 </a>
@@ -135,9 +132,6 @@
                 </a>
                 <a href="{{ route('holidays.index') }}" class="nav-link {{ request()->routeIs('holidays.*') ? 'active' : '' }}">
                     <span class="icon">📅</span> Hari Libur
-                </a>
-                <a href="{{ route('schedule.generate.index') }}" class="nav-link {{ request()->routeIs('schedule.generate.*') ? 'active' : '' }}">
-                    <span class="icon">⚙️</span> Generate Jadwal
                 </a>
 
                 <div class="nav-group-title">Monitoring</div>
@@ -216,6 +210,12 @@
                 document.body.classList.toggle('sidebar-open');
             });
         }
+
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        })
 
         document.addEventListener('keydown', function (e) {
             if (e.ctrlKey && e.altKey && (e.key === 'd' || e.key === 'D')) {

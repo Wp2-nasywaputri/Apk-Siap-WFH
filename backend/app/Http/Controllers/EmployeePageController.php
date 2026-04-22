@@ -8,6 +8,8 @@ use App\Models\EmployeeEducationHistory;
 use App\Models\EmployeeJobHistory;
 use App\Models\EmployeePlacementHistory;
 use App\Models\EmployeeRankHistory;
+use App\Models\EmployeeStudyAssignment;
+use App\Models\EmployeeOvertime;
 use App\Models\EmployeeTrainingHistory;
 use App\Models\EmployeeType;
 use App\Models\EmployeeViolationHistory;
@@ -94,6 +96,8 @@ class EmployeePageController extends Controller
             'trainingHistories',
             'violationHistories',
             'childrenBirthCertificates',
+            'studyAssignments',
+            'overtimes',
         ]);
 
         return view('employees.show', compact('employee'));
@@ -131,6 +135,8 @@ class EmployeePageController extends Controller
             'trainingHistories',
             'violationHistories',
             'childrenBirthCertificates',
+            'studyAssignments',
+            'overtimes',
         ]);
 
         $pdf = Pdf::loadView('employees.report_detail_pdf', [
@@ -712,6 +718,59 @@ class EmployeePageController extends Controller
         }
 
         $certificate->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeStudyAssignment(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'institution_name' => ['nullable', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        EmployeeStudyAssignment::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyStudyAssignment(EmployeeStudyAssignment $assignment)
+    {
+        $employee = $assignment->employee;
+        $assignment->delete();
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function storeOvertime(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
+            'duration_minutes' => ['required', 'integer', 'min:0'],
+            'letter_number' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', 'in:pending,approved,rejected'],
+        ]);
+
+        $data['employee_id'] = $employee->id;
+
+        EmployeeOvertime::create($data);
+
+        return redirect()->route('employees.show', $employee);
+    }
+
+    public function destroyOvertime(EmployeeOvertime $overtime)
+    {
+        $employee = $overtime->employee;
+        $overtime->delete();
 
         return redirect()->route('employees.show', $employee);
     }

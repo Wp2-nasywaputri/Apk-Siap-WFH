@@ -178,4 +178,14 @@ class Employee extends Model
     {
         return $this->hasMany(EmployeeChildBirthCertificate::class);
     }
+
+    public function studyAssignments()
+    {
+        return $this->hasMany(EmployeeStudyAssignment::class);
+    }
+
+    public function overtimes()
+    {
+        return $this->hasMany(EmployeeOvertime::class);
+    }
 }

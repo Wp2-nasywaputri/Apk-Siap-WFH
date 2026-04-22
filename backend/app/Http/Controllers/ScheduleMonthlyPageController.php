@@ -24,11 +24,14 @@ class ScheduleMonthlyPageController extends Controller
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
 
-        $employees = Employee::where('status', 'active')
+        $employees = Employee::with('type')
+            ->where('status', 'active')
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'position', 'employee_type_id']);
 
         $employeeIds = $employees->pluck('id')->all();
+
+        $shifts = WorkShift::orderBy('shift_name')->get(['id', 'shift_name', 'check_in_time', 'check_out_time']);
 
         $holidays = Holiday::whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get()
@@ -61,14 +64,20 @@ class ScheduleMonthlyPageController extends Controller
             $dateKeys[] = $dateKey;
         }
 
-        $matrix = [];
+        $matrixType = [];
+        $matrixShiftId = [];
         foreach ($employees as $employee) {
             foreach ($dateKeys as $dateKey) {
                 $existing = $scheduleMap[$employee->id][$dateKey] ?? null;
                 if ($existing) {
-                    $matrix[$employee->id][$dateKey] = $existing->status === 'off'
-                        ? 'LIBUR'
-                        : ($existing->is_wfh ? 'WFH' : 'WFO');
+                    if ($existing->status === 'off') {
+                        $matrixType[$employee->id][$dateKey] = 'LIBUR';
+                    } elseif ($existing->status === 'study_assignment') {
+                        $matrixType[$employee->id][$dateKey] = 'TBL';
+                    } else {
+                        $matrixType[$employee->id][$dateKey] = $existing->is_wfh ? 'WFH' : 'WFO';
+                    }
+                    $matrixShiftId[$employee->id][$dateKey] = $existing->shift_id;
                     continue;
                 }
 
@@ -77,11 +86,14 @@ class ScheduleMonthlyPageController extends Controller
                 $isHoliday = $holidays->has($dateKey);
 
                 if ($isWeekend || $isHoliday) {
-                    $matrix[$employee->id][$dateKey] = 'LIBUR';
+                    $matrixType[$employee->id][$dateKey] = 'LIBUR';
+                    $matrixShiftId[$employee->id][$dateKey] = null;
                 } elseif ($date->dayOfWeekIso === 5) {
-                    $matrix[$employee->id][$dateKey] = 'WFH';
+                    $matrixType[$employee->id][$dateKey] = 'WFH';
+                    $matrixShiftId[$employee->id][$dateKey] = $this->defaultShiftIdFor($employee, $date, $shifts);
                 } else {
-                    $matrix[$employee->id][$dateKey] = 'WFO';
+                    $matrixType[$employee->id][$dateKey] = 'WFO';
+                    $matrixShiftId[$employee->id][$dateKey] = $this->defaultShiftIdFor($employee, $date, $shifts);
                 }
             }
         }
@@ -91,7 +103,9 @@ class ScheduleMonthlyPageController extends Controller
             'month' => $month,
             'employees' => $employees,
             'days' => $days,
-            'matrix' => $matrix,
+            'matrixType' => $matrixType,
+            'matrixShiftId' => $matrixShiftId,
+            'shifts' => $shifts,
         ]);
     }
 
@@ -102,7 +116,8 @@ class ScheduleMonthlyPageController extends Controller
         $data = $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'month' => ['required', 'integer', 'min:1', 'max:12'],
-            'schedule' => ['required', 'array'],
+            'type' => ['required', 'array'],
+            'shift' => ['nullable', 'array'],
         ]);
 
         $year = (int) $data['year'];
@@ -121,29 +136,36 @@ class ScheduleMonthlyPageController extends Controller
         }
         $validDateKeys = array_flip($dateKeys);
 
-        $defaultShiftId = WorkShift::orderBy('id')->value('id');
+        $shifts = WorkShift::orderBy('shift_name')->get(['id', 'shift_name', 'check_in_time', 'check_out_time']);
+        $shiftIds = $shifts->pluck('id')->all();
+        $shiftIdSet = array_fill_keys($shiftIds, true);
 
-        $requestedEmployeeIds = array_map('intval', array_keys($data['schedule']));
-        $employeeIds = Employee::where('status', 'active')
+        $requestedEmployeeIds = array_map('intval', array_keys($data['type']));
+        $employees = Employee::with('type')
+            ->where('status', 'active')
             ->whereIn('id', $requestedEmployeeIds)
-            ->pluck('id')
-            ->all();
+            ->get(['id', 'position', 'employee_type_id']);
 
-        $scheduleInput = $data['schedule'];
+        $typeInput = $data['type'];
+        $shiftInput = $data['shift'] ?? [];
 
         DB::transaction(function () use (
-            $employeeIds,
-            $scheduleInput,
+            $employees,
+            $typeInput,
+            $shiftInput,
             $validDateKeys,
             $holidays,
-            $defaultShiftId
+            $shifts,
+            $shiftIdSet
         ) {
-            foreach ($employeeIds as $employeeId) {
-                $perEmployee = $scheduleInput[(string) $employeeId] ?? $scheduleInput[$employeeId] ?? [];
+            foreach ($employees as $employee) {
+                $employeeId = (int) $employee->id;
+                $perEmployeeTypes = $typeInput[(string) $employeeId] ?? $typeInput[$employeeId] ?? [];
+                $perEmployeeShifts = $shiftInput[(string) $employeeId] ?? $shiftInput[$employeeId] ?? [];
                 foreach ($validDateKeys as $dateKey => $_) {
-                    $value = $perEmployee[$dateKey] ?? null;
+                    $value = $perEmployeeTypes[$dateKey] ?? null;
 
-                    if (! in_array($value, ['WFO', 'WFH', 'LIBUR'], true)) {
+                    if (! in_array($value, ['WFO', 'WFH', 'LIBUR', 'TBL'], true)) {
                         $date = Carbon::parse($dateKey);
                         $isWeekend = in_array($date->dayOfWeekIso, [6, 7], true);
                         $isHoliday = $holidays->has($dateKey);
@@ -162,11 +184,22 @@ class ScheduleMonthlyPageController extends Controller
                             ['employee_id' => $employeeId, 'date' => $dateKey],
                             ['shift_id' => null, 'is_wfh' => false, 'status' => 'off']
                         );
+                    } elseif ($value === 'TBL') {
+                        EmployeeSchedule::updateOrCreate(
+                            ['employee_id' => $employeeId, 'date' => $dateKey],
+                            ['shift_id' => null, 'is_wfh' => false, 'status' => 'study_assignment']
+                        );
                     } else {
+                        $requestedShiftId = $perEmployeeShifts[$dateKey] ?? null;
+                        $requestedShiftId = is_string($requestedShiftId) ? (int) $requestedShiftId : (is_int($requestedShiftId) ? $requestedShiftId : null);
+                        $shiftId = ($requestedShiftId !== null && isset($shiftIdSet[$requestedShiftId]))
+                            ? $requestedShiftId
+                            : $this->defaultShiftIdFor($employee, Carbon::parse($dateKey), $shifts);
+
                         EmployeeSchedule::updateOrCreate(
                             ['employee_id' => $employeeId, 'date' => $dateKey],
                             [
-                                'shift_id' => $defaultShiftId,
+                                'shift_id' => $shiftId,
                                 'is_wfh' => $value === 'WFH',
                                 'status' => 'workday',
                             ]
@@ -188,5 +221,45 @@ class ScheduleMonthlyPageController extends Controller
             abort(403);
         }
     }
-}
 
+    private function defaultShiftIdFor(Employee $employee, Carbon $date, $shifts): ?int
+    {
+        if ($shifts->isEmpty()) {
+            return null;
+        }
+
+        $typeName = strtoupper((string) optional($employee->type)->name);
+        $position = strtolower((string) $employee->position);
+
+        $findByName = function (string $needle) use ($shifts): ?int {
+            $needle = strtolower($needle);
+            $match = $shifts->first(function ($shift) use ($needle) {
+                return str_contains(strtolower((string) $shift->shift_name), $needle);
+            });
+            return $match?->id;
+        };
+
+        if (str_contains($position, 'satpam') || str_contains($position, 'sat security') || str_contains($position, 'security')) {
+            $id = $findByName('satpam') ?? $findByName('security');
+            if ($id !== null) {
+                return $id;
+            }
+        }
+
+        if (str_contains($position, 'pramu')) {
+            $id = $findByName('pramu');
+            if ($id !== null) {
+                return $id;
+            }
+        }
+
+        if ($typeName === 'ASN') {
+            if ($date->dayOfWeekIso === 5) {
+                return $findByName('jumat') ?? $findByName('asn') ?? $shifts->first()->id;
+            }
+            return $findByName('asn') ?? $shifts->first()->id;
+        }
+
+        return $findByName('non asn') ?? $shifts->first()->id;
+    }
+}

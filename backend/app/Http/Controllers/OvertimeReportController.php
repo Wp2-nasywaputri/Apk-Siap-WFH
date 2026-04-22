@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\FingerprintLog;
+use App\Models\EmployeeOvertime;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -252,6 +253,11 @@ class OvertimeReportController extends Controller
                 return $log->datetime->toDateString();
             });
 
+        $manualOvertimes = EmployeeOvertime::where('employee_id', $employeeId)
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->keyBy(fn($o) => $o->date->toDateString());
+
         $rows = [];
         $totalMinutes = 0;
 
@@ -274,6 +280,7 @@ class OvertimeReportController extends Controller
             $totalMinutes += $minutes;
 
             $date = Carbon::parse($dateKey);
+            $manual = $manualOvertimes->get($dateKey);
 
             $rows[] = [
                 'date' => $date->format('d-m-Y'),
@@ -282,6 +289,7 @@ class OvertimeReportController extends Controller
                 'end' => $to->format('H:i'),
                 'minutes' => $minutes,
                 'hours' => round($minutes / 60, 2),
+                'letter_number' => $manual?->letter_number ?? '-',
             ];
         }
 

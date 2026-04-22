@@ -63,6 +63,7 @@
                             <th>Selesai</th>
                             <th>Durasi (menit)</th>
                             <th>Durasi (jam)</th>
+                            <th>No. Surat Tugas</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -74,6 +75,7 @@
                                 <td>{{ $row['end'] }}</td>
                                 <td class="text-end">{{ $row['minutes'] }}</td>
                                 <td class="text-end">{{ $row['hours'] }}</td>
+                                <td>{{ $row['letter_number'] }}</td>
                             </tr>
                         @empty
                             <tr>

@@ -253,6 +253,9 @@ class PerformancePageController extends Controller
 
             $shiftIn = Carbon::parse($dateKey . ' ' . $shift->check_in_time);
             $shiftOut = Carbon::parse($dateKey . ' ' . $shift->check_out_time);
+            if ($shiftOut->lte($shiftIn)) {
+                $shiftOut->addDay();
+            }
 
             $checkIn = $attendance?->check_in;
             $checkOut = $attendance?->check_out;

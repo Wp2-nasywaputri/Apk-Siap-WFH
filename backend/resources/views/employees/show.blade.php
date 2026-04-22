@@ -203,6 +203,16 @@
                 Riwayat Keluarga
             </button>
         </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tugas-belajar" type="button" role="tab">
+                Riwayat Tugas Belajar (TBL)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-lembur" type="button" role="tab">
+                Riwayat Lembur
+            </button>
+        </li>
     </ul>
 
     <div class="tab-content">
@@ -699,6 +709,154 @@
                     @empty
                         <tr>
                             <td colspan="4" class="text-center">Belum ada data riwayat keluarga.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-tugas-belajar" role="tabpanel">
+            <form method="post" action="{{ route('employees.study_assignment.store', $employee) }}" class="row g-2 mb-3">
+                @csrf
+                <div class="col-md-2">
+                    <label class="form-label small">Tgl Mulai</label>
+                    <input type="date" name="start_date" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Tgl Selesai</label>
+                    <input type="date" name="end_date" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Instansi/Kampus</label>
+                    <input type="text" name="institution_name" class="form-control form-control-sm" placeholder="Nama Kampus">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Jurusan</label>
+                    <input type="text" name="major" class="form-control form-control-sm" placeholder="Jurusan">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">No. SK</label>
+                    <input type="text" name="decree_number" class="form-control form-control-sm" placeholder="Nomor SK">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Tgl Mulai</th>
+                        <th>Tgl Selesai</th>
+                        <th>Kampus</th>
+                        <th>Jurusan</th>
+                        <th>No. SK</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->studyAssignments as $item)
+                        <tr>
+                            <td>{{ optional($item->start_date)->format('d-m-Y') }}</td>
+                            <td>{{ optional($item->end_date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->institution_name }}</td>
+                            <td>{{ $item->major }}</td>
+                            <td>{{ $item->decree_number }}</td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.study_assignment.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat tugas belajar ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">Belum ada riwayat tugas belajar.</td>
+                        </tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="tab-lembur" role="tabpanel">
+            <form method="post" action="{{ route('employees.overtime.store', $employee) }}" class="row g-2 mb-3">
+                @csrf
+                <div class="col-md-2">
+                    <label class="form-label small">Tanggal</label>
+                    <input type="date" name="date" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small">Mulai</label>
+                    <input type="time" name="start_time" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small">Selesai</label>
+                    <input type="time" name="end_time" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label small">Durasi(m)</label>
+                    <input type="number" name="duration_minutes" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">No. Surat Tugas Lembur</label>
+                    <input type="text" name="letter_number" class="form-control form-control-sm" placeholder="Nomor Surat Tugas" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Status</label>
+                    <select name="status" class="form-select form-select-sm" required>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Tambah</button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle">
+                    <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Jam</th>
+                        <th>Durasi</th>
+                        <th>No. Surat Tugas</th>
+                        <th>Status</th>
+                        <th class="text-center" style="width: 80px;">Aksi</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse($employee->overtimes as $item)
+                        <tr>
+                            <td>{{ optional($item->date)->format('d-m-Y') }}</td>
+                            <td>{{ $item->start_time }} - {{ $item->end_time }}</td>
+                            <td>{{ $item->duration_minutes }} menit</td>
+                            <td>{{ $item->letter_number }}</td>
+                            <td>
+                                @if($item->status === 'approved')
+                                    <span class="badge bg-success">Approved</span>
+                                @elseif($item->status === 'rejected')
+                                    <span class="badge bg-danger">Rejected</span>
+                                @else
+                                    <span class="badge bg-warning">Pending</span>
+                                @endif
+                            </td>
+                            <td class="text-center">
+                                <form method="post" action="{{ route('employees.overtime.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat lembur ini?');">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="text-center">Belum ada riwayat lembur.</td>
                         </tr>
                     @endforelse
                     </tbody>

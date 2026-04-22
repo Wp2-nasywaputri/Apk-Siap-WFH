@@ -11,12 +11,17 @@ class LeaveTypeSeeder extends Seeder
     {
         $types = [
             'Sakit',
+            'Sakit Karena Keguguran',
             'Izin',
             'Pulang Cepat',
             'Tanpa Keterangan',
             'Masuk Terlambat > 2 Jam',
             'Lupa Absen Masuk',
             'Lupa Absen Pulang',
+            'Tidak Terbaca Sistem',
+            'Mangkir Absen',
+            'Cuti Biasa',
+            'Cuti di Luar Tanggungan Negara',
         ];
 
         foreach ($types as $name) {

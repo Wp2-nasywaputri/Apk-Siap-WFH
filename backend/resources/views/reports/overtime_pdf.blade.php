@@ -57,7 +57,8 @@
             <th style="width: 15%;">Mulai</th>
             <th style="width: 15%;">Selesai</th>
             <th style="width: 15%;">Durasi (menit)</th>
-            <th style="width: 20%;">Durasi (jam)</th>
+            <th style="width: 15%;">Durasi (jam)</th>
+            <th style="width: 20%;">No. Surat Tugas</th>
         </tr>
         </thead>
         <tbody>
@@ -69,6 +70,7 @@
                 <td>{{ $row['end'] }}</td>
                 <td style="text-align: right;">{{ $row['minutes'] }}</td>
                 <td style="text-align: right;">{{ $row['hours'] }}</td>
+                <td>{{ $row['letter_number'] }}</td>
             </tr>
         @empty
             <tr>

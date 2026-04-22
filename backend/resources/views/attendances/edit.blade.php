@@ -56,11 +56,67 @@
             </div>
 
             <div class="col-md-9">
-                <label class="form-label">Catatan</label>
-                <textarea name="notes" class="form-control" rows="2">{{ old('notes', $attendance->notes) }}</textarea>
-                @error('notes')
+                <label class="form-label">Catatan Admin</label>
+                <textarea name="admin_notes" class="form-control" rows="2">{{ old('admin_notes', $attendance->admin_notes) }}</textarea>
+                @error('admin_notes')
                 <div class="text-danger small">{{ $message }}</div>
                 @enderror
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Status Koreksi</label>
+                @php
+                    $status_koreksi = old('correction_status', $attendance->correction_status);
+                @endphp
+                <select name="correction_status" class="form-select">
+                    <option value="" @if($status_koreksi === null || $status_koreksi === '') selected @endif>-</option>
+                    <option value="pending" @if($status_koreksi === 'pending') selected @endif>Pending</option>
+                    <option value="verified" @if($status_koreksi === 'verified') selected @endif>Terverifikasi (CCTV/Manual)</option>
+                    <option value="rejected" @if($status_koreksi === 'rejected') selected @endif>Ditolak</option>
+                </select>
+                @error('correction_status')
+                <div class="text-danger small">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label">Alasan Koreksi (CCTV / Verifikasi Manual)</label>
+                <input type="text" name="correction_reason" class="form-control"
+                       value="{{ old('correction_reason', $attendance->correction_reason) }}" maxlength="255" placeholder="Contoh: Terverifikasi via CCTV jam 07:35">
+                @error('correction_reason')
+                <div class="text-danger small">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <div class="col-md-3 d-flex align-items-end">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="correction_verified" id="correction_verified" value="1" {{ old('correction_verified', $attendance->correction_verified) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="correction_verified">
+                        Koreksi Terverifikasi
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label">Catatan Sistem (Selfie / Lampiran)</label>
+                @php
+                    $notes = $attendance->notes;
+                    $looksLikePath = is_string($notes) && \Illuminate\Support\Str::contains($notes, '/');
+                @endphp
+                @if($looksLikePath)
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="{{ asset('storage/' . $notes) }}" target="_blank">{{ basename($notes) }}</a>
+                        @php $ext = strtolower(pathinfo($notes, PATHINFO_EXTENSION)); @endphp
+                        @if(in_array($ext, ['jpg','jpeg','png','gif','webp']))
+                            <img src="{{ asset('storage/' . $notes) }}" alt="Foto absensi"
+                                 style="max-width: 120px; max-height: 120px; object-fit: cover;">
+                        @endif
+                    </div>
+                @elseif($notes)
+                    <div class="text-muted">{{ $notes }}</div>
+                @else
+                    <div class="text-muted">-</div>
+                @endif
             </div>
         </div>
 
@@ -70,4 +126,3 @@
         </div>
     </form>
 @endsection
-

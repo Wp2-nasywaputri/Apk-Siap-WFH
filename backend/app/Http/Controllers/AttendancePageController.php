@@ -70,7 +70,10 @@ class AttendancePageController extends Controller
             'check_in_time' => ['nullable', 'date_format:H:i'],
             'check_out_time' => ['nullable', 'date_format:H:i'],
             'status' => ['required', 'in:present,late,absent'],
-            'notes' => ['nullable', 'string'],
+            'admin_notes' => ['nullable', 'string'],
+            'correction_status' => ['nullable', 'in:pending,verified,rejected'],
+            'correction_reason' => ['nullable', 'string', 'max:255'],
+            'correction_verified' => ['nullable', 'boolean'],
         ]);
 
         $attendance->date = Carbon::parse($data['date'])->toDateString();
@@ -88,7 +91,17 @@ class AttendancePageController extends Controller
         }
 
         $attendance->status = $data['status'];
-        $attendance->notes = $data['notes'] ?? null;
+        $attendance->admin_notes = $data['admin_notes'] ?? null;
+        
+        $attendance->correction_status = $data['correction_status'] ?? null;
+        $attendance->correction_reason = $data['correction_reason'] ?? null;
+        $attendance->correction_verified = $request->has('correction_verified');
+
+        if ($attendance->correction_status === 'verified') {
+            $attendance->corrected_at = now();
+            $attendance->corrected_by_user_id = auth()->id();
+        }
+        
         $attendance->save();
 
         return redirect()

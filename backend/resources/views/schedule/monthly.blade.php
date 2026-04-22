@@ -30,8 +30,9 @@
             <span class="badge" style="background:#2e7d32;">WFO</span>
             <span class="badge" style="background:#fdd835;color:#000;">WFH</span>
             <span class="badge" style="background:#d32f2f;">LIBUR</span>
+            <span class="badge" style="background:#1565c0;">TBL</span>
             <span class="text-muted" style="font-size: 0.9rem;">
-                Default: Sabtu/Minggu LIBUR, Jumat WFH, tanggal hari libur dari menu Hari Libur = LIBUR.
+                Default: Sabtu/Minggu LIBUR, Jumat WFH, tanggal hari libur dari menu Hari Libur = LIBUR. TBL = Tugas Belajar.
             </span>
         </div>
 
@@ -60,18 +61,33 @@
                         @foreach($days as $d)
                             @php
                                 $dateKey = $d['date'];
-                                $value = $matrix[$employee->id][$dateKey] ?? 'WFO';
+                                $value = $matrixType[$employee->id][$dateKey] ?? 'WFO';
+                                $shiftId = $matrixShiftId[$employee->id][$dateKey] ?? null;
                             @endphp
                             <td class="p-1">
                                 <select
-                                    name="schedule[{{ $employee->id }}][{{ $dateKey }}]"
-                                    class="form-select form-select-sm schedule-cell"
+                                    name="type[{{ $employee->id }}][{{ $dateKey }}]"
+                                    class="form-select form-select-sm schedule-type"
                                     data-date="{{ $dateKey }}"
                                     data-employee="{{ $employee->id }}"
-                                    style="font-size: 11px; padding: 2px 4px;">
+                                    style="font-size: 11px; padding: 2px 4px; margin-bottom: 4px;">
                                     <option value="WFO" @selected($value === 'WFO')>WFO</option>
                                     <option value="WFH" @selected($value === 'WFH')>WFH</option>
                                     <option value="LIBUR" @selected($value === 'LIBUR')>LIBUR</option>
+                                    <option value="TBL" @selected($value === 'TBL')>TBL</option>
+                                </select>
+
+                                <select
+                                    name="shift[{{ $employee->id }}][{{ $dateKey }}]"
+                                    class="form-select form-select-sm schedule-shift"
+                                    data-date="{{ $dateKey }}"
+                                    data-employee="{{ $employee->id }}"
+                                    style="font-size: 11px; padding: 2px 4px;">
+                                    @foreach($shifts as $shift)
+                                        <option value="{{ $shift->id }}" @selected((int) $shiftId === (int) $shift->id)>
+                                            {{ $shift->shift_name }}
+                                        </option>
+                                    @endforeach
                                 </select>
                             </td>
                         @endforeach
@@ -87,7 +103,7 @@
     </form>
 
     <script>
-        function applyCellColor(selectEl) {
+        function applyTypeColor(selectEl) {
             const v = selectEl.value;
             if (v === 'WFO') {
                 selectEl.style.backgroundColor = '#2e7d32';
@@ -95,16 +111,33 @@
             } else if (v === 'WFH') {
                 selectEl.style.backgroundColor = '#fdd835';
                 selectEl.style.color = '#000';
+            } else if (v === 'TBL') {
+                selectEl.style.backgroundColor = '#1565c0';
+                selectEl.style.color = '#fff';
             } else {
                 selectEl.style.backgroundColor = '#d32f2f';
                 selectEl.style.color = '#fff';
             }
         }
 
-        document.querySelectorAll('.schedule-cell').forEach((el) => {
-            applyCellColor(el);
-            el.addEventListener('change', () => applyCellColor(el));
+        function syncShiftVisibility(employeeId, dateKey) {
+            const typeEl = document.querySelector(`.schedule-type[data-employee="${employeeId}"][data-date="${dateKey}"]`);
+            const shiftEl = document.querySelector(`.schedule-shift[data-employee="${employeeId}"][data-date="${dateKey}"]`);
+            if (!typeEl || !shiftEl) return;
+            if (typeEl.value === 'LIBUR' || typeEl.value === 'TBL') {
+                shiftEl.style.display = 'none';
+            } else {
+                shiftEl.style.display = '';
+            }
+        }
+
+        document.querySelectorAll('.schedule-type').forEach((el) => {
+            applyTypeColor(el);
+            syncShiftVisibility(el.dataset.employee, el.dataset.date);
+            el.addEventListener('change', () => {
+                applyTypeColor(el);
+                syncShiftVisibility(el.dataset.employee, el.dataset.date);
+            });
         });
     </script>
 @endsection
-
