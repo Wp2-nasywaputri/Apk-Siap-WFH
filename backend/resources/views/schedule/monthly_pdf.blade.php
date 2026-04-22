@@ -5,141 +5,165 @@
     <title>Jadwal Kerja Bulanan</title>
     <style>
         @page {
-            margin: 1cm;
+            margin: 0.5cm;
         }
         body {
-            font-family: DejaVu Sans, Arial, Helvetica, sans-serif;
-            font-size: 8px;
-            color: #333;
+            font-family: Arial, sans-serif;
+            font-size: 7px;
+            color: #000;
+            line-height: 1.2;
         }
         .header {
             text-align: center;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
         }
         .title {
-            font-size: 14px;
+            font-size: 10px;
             font-weight: bold;
             text-transform: uppercase;
         }
         .subtitle {
-            font-size: 10px;
-            margin-top: 5px;
+            font-size: 9px;
+            font-weight: bold;
+            margin-top: 2px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
+            border: 1.5pt solid #000;
         }
         th, td {
-            border: 1px solid #999;
-            padding: 2px;
+            border: 0.5pt solid #000;
+            padding: 1px;
             text-align: center;
-            overflow: hidden;
-            word-wrap: break-word;
+            vertical-align: middle;
         }
         th {
-            background-color: #f2f2f2;
+            background-color: #fff;
             font-weight: bold;
+            height: 20px;
         }
-        .name-col {
-            width: 80px;
-            text-align: left;
-            padding-left: 4px;
-        }
-        .day-col {
-            width: 20px;
-        }
-        .bg-wfo { background-color: #e8f5e9; }
-        .bg-wfh { background-color: #fff9c4; }
-        .bg-libur { background-color: #ffebee; color: #c62828; }
-        .bg-tbl { background-color: #e3f2fd; color: #1565c0; }
-        .weekend { background-color: #f5f5f5; }
-        .holiday { background-color: #ffe0e0; }
-        .footer {
-            margin-top: 20px;
-            font-size: 7px;
-        }
+        .no-col { width: 15px; }
+        .name-col { width: 120px; text-align: left; padding-left: 3px; font-size: 7.5px; }
+        .day-col { width: 18px; font-size: 6.5px; }
+        
+        /* Warna sesuai gambar */
+        .bg-wfo { background-color: #38761d !important; } /* Hijau Tua */
+        .bg-wfh { background-color: #ffff00 !important; } /* Kuning */
+        .bg-libur { background-color: #ff0000 !important; } /* Merah */
+        .bg-tbl { background-color: #0000ff !important; color: #fff !important; } /* Biru */
+
         .legend {
             margin-top: 10px;
-            font-size: 8px;
+            font-size: 7px;
         }
-        .legend-item {
-            display: inline-block;
-            margin-right: 15px;
+        .legend-row {
+            margin-bottom: 4px;
         }
         .legend-box {
             display: inline-block;
-            width: 10px;
+            width: 12px;
             height: 10px;
-            border: 1px solid #999;
+            border: 0.5pt solid #000;
             vertical-align: middle;
-            margin-right: 3px;
+            margin-right: 4px;
         }
+        .footer-container {
+            width: 100%;
+            margin-top: 15px;
+        }
+        .footer-left {
+            float: left;
+            width: 60%;
+        }
+        .footer-right {
+            float: right;
+            width: 35%;
+            text-align: center;
+        }
+        .qr-placeholder {
+            width: 60px;
+            height: 60px;
+            border: 0.5pt solid #ccc;
+            margin: 5px auto;
+            line-height: 60px;
+            font-size: 6px;
+            color: #999;
+        }
+        .signature-name {
+            font-weight: bold;
+            text-decoration: underline;
+            margin-top: 5px;
+            font-size: 8px;
+        }
+        .clearfix { clear: both; }
     </style>
 </head>
 <body>
     <div class="header">
-        <div class="title">JADWAL KERJA PEGAWAI</div>
-        <div class="subtitle">BAWASLU KABUPATEN MAJALENGKA</div>
+        <div class="title">JADWAL KERJA BAWASLU KABUPATEN MAJALENGKA</div>
         <div class="subtitle">BULAN {{ strtoupper(\Carbon\Carbon::create($year, $month, 1)->translatedFormat('F Y')) }}</div>
     </div>
 
     <table>
         <thead>
             <tr>
-                <th class="name-col">NAMA PEGAWAI</th>
+                <th rowspan="2" class="no-col">No</th>
+                <th rowspan="2" class="name-col">NAMA</th>
+                <th colspan="{{ count($days) }}">Tanggal</th>
+            </tr>
+            <tr>
                 @foreach($days as $d)
-                    <th class="day-col {{ $d['isHoliday'] ? 'holiday' : ($d['isWeekend'] ? 'weekend' : '') }}">
-                        {{ $d['day'] }}
-                    </th>
+                    <th class="day-col">{{ $d['day'] }}</th>
                 @endforeach
             </tr>
         </thead>
         <tbody>
-            @foreach($employees as $employee)
+            @foreach($employees as $index => $employee)
                 <tr>
-                    <td class="name-col">{{ $employee->name }}</td>
+                    <td class="no-col">{{ $index + 1 }}</td>
+                    <td class="name-col">{{ strtoupper($employee->name) }}</td>
                     @foreach($days as $d)
                         @php
                             $dateKey = $d['date'];
                             $type = $matrixType[$employee->id][$dateKey] ?? 'WFO';
-                            $shift = $matrixShiftLabel[$employee->id][$dateKey] ?? '-';
                             $class = '';
                             if ($type === 'WFO') $class = 'bg-wfo';
                             elseif ($type === 'WFH') $class = 'bg-wfh';
                             elseif ($type === 'LIBUR') $class = 'bg-libur';
                             elseif ($type === 'TBL') $class = 'bg-tbl';
-                            
-                            // Check if it's weekend/holiday for background
-                            if ($d['isHoliday']) $class .= ' holiday';
-                            elseif ($d['isWeekend']) $class .= ' weekend';
                         @endphp
-                        <td class="{{ $class }}">
-                            @if($type === 'LIBUR')
-                                L
-                            @elseif($type === 'TBL')
-                                TBL
-                            @else
-                                {{ $type }}<br>
-                                <span style="font-size: 6px; color: #666;">{{ $shift }}</span>
-                            @endif
-                        </td>
+                        <td class="{{ $class }}"></td>
                     @endforeach
                 </tr>
             @endforeach
         </tbody>
     </table>
 
-    <div class="legend">
-        <strong>KETERANGAN:</strong><br>
-        <div class="legend-item"><span class="legend-box bg-wfo"></span> WFO: Work From Office</div>
-        <div class="legend-item"><span class="legend-box bg-wfh"></span> WFH: Work From Home</div>
-        <div class="legend-item"><span class="legend-box bg-libur"></span> L: Libur / Off</div>
-        <div class="legend-item"><span class="legend-box bg-tbl"></span> TBL: Tugas Belajar</div>
-    </div>
-
-    <div class="footer">
-        Dicetak pada: {{ \Carbon\Carbon::now()->translatedFormat('d F Y H:i:s') }}
+    <div class="footer-container">
+        <div class="footer-left">
+            <div class="legend">
+                <div class="legend-row">
+                    Keterangan: 
+                    <span class="legend-box bg-wfo"></span> WFO
+                    <span class="legend-box bg-wfh"></span> WFH
+                    <span class="legend-box bg-libur"></span> Libur
+                </div>
+                <div style="font-style: italic; margin-top: 5px; width: 80%;">
+                    Selama melaksanakan WFH seluruh pegawai wajib mengaktifkan alat komunikasi dan perangkat komputer/laptop serta merespon arahan pimpinan dalam waktu paling lama 15 (lima belas) menit
+                </div>
+            </div>
+        </div>
+        <div class="footer-right">
+            <div>Majalengka, {{ \Carbon\Carbon::create($year, $month, 1)->translatedFormat('d F Y') }}</div>
+            <div style="margin-top: 3px;">Ketua</div>
+            <div class="qr-placeholder">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=BAWASLU-MAJALENGKA-JADWAL-{{ $year }}-{{ $month }}" width="60" height="60">
+            </div>
+            <div class="signature-name">DEDE ROSADA, S.H., S.Pd</div>
+        </div>
+        <div class="clearfix"></div>
     </div>
 </body>
 </html>

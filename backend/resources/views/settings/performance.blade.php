@@ -208,8 +208,144 @@
         </div>
 
         <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6 mb-3">Pengaturan Potongan Uang Makan</h2>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="meal-settings-table">
+                            <thead>
+                                <tr>
+                                    <th>Tipe ASN</th>
+                                    <th>Golongan</th>
+                                    <th>Besaran Potongan (Rp)</th>
+                                    <th>Status Absen yang Dipotong</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @php
+                                    $attendanceStatuses = [
+                                        'DL' => 'Dinas Luar',
+                                        'SAKIT' => 'Sakit',
+                                        'IZIN' => 'Izin',
+                                        'CUTI' => 'Cuti',
+                                        'ALPA' => 'Alpa',
+                                        'TIDAK ABSEN MASUK' => 'Lupa Absen Masuk',
+                                        'TIDAK ABSEN PULANG' => 'Lupa Absen Pulang'
+                                    ];
+                                    $mealSettings = $mealSettings ?? collect([]);
+                                @endphp
+                                @forelse($mealSettings as $index => $ms)
+                                    <tr>
+                                        <td>
+                                            <select name="meal_settings[{{ $index }}][tipe_asn]" class="form-select">
+                                                <option value="PNS" @selected($ms->tipe_asn === 'PNS')>PNS</option>
+                                                <option value="PPPK" @selected($ms->tipe_asn === 'PPPK')>PPPK</option>
+                                                <option value="NON ASN" @selected($ms->tipe_asn === 'NON ASN')>NON ASN</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="text" name="meal_settings[{{ $index }}][golongan]" value="{{ $ms->golongan }}" class="form-control" placeholder="Contoh: III atau IX">
+                                        </td>
+                                        <td>
+                                            <input type="number" name="meal_settings[{{ $index }}][amount]" value="{{ $ms->amount }}" class="form-control" min="0">
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                @foreach($attendanceStatuses as $statusValue => $statusLabel)
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" 
+                                                               name="meal_settings[{{ $index }}][deductible_statuses][]" 
+                                                               value="{{ $statusValue }}" 
+                                                               id="ms_{{ $index }}_{{ $statusValue }}"
+                                                               @checked(in_array($statusValue, $ms->deductible_statuses ?? []))>
+                                                        <label class="form-check-label small" for="ms_{{ $index }}_{{ $statusValue }}">
+                                                            {{ $statusLabel }}
+                                                        </label>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-danger remove-meal-row">Hapus</button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr id="empty-meal-row">
+                                        <td colspan="5" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <button type="button" id="add-meal-row" class="btn btn-sm btn-success">Tambah Aturan Baru</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
             <button type="submit" class="btn btn-primary">Simpan</button>
             <a href="{{ route('performance.index') }}" class="btn btn-secondary">Lihat Rekap Performance</a>
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const table = document.getElementById('meal-settings-table').getElementsByTagName('tbody')[0];
+            const addButton = document.getElementById('add-meal-row');
+            let rowCount = {{ count($mealSettings ?? []) }};
+
+            addButton.addEventListener('click', function() {
+                const emptyRow = document.getElementById('empty-meal-row');
+                if (emptyRow) emptyRow.remove();
+
+                const newRow = table.insertRow();
+                newRow.innerHTML = `
+                    <td>
+                        <select name="meal_settings[${rowCount}][tipe_asn]" class="form-select">
+                            <option value="PNS">PNS</option>
+                            <option value="PPPK">PPPK</option>
+                            <option value="NON ASN">NON ASN</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" name="meal_settings[${rowCount}][golongan]" class="form-control" placeholder="Contoh: III atau IX">
+                    </td>
+                    <td>
+                        <input type="number" name="meal_settings[${rowCount}][amount]" class="form-control" min="0" value="0">
+                    </td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach($attendanceStatuses as $statusValue => $statusLabel)
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           name="meal_settings[${rowCount}][deductible_statuses][]" 
+                                           value="{{ $statusValue }}" 
+                                           id="ms_${rowCount}_{{ $statusValue }}">
+                                    <label class="form-check-label small" for="ms_${rowCount}_{{ $statusValue }}">
+                                        {{ $statusLabel }}
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                    </td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger remove-meal-row">Hapus</button>
+                    </td>
+                `;
+                rowCount++;
+            });
+
+            table.addEventListener('click', function(e) {
+                if (e.target.classList.contains('remove-meal-row')) {
+                    e.target.closest('tr').remove();
+                    if (table.rows.length === 0) {
+                        const emptyRow = table.insertRow();
+                        emptyRow.id = 'empty-meal-row';
+                        emptyRow.innerHTML = '<td colspan="5" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>';
+                    }
+                }
+            });
+        });
+    </script>
 @endsection

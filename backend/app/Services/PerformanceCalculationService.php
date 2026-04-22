@@ -9,6 +9,7 @@ use App\Models\LeaveRequest;
 use App\Models\PerformanceLog;
 use App\Models\Setting;
 use App\Models\EmployeeSchedule;
+use App\Models\MealAllowanceSetting;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -21,6 +22,7 @@ class PerformanceCalculationService
 
         // Fetch all relevant settings
         $settings = Setting::all()->keyBy('key');
+        $mealAllowanceSettings = MealAllowanceSetting::all();
 
         $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 61);
         $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 90);
@@ -118,6 +120,7 @@ class PerformanceCalculationService
             $sick_total_penalty = 0;
             $unpaid_total_penalty = 0;
             $study_assignment_total_penalty = 0;
+            $totalMealDeduction = 0;
 
             $lateCount = 0;
             $earlyLeaveCount = 0;
@@ -142,6 +145,16 @@ class PerformanceCalculationService
 
             $sickDaysInMonth = 0;
             $isMiscarriage = false;
+            
+            // Determine meal allowance setting for this employee
+            $empType = $employee->type?->name; // PNS, PPPK, NON ASN
+            $empGol = $employee->golongan;
+            $mealSetting = $mealAllowanceSettings->filter(function($ms) use ($empType, $empGol) {
+                return $ms->tipe_asn === $empType && $ms->golongan === $empGol;
+            })->first();
+            
+            $deductibleStatuses = $mealSetting ? ($mealSetting->deductible_statuses ?? []) : [];
+            $mealDeductionAmount = $mealSetting ? $mealSetting->amount : 0;
             
             // Check for Study Assignment Penalty
             $studyAssignment = $employee->studyAssignments
@@ -202,6 +215,21 @@ class PerformanceCalculationService
                         $alpaCount++;
                         $alpa_total_penalty += $alpaPenalty;
                     }
+
+                    // Meal Allowance Deduction for Leave
+                    $leaveStatusMap = [
+                        'Dinas Luar' => 'DL',
+                        'Sakit' => 'SAKIT',
+                        'Izin' => 'IZIN',
+                        'Cuti' => 'CUTI',
+                        'Tanpa Keterangan' => 'ALPA',
+                        'Mangkir Absen' => 'ALPA'
+                    ];
+                    $statusKey = $leaveStatusMap[$leaveTypeName] ?? null;
+                    if ($statusKey && in_array($statusKey, $deductibleStatuses)) {
+                        $totalMealDeduction += $mealDeductionAmount;
+                    }
+
                     continue;
                 }
 
@@ -210,6 +238,10 @@ class PerformanceCalculationService
                     $alpaCount++;
                     $alpa_total_penalty += $alpaPenalty;
                     $totalAbsentDays++;
+
+                    if (in_array('ALPA', $deductibleStatuses)) {
+                        $totalMealDeduction += $mealDeductionAmount;
+                    }
                     continue;
                 }
 
@@ -229,6 +261,14 @@ class PerformanceCalculationService
                     $missingAttendanceCount++;
                     $forget_penalty += $forgetAttendancePenalty;
                     $totalAbsentDays++;
+
+                    if ($attendance->check_in === null && in_array('TIDAK ABSEN MASUK', $deductibleStatuses)) {
+                        $totalMealDeduction += $mealDeductionAmount;
+                    }
+                    if ($attendance->check_out === null && in_array('TIDAK ABSEN PULANG', $deductibleStatuses)) {
+                        $totalMealDeduction += $mealDeductionAmount;
+                    }
+
                     continue;
                 }
 
@@ -351,6 +391,7 @@ class PerformanceCalculationService
             $performance->sick_leave_over_30_penalty = ($sickDaysInMonth > 30) ? $sick_total_penalty : 0;
             $performance->unpaid_leave_penalty = $unpaid_total_penalty;
             $performance->study_assignment_penalty = $study_assignment_total_penalty;
+            $performance->total_meal_deduction = $totalMealDeduction;
 
             $totalPenaltyPercent = $tl1_total_penalty + $tl2_total_penalty + $tl3_total_penalty + 
                                   $early_leave_0_30_total_penalty + $early_leave_31_60_total_penalty + $early_leave_over_60_total_penalty +
@@ -358,12 +399,13 @@ class PerformanceCalculationService
                                   $sick_total_penalty + $unpaid_total_penalty + $study_assignment_total_penalty;
 
             $baseAllowance = $employee->base_allowance ?? 0.0;
+            $mealAllowance = $employee->meal_allowance ?? 0.0;
             $typeName = $employee->type?->name;
             $isAsn = (strtoupper($typeName ?? '') === 'ASN');
             $baseAmount = $isAsn ? $baseAllowance : 0.0;
 
             $deduction = $baseAmount * ($totalPenaltyPercent / 100.0);
-            $totalAllowance = $baseAmount - $deduction;
+            $totalAllowance = $baseAmount + $mealAllowance - $deduction - $totalMealDeduction;
 
             $performance->deduction = $deduction;
             $performance->total_allowance = $totalAllowance;
@@ -383,7 +425,9 @@ class PerformanceCalculationService
                 'total_absent_days' => $totalAbsentDays,
                 'total_overtime_minutes' => $totalOvertimeMinutes,
                 'base_amount' => $baseAmount,
+                'meal_allowance' => $mealAllowance,
                 'deduction' => $deduction,
+                'meal_deduction' => $totalMealDeduction,
                 'total_allowance' => $totalAllowance,
                 'penalty_percent_total' => $totalPenaltyPercent,
                 'penalty_breakdown' => [
@@ -396,6 +440,7 @@ class PerformanceCalculationService
                     'sick' => $sick_total_penalty,
                     'unpaid' => $unpaid_total_penalty,
                     'study_assignment' => $study_assignment_total_penalty,
+                    'meal_deduction' => $totalMealDeduction,
                 ]
             ];
         }

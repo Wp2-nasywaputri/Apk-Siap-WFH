@@ -21,6 +21,7 @@ class PerformanceLog extends Model
         'alpa_count',
         'overtime',
         'deduction',
+        'total_meal_deduction',
         'total_allowance',
         'tl1_penalty',
         'tl2_penalty',

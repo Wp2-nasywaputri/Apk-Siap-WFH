@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\MealAllowanceSetting;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
@@ -36,8 +37,9 @@ class SettingPageController extends Controller
         ];
 
         $settings = Setting::whereIn('key', $keys)->get()->keyBy('key');
+        $mealSettings = MealAllowanceSetting::orderBy('tipe_asn')->orderBy('golongan')->get();
 
-        return view('settings.performance', compact('settings'));
+        return view('settings.performance', compact('settings', 'mealSettings'));
     }
 
     public function updatePerformance(Request $request)
@@ -65,15 +67,37 @@ class SettingPageController extends Controller
             'sick_percent_over_30' => ['required', 'numeric', 'min:0', 'max:100'],
             'sick_extra_percent_per_5_days_after_30' => ['required', 'numeric', 'min:0', 'max:100'],
             'cuti_ltn_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            
+            // Meal Allowance Settings
+            'meal_settings' => ['nullable', 'array'],
+            'meal_settings.*.tipe_asn' => ['nullable', 'string'],
+            'meal_settings.*.golongan' => ['nullable', 'string'],
+            'meal_settings.*.amount' => ['required', 'numeric', 'min:0'],
+            'meal_settings.*.deductible_statuses' => ['nullable', 'array'],
         ]);
 
-        foreach ($data as $key => $value) {
+        $settingsData = collect($data)->except(['meal_settings'])->all();
+        foreach ($settingsData as $key => $value) {
             Setting::updateOrCreate(
                 ['key' => $key],
                 ['value' => (string) $value]
             );
         }
 
-        return redirect()->route('settings.performance');
+        // Update Meal Allowance Settings
+        if (isset($data['meal_settings'])) {
+            // Simple approach: delete and re-insert for meal settings
+            MealAllowanceSetting::truncate();
+            foreach ($data['meal_settings'] as $mealData) {
+                MealAllowanceSetting::create([
+                    'tipe_asn' => $mealData['tipe_asn'] ?? null,
+                    'golongan' => $mealData['golongan'] ?? null,
+                    'amount' => $mealData['amount'],
+                    'deductible_statuses' => $mealData['deductible_statuses'] ?? [],
+                ]);
+            }
+        }
+
+        return redirect()->route('settings.performance')->with('status', 'Pengaturan berhasil diperbarui.');
     }
 }
