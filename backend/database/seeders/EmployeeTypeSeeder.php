@@ -16,10 +16,17 @@ class EmployeeTypeSeeder extends Seeder
         ];
 
         foreach ($types as $type) {
-            EmployeeType::updateOrCreate(['name' => $type]);
+            \App\Models\EmployeeType::updateOrCreate(['name' => $type]);
         }
-        
+
+        $pramubakti = \App\Models\EmployeeType::where('name', 'PRAMUBAKTI')->first();
+
+        // Move existing employees with old types to PRAMUBAKTI first
+        \App\Models\Employee::whereHas('type', function ($q) use ($types) {
+            $q->whereNotIn('name', $types);
+        })->update(['employee_type_id' => $pramubakti->id]);
+
         // Cleanup old types that are not in the list
-        EmployeeType::whereNotIn('name', $types)->delete();
+        \App\Models\EmployeeType::whereNotIn('name', $types)->delete();
     }
 }
