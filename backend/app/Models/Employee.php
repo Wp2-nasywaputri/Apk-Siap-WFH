@@ -203,9 +203,9 @@ class Employee extends Model
                str_contains($position, 'penjaga');
     }
 
-    public function isPramusaji(): bool
+    public function isPramubakti(): bool
     {
         $typeName = strtoupper((string) optional($this->type)->name);
-        return $typeName === 'PRAMUSAJI';
+        return $typeName === 'PRAMUBAKTI';
     }
 }

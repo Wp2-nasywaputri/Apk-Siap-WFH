@@ -80,7 +80,7 @@
                                 if ($employee) {
                                     if ($employee->isSecurity()) {
                                         $statusBadgeClass = 'bg-primary'; // Blue
-                                    } elseif ($employee->isPramusaji()) {
+                                    } elseif ($employee->isPramubakti()) {
                                         $statusBadgeClass = 'bg-info text-white'; // Teal/Purple like
                                         // Use custom style for purple if needed
                                     }
@@ -88,7 +88,7 @@
                             }
                         @endphp
                         
-                        @if($employee && $employee->isPramusaji() && $attendance->status === 'present')
+                        @if($employee && $employee->isPramubakti() && $attendance->status === 'present')
                             <span class="badge" style="background-color: #6f42c1;">Hadir</span>
                         @else
                             <span class="badge {{ $statusBadgeClass }}">{{ $statusLabel }}</span>

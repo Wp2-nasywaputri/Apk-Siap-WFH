@@ -66,7 +66,7 @@
                         'LIBUR' => '#e0e0e0',
                         'LIBUR WEEKEND' => '#f2f2f2',
                         'SECURITY_HADIR' => '#0d6efd', // Blue
-                        'PRAMUSAJI_HADIR' => '#6f42c1', // Purple
+                        'PRAMUBAKTI_HADIR' => '#6f42c1', // Purple
                     ];
 
                     $statusDisplayMap = [
@@ -87,7 +87,7 @@
                         'PULANG CEPAT',
                         'WFH',
                         'SECURITY_HADIR',
-                        'PRAMUSAJI_HADIR',
+                        'PRAMUBAKTI_HADIR',
                     ];
                 @endphp
 
@@ -101,7 +101,7 @@
                                         $effectiveStatus = $day['status'];
                                         if ($effectiveStatus === '' && !empty($day['check_in'])) {
                                             if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
-                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
                                         }
                                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                     @endphp
@@ -127,7 +127,7 @@
                                         $effectiveStatus = $day['status'];
                                         if ($effectiveStatus === '' && !empty($day['check_in'])) {
                                             if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
-                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
                                         }
                                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                         $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
@@ -149,7 +149,7 @@
                                         $effectiveStatus = $day['status'];
                                         if ($effectiveStatus === '' && !empty($day['check_in'])) {
                                             if ($employee->isSecurity()) { $effectiveStatus = 'SECURITY_HADIR'; }
-                                            elseif ($employee->isPramusaji()) { $effectiveStatus = 'PRAMUSAJI_HADIR'; }
+                                            elseif ($employee->isPramubakti()) { $effectiveStatus = 'PRAMUBAKTI_HADIR'; }
                                         }
                                         $showStatus = $effectiveStatus && in_array($effectiveStatus, $statusAsLabel, true);
                                     @endphp
