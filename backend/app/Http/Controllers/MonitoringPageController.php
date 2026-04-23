@@ -409,6 +409,11 @@ class MonitoringPageController extends Controller
         }
 
         $points = $data['points'] ?? 60;
+        
+        // Membatasi jumlah titik maksimal agar tidak terlalu padat di peta
+        // Sesuai permintaan user: maksimal 20 titik tetap
+        $points = min($points, 20);
+        
         $date = $data['date'];
 
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 08:00:00');
