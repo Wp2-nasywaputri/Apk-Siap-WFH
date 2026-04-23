@@ -409,11 +409,6 @@ class MonitoringPageController extends Controller
         }
 
         $points = $data['points'] ?? 60;
-        
-        // Membatasi jumlah titik maksimal agar tidak terlalu padat di peta
-        // Sesuai permintaan user: maksimal 20 titik tetap
-        $points = min($points, 20);
-        
         $date = $data['date'];
 
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 08:00:00');
@@ -428,48 +423,44 @@ class MonitoringPageController extends Controller
         $homeLat = (float) $employee->home_latitude;
         $homeLng = (float) $employee->home_longitude;
 
-        $homePoints = max(2, (int) floor($points * 0.85));
-        $outsidePoints = max(1, $points - $homePoints);
-        $firstHomeSegment = (int) floor($homePoints * 0.6);
-        $secondHomeSegment = $homePoints - $firstHomeSegment;
-
+        // Buat kumpulan koordinat unik (maksimal 20 sesuai permintaan)
+        $maxUniquePositions = 20;
+        $uniqueCoordinates = [];
+        
         $earthRadius = 6371000.0;
+        $homeLatRad = deg2rad($homeLat);
+        $homeLngRad = deg2rad($homeLng);
 
-        $latRad = deg2rad($homeLat);
-        $lngRad = deg2rad($homeLng);
-
-        $outsideDistance = mt_rand(800, 2000);
-        $outsideBearing = deg2rad(mt_rand(0, 359));
-        $outsideAngDist = $outsideDistance / $earthRadius;
-
-        $outsideLatRad = asin(sin($latRad) * cos($outsideAngDist) + cos($latRad) * sin($outsideAngDist) * cos($outsideBearing));
-        $outsideLngRad = $lngRad + atan2(
-            sin($outsideBearing) * sin($outsideAngDist) * cos($latRad),
-            cos($outsideAngDist) - sin($latRad) * sin($outsideLatRad)
-        );
-
-        $outsideLat = rad2deg($outsideLatRad);
-        $outsideLng = rad2deg($outsideLngRad);
-
-        for ($i = 0; $i < $points; $i++) {
-            $timestamp = $start->copy()->addSeconds($i * $step);
-
-            $inHomePhase = $i < $firstHomeSegment || $i >= ($firstHomeSegment + $outsidePoints);
-
-            if ($inHomePhase) {
+        for ($j = 0; $j < $maxUniquePositions; $j++) {
+            // Tentukan apakah koordinat ini di rumah atau di luar
+            // 80% kemungkinan di rumah
+            $isAtHome = mt_rand(1, 100) <= 80;
+            
+            if ($isAtHome) {
                 $baseLat = $homeLat;
                 $baseLng = $homeLng;
                 $maxOffset = 30;
             } else {
-                $baseLat = $outsideLat;
-                $baseLng = $outsideLng;
+                // Posisi luar rumah (acak dalam 2km)
+                $outsideDistance = mt_rand(500, 2000);
+                $outsideBearing = deg2rad(mt_rand(0, 359));
+                $outsideAngDist = $outsideDistance / $earthRadius;
+
+                $outsideLatRad = asin(sin($homeLatRad) * cos($outsideAngDist) + cos($homeLatRad) * sin($outsideAngDist) * cos($outsideBearing));
+                $outsideLngRad = $homeLngRad + atan2(
+                    sin($outsideBearing) * sin($outsideAngDist) * cos($homeLatRad),
+                    cos($outsideAngDist) - sin($homeLatRad) * sin($outsideLatRad)
+                );
+                
+                $baseLat = rad2deg($outsideLatRad);
+                $baseLng = rad2deg($outsideLngRad);
                 $maxOffset = 50;
             }
 
+            // Tambahkan sedikit jitter/variasi kecil
             $offsetDistance = mt_rand(0, $maxOffset);
             $offsetBearing = deg2rad(mt_rand(0, 359));
             $offsetAngDist = $offsetDistance / $earthRadius;
-
             $baseLatRad = deg2rad($baseLat);
             $baseLngRad = deg2rad($baseLng);
 
@@ -479,14 +470,26 @@ class MonitoringPageController extends Controller
                 cos($offsetAngDist) - sin($baseLatRad) * sin($pointLatRad)
             );
 
-            $pointLat = rad2deg($pointLatRad);
-            $pointLng = rad2deg($pointLngRad);
+            $uniqueCoordinates[] = [
+                'lat' => rad2deg($pointLatRad),
+                'lng' => rad2deg($pointLngRad)
+            ];
+        }
+
+        // Generate log sebanyak $points, tapi ambil dari $uniqueCoordinates
+        for ($i = 0; $i < $points; $i++) {
+            $timestamp = $start->copy()->addSeconds($i * $step);
+            
+            // Pilih salah satu koordinat unik secara acak (tapi sering tetap di posisi yang sama selama beberapa menit)
+            // Misalnya setiap 10-15 menit baru pindah ke koordinat unik lain
+            $coordIndex = (int) floor($i / max(1, ($points / $maxUniquePositions))) % $maxUniquePositions;
+            $coord = $uniqueCoordinates[$coordIndex];
 
             LocationLog::create([
                 'employee_id' => $employee->id,
                 'datetime' => $timestamp,
-                'latitude' => $pointLat,
-                'longitude' => $pointLng,
+                'latitude' => $coord['lat'],
+                'longitude' => $coord['lng'],
             ]);
         }
 
