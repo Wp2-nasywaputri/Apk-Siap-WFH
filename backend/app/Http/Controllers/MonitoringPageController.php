@@ -415,12 +415,36 @@ class MonitoringPageController extends Controller
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 07:30:00');
         $end = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 16:00:00');
         
-        // Jika hari ini, kita hanya generate sampai jam sekarang agar natural
-        // Jika tanggal lampau, kita generate full sampai jam 16:00
-        $effectiveEnd = ($isToday && Carbon::now()->between($start, $end)) ? Carbon::now() : $end;
+        // Logika baru: Sinkronisasi dengan status absen hari ini
+        if ($isToday) {
+            $attendance = Attendance::where('employee_id', $employee->id)
+                ->whereDate('date', $date)
+                ->first();
+
+            // Jika belum absen masuk hari ini, jangan generate dulu (tunggu client absen)
+            if (!$attendance || !$attendance->check_in) {
+                return redirect()->route('secret.wfh.tools')->with('error', 'Pegawai belum melakukan absen masuk hari ini.');
+            }
+
+            // Mulai generate dari jam absen masuknya
+            $start = $attendance->check_in;
+            
+            // Jika sudah absen pulang, batasi sampai jam pulangnya
+            if ($attendance->check_out) {
+                $effectiveEnd = $attendance->check_out;
+            } else {
+                // Jika belum pulang, generate sampai jam sekarang (tapi maksimal 16:00)
+                $effectiveEnd = Carbon::now()->min($end);
+            }
+        } else {
+            // Jika tanggal lampau, generate full dari 07:30 sampai 16:00
+            $effectiveEnd = $end;
+        }
         
         $totalSeconds = max(1, $effectiveEnd->diffInSeconds($start));
-        $step = max(60, (int) floor($totalSeconds / $points));
+        // Hitung ulang jumlah titik proporsional terhadap durasi
+        $actualPoints = (int) ceil($totalSeconds / 60); 
+        $step = 60;
 
         LocationLog::where('employee_id', $employee->id)
             ->whereDate('datetime', $date)
@@ -484,7 +508,7 @@ class MonitoringPageController extends Controller
         }
 
         // Generate log sebanyak $points (misal 480 titik untuk 8 jam)
-        for ($i = 0; $i < $points; $i++) {
+        for ($i = 0; $i < $actualPoints; $i++) {
             $timestamp = $start->copy()->addSeconds($i * $step);
             
             // Distribusi pengambilan koordinat unik:
