@@ -6,34 +6,39 @@
     <style>
         @page {
             size: A4 portrait;
-            margin: 5mm;
+            margin-top: 2cm;
+            margin-bottom: 2cm;
+            margin-left: 1.5cm;
+            margin-right: 1.5cm;
         }
         body {
             font-family: Arial, sans-serif;
-            font-size: 7pt;
+            font-size: 5pt;
             color: #000;
             line-height: 1.1;
             margin: 0;
         }
         .header {
             text-align: center;
-            margin-bottom: 5mm;
+            margin-bottom: 3mm;
         }
         .title {
-            font-size: 10pt;
+            font-size: 9pt;
             font-weight: bold;
             text-transform: uppercase;
         }
         .subtitle {
-            font-size: 8pt;
+            font-size: 7pt;
             font-weight: bold;
             margin-top: 1mm;
         }
         table {
-            width: 100%;
+            width: auto; /* Menggunakan auto agar sesuai dengan total lebar kolom */
             border-collapse: collapse;
             table-layout: fixed;
             border: 0.5pt solid #000;
+            margin-left: auto;
+            margin-right: auto;
         }
         th, td {
             border: 0.5pt solid #000;
@@ -46,20 +51,23 @@
             background-color: #fff;
             font-weight: bold;
         }
-        .no-col { width: 7mm !important; }
+        .no-col { width: 5mm !important; font-size: 5pt; }
         .name-col { 
             width: 50mm !important; 
             text-align: left; 
             padding-left: 1mm; 
-            font-size: 7pt; 
+            font-size: 6pt; 
             white-space: normal;
             word-break: break-word;
         }
-        .day-col { width: 3.2mm !important; font-size: 6pt; }
+        .day-col { 
+            width: 2.3mm !important; 
+            font-size: 5pt; 
+        }
         
-        /* Baris data diperbesar 2x lipat */
+        /* Baris data diperbesar */
         tbody td {
-            height: 8mm;
+            height: 6mm;
         }
         
         /* Warna sesuai gambar */
@@ -124,10 +132,10 @@
         <thead>
             <!-- Hidden row to force column widths -->
             <tr style="height: 0; line-height: 0; visibility: hidden;">
-                <th style="width: 7mm; padding: 0; border: none; height: 0;"></th>
+                <th style="width: 5mm; padding: 0; border: none; height: 0;"></th>
                 <th style="width: 50mm; padding: 0; border: none; height: 0;"></th>
                 @foreach($days as $d)
-                    <th style="width: 3.2mm; padding: 0; border: none; height: 0;"></th>
+                    <th style="width: 2.3mm; padding: 0; border: none; height: 0;"></th>
                 @endforeach
             </tr>
             <tr>
