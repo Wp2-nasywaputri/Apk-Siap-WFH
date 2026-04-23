@@ -61,7 +61,7 @@
             word-break: break-word;
         }
         .day-col { 
-            width: 3mm !important; 
+            width: 3.5mm !important; 
             font-size: 5pt; 
         }
         
@@ -131,7 +131,7 @@
                 <th style="width: 5mm; padding: 0; border: none; height: 0;"></th>
                 <th style="width: 50mm; padding: 0; border: none; height: 0;"></th>
                 @foreach($days as $d)
-                    <th style="width: 3mm; padding: 0; border: none; height: 0;"></th>
+                    <th style="width: 3.5mm; padding: 0; border: none; height: 0;"></th>
                 @endforeach
             </tr>
             <tr>
