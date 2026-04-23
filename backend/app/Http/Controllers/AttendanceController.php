@@ -249,7 +249,7 @@ class AttendanceController extends Controller
 
         $shift = $schedule->shift;
 
-        $shiftStart = Carbon::parse($attendance->date . ' ' . $shift->check_in_time);
+        $shiftStart = Carbon::parse($attendance->date->toDateString() . ' ' . $shift->check_in_time);
         $allowed = $shiftStart->copy()->addMinutes($shift->late_tolerance_minutes);
 
         if ($attendance->check_in->gt($allowed)) {

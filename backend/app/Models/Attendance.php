@@ -16,6 +16,7 @@ class Attendance extends Model
         'check_out',
         'latitude',
         'longitude',
+        'address',
         'latitude_out',
         'longitude_out',
         'address_out',
