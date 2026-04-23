@@ -498,9 +498,6 @@ class MonitoringPageController extends Controller
         return redirect()->route('secret.wfh.tools');
     }
 
-        return redirect()->route('secret.wfh.tools');
-    }
-
     public function data(Request $request)
     {
         $date = $request->input('date');
