@@ -108,17 +108,17 @@
 
     @php
         $statusColors = [
-            'DL' => '#F0E926',
-            'SAKIT' => '#26A6F0',
-            'IZIN' => '#26F03A',
-            'CUTI' => '#F08426',
-            'TANPA KETERANGAN' => '#F02926',
-            'ALPA' => '#F02926',
-            'TIDAK ABSEN MASUK' => '#F02926',
-            'TIDAK ABSEN PULANG' => '#F02926',
-            'IZIN MASUK TERLAMBAT' => '#26F03A',
-            'PULANG CEPAT' => '#26F03A',
-            'WFH' => '#263AF0',
+            'DL' => '#FFFF00', // Kuning
+            'SAKIT' => '#008000', // Hijau
+            'IZIN' => '#ADD8E6', // Biru Muda (LightBlue)
+            'WFH' => '#00008B', // Biru Tua (DarkBlue)
+            'CUTI' => '#FFA500', // Orange
+            'PULANG CEPAT' => '#FFC0CB', // Pink
+            'IZIN MASUK TERLAMBAT' => '#800080', // Ungu
+            'TIDAK ABSEN MASUK' => '#000000', // Hitam
+            'TIDAK ABSEN PULANG' => '#808080', // Abu-Abu
+            'ALPA' => '#FF0000', // Merah
+            'TANPA KETERANGAN' => '#FF0000', // Merah (Sama dengan Alpa)
             'LIBUR' => '#e0e0e0',
             'LIBUR WEEKEND' => '#f2f2f2',
             'SECURITY_HADIR' => '#0d6efd',
@@ -151,7 +151,7 @@
                         }
                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                     @endphp
-                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || $effectiveStatus === 'WFH' || $effectiveStatus === 'ALPA') ? '#fff' : '#000' }}; width: 5%;">{{ $day['date'] }}</th>
+                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: 5%;">{{ $day['date'] }}</th>
                     <th style="text-align: center; width: 5%;">PARAF</th>
                 @endforeach
                 @php $emptyCells = 9 - count($chunk); @endphp
@@ -188,7 +188,7 @@
                         if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                     @endphp
                     @if($showStatus)
-                        <td style="text-align: center; background-color: {{ $bg }}; color: #fff; font-size: 8px;" rowspan="2">{{ $label }}</td>
+                        <td style="text-align: center; background-color: {{ $bg }}; color: {{ in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'IZIN MASUK TERLAMBAT', 'SAKIT', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR']) ? '#fff' : '#000' }}; font-size: 8px;" rowspan="2">{{ $label }}</td>
                     @else
                         <td style="text-align: center;">{{ $day['check_in'] }}</td>
                     @endif
@@ -224,6 +224,25 @@
         </table>
         <br>
     @endforeach
+
+    <div style="margin-top: 20px;">
+        <table class="legend-table" style="width: 100%; border: none;">
+            <tr>
+                <td style="width: 20%;"><span class="legend-color" style="background-color: #FFFF00;"></span> Dinas Luar</td>
+                <td style="width: 20%;"><span class="legend-color" style="background-color: #008000;"></span> Sakit</td>
+                <td style="width: 20%;"><span class="legend-color" style="background-color: #ADD8E6;"></span> Izin</td>
+                <td style="width: 20%;"><span class="legend-color" style="background-color: #00008B;"></span> WFH</td>
+                <td style="width: 20%;"><span class="legend-color" style="background-color: #FFA500;"></span> Cuti</td>
+            </tr>
+            <tr>
+                <td><span class="legend-color" style="background-color: #FFC0CB;"></span> Izin Pulang Cepat</td>
+                <td><span class="legend-color" style="background-color: #800080;"></span> Izin Masuk Terlambat</td>
+                <td><span class="legend-color" style="background-color: #000000;"></span> Tidak Absen Masuk</td>
+                <td><span class="legend-color" style="background-color: #808080;"></span> Tidak Absen Pulang</td>
+                <td><span class="legend-color" style="background-color: #FF0000;"></span> Alpa</td>
+            </tr>
+        </table>
+    </div>
 
     <table style="width: 100%; border: none; margin-top: 30px;" class="header-table">
         <tr>
