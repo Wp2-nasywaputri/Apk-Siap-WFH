@@ -44,9 +44,9 @@
             font-weight: bold;
             height: 24px;
         }
-        .no-col { width: 15px; }
-        .name-col { width: 230px; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; }
-        .day-col { width: 10px; font-size: 5px; }
+        .no-col { width: 6mm; }
+        .name-col { width: 90mm; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; }
+        .day-col { width: 3.4mm; font-size: 5px; }
         
         /* Baris data diperbesar 2x lipat */
         tbody td {
