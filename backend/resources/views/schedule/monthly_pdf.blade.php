@@ -50,19 +50,20 @@
         th {
             background-color: #fff;
             font-weight: bold;
+            height: 10mm; /* Tinggi baris header ditingkatkan */
         }
-        .no-col { width: 5mm !important; font-size: 5pt; }
+        .no-col { width: 5mm !important; font-size: 6pt; }
         .name-col { 
             width: 50mm !important; 
             text-align: left; 
             padding-left: 1mm; 
-            font-size: 6pt; 
+            font-size: 7pt; 
             white-space: normal;
             word-break: break-word;
         }
         .day-col { 
             width: 3.5mm !important; 
-            font-size: 5pt; 
+            font-size: 6pt; 
         }
         
         /* Baris data diperbesar */
@@ -77,8 +78,10 @@
         .bg-tbl { background-color: #0000ff !important; color: #fff !important; } /* Biru */
 
         .legend {
-            margin-top: 5px;
-            font-size: 6px;
+            margin-top: 2mm;
+            font-size: 7pt; /* Ukuran font legend dinaikkan */
+            margin-left: 0;
+            padding-left: 0;
         }
         .legend-row {
             margin-bottom: 2px;
@@ -98,6 +101,7 @@
         .footer-left {
             float: left;
             width: 65%;
+            padding-left: 0; /* Pastikan sejajar dengan margin kiri */
         }
         .footer-right {
             float: right;
