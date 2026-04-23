@@ -35,18 +35,25 @@
         }
         th, td {
             border: 0.5pt solid #000;
-            padding: 0;
+            padding: 1px;
             text-align: center;
             vertical-align: middle;
-            white-space: nowrap;
+            word-wrap: break-word;
             overflow: hidden;
         }
         th {
             background-color: #fff;
             font-weight: bold;
+            white-space: nowrap;
         }
         .no-col { width: 7mm; }
-        .name-col { width: 70mm; text-align: left; padding-left: 2px; font-size: 6px; }
+        .name-col { 
+            width: 70mm; 
+            text-align: left; 
+            padding-left: 2px; 
+            font-size: 6px; 
+            white-space: normal;
+        }
         .day-col { width: 4.09mm; font-size: 5px; }
         
         /* Baris data diperbesar 2x lipat */
