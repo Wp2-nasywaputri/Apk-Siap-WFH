@@ -28,25 +28,29 @@
             margin-top: 1px;
         }
         table {
-            width: 100%;
+            width: 200mm;
             border-collapse: collapse;
             table-layout: fixed;
             border: 1pt solid #000;
+            margin-left: auto;
+            margin-right: auto;
         }
         th, td {
             border: 0.5pt solid #000;
-            padding: 0.5px;
+            padding: 0;
             text-align: center;
             vertical-align: middle;
+            word-wrap: normal;
+            white-space: nowrap;
         }
         th {
             background-color: #fff;
             font-weight: bold;
-            height: 24px;
+            height: 20px;
         }
-        .no-col { width: 6mm; }
-        .name-col { width: 90mm; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; }
-        .day-col { width: 3.4mm; font-size: 5px; }
+        .no-col { width: 5mm; }
+        .name-col { width: 75mm; text-align: left; padding-left: 2px; font-size: 6px; }
+        .day-col { width: 3.8mm; font-size: 5px; }
         
         /* Baris data diperbesar 2x lipat */
         tbody td {
@@ -112,6 +116,13 @@
     </div>
 
     <table>
+        <colgroup>
+            <col style="width: 5mm;">
+            <col style="width: 75mm;">
+            @foreach($days as $d)
+                <col style="width: 3.87mm;">
+            @endforeach
+        </colgroup>
         <thead>
             <tr>
                 <th rowspan="2" class="no-col">No</th>
