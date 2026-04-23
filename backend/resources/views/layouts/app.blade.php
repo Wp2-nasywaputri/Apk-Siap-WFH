@@ -111,6 +111,21 @@
                 <span class="icon">👤</span> Kepegawaian
             </a>
 
+            @if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isEmployee()))
+                <div class="nav-group-title">Laporan</div>
+                <a href="{{ route('reports.attendance') }}" class="nav-link {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
+                    <span class="icon">📄</span> Daftar Hadir
+                </a>
+                @if($isAdmin)
+                    <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
+                        <span class="icon">⏱️</span> Laporan Lembur
+                    </a>
+                    <a href="{{ route('monitoring.wfh.report') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.report*') ? 'active' : '' }}">
+                        <span class="icon">🛰️</span> Laporan Monitoring WFH
+                    </a>
+                @endif
+            @endif
+
             @if($isAdmin)
                 <div class="nav-group-title">Absensi</div>
                 <a href="{{ route('attendances.index') }}" class="nav-link {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
@@ -140,17 +155,6 @@
                 </a>
                 <a href="{{ route('monitoring.wfh.index') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.*') ? 'active' : '' }}">
                     <span class="icon">📍</span> Monitoring WFH
-                </a>
-
-                <div class="nav-group-title">Laporan</div>
-                <a href="{{ route('reports.attendance') }}" class="nav-link {{ request()->routeIs('reports.attendance*') ? 'active' : '' }}">
-                    <span class="icon">📄</span> Daftar Hadir
-                </a>
-                <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
-                    <span class="icon">⏱️</span> Laporan Lembur
-                </a>
-                <a href="{{ route('monitoring.wfh.report') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.report*') ? 'active' : '' }}">
-                    <span class="icon">🛰️</span> Laporan Monitoring WFH
                 </a>
 
                 <div class="nav-group-title">Pengaturan</div>

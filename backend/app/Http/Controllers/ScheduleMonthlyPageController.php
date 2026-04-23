@@ -156,12 +156,16 @@ class ScheduleMonthlyPageController extends Controller
         $data = $request->validate([
             'year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'month' => ['required', 'integer', 'min:1', 'max:12'],
-            'type' => ['required', 'array'],
-            'shift' => ['nullable', 'array'],
+            'payload' => ['required', 'string'],
         ]);
 
         $year = (int) $data['year'];
         $month = (int) $data['month'];
+        $payload = json_decode($data['payload'], true);
+
+        if (!$payload) {
+            return redirect()->back()->withErrors(['payload' => 'Data jadwal tidak valid atau kosong.']);
+        }
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->startOfDay();
@@ -180,19 +184,15 @@ class ScheduleMonthlyPageController extends Controller
         $shiftIds = $shifts->pluck('id')->all();
         $shiftIdSet = array_fill_keys($shiftIds, true);
 
-        $requestedEmployeeIds = array_map('intval', array_keys($data['type']));
+        $requestedEmployeeIds = array_map('intval', array_keys($payload));
         $employees = Employee::with('type')
             ->where('status', 'active')
             ->whereIn('id', $requestedEmployeeIds)
             ->get(['id', 'position', 'employee_type_id']);
 
-        $typeInput = $data['type'];
-        $shiftInput = $data['shift'] ?? [];
-
         DB::transaction(function () use (
             $employees,
-            $typeInput,
-            $shiftInput,
+            $payload,
             $validDateKeys,
             $holidays,
             $shifts,
@@ -200,10 +200,12 @@ class ScheduleMonthlyPageController extends Controller
         ) {
             foreach ($employees as $employee) {
                 $employeeId = (int) $employee->id;
-                $perEmployeeTypes = $typeInput[(string) $employeeId] ?? $typeInput[$employeeId] ?? [];
-                $perEmployeeShifts = $shiftInput[(string) $employeeId] ?? $shiftInput[$employeeId] ?? [];
+                $perEmployeeData = $payload[(string) $employeeId] ?? $payload[$employeeId] ?? [];
+                
                 foreach ($validDateKeys as $dateKey => $_) {
-                    $value = $perEmployeeTypes[$dateKey] ?? null;
+                    $item = $perEmployeeData[$dateKey] ?? null;
+                    $value = $item['t'] ?? null;
+                    $requestedShiftId = $item['s'] ?? null;
 
                     if (! in_array($value, ['WFO', 'WFH', 'LIBUR', 'TBL'], true)) {
                         $date = Carbon::parse($dateKey);
@@ -230,7 +232,6 @@ class ScheduleMonthlyPageController extends Controller
                             ['shift_id' => null, 'is_wfh' => false, 'status' => 'study_assignment']
                         );
                     } else {
-                        $requestedShiftId = $perEmployeeShifts[$dateKey] ?? null;
                         $requestedShiftId = is_string($requestedShiftId) ? (int) $requestedShiftId : (is_int($requestedShiftId) ? $requestedShiftId : null);
                         $shiftId = ($requestedShiftId !== null && isset($shiftIdSet[$requestedShiftId]))
                             ? $requestedShiftId

@@ -7,6 +7,16 @@
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
 
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form method="get" action="{{ route('schedule.monthly.index') }}" class="row g-2 mb-3">
         <div class="col-md-2">
             <label class="form-label">Tahun</label>
@@ -21,10 +31,11 @@
         </div>
     </form>
 
-    <form method="post" action="{{ route('schedule.monthly.store') }}">
+    <form id="scheduleForm" method="post" action="{{ route('schedule.monthly.store') }}">
         @csrf
         <input type="hidden" name="year" value="{{ $year }}">
         <input type="hidden" name="month" value="{{ $month }}">
+        <input type="hidden" name="payload" id="schedulePayload">
 
         <div class="d-flex flex-wrap gap-2 mb-3">
             <span class="badge" style="background:#2e7d32;">WFO</span>
@@ -66,7 +77,6 @@
                             @endphp
                             <td class="p-1">
                                 <select
-                                    name="type[{{ $employee->id }}][{{ $dateKey }}]"
                                     class="form-select form-select-sm schedule-type"
                                     data-date="{{ $dateKey }}"
                                     data-employee="{{ $employee->id }}"
@@ -78,7 +88,6 @@
                                 </select>
 
                                 <select
-                                    name="shift[{{ $employee->id }}][{{ $dateKey }}]"
                                     class="form-select form-select-sm schedule-shift"
                                     data-date="{{ $dateKey }}"
                                     data-employee="{{ $employee->id }}"
@@ -141,6 +150,21 @@
                 applyTypeColor(el);
                 syncShiftVisibility(el.dataset.employee, el.dataset.date);
             });
+        });
+
+        document.getElementById('scheduleForm').addEventListener('submit', function(e) {
+            const payload = {};
+            document.querySelectorAll('.schedule-type').forEach(el => {
+                const empId = el.dataset.employee;
+                const date = el.dataset.date;
+                const type = el.value;
+                const shiftEl = document.querySelector(`.schedule-shift[data-employee="${empId}"][data-date="${date}"]`);
+                const shift = shiftEl ? shiftEl.value : null;
+
+                if (!payload[empId]) payload[empId] = {};
+                payload[empId][date] = { t: type, s: shift };
+            });
+            document.getElementById('schedulePayload').value = JSON.stringify(payload);
         });
     </script>
 @endsection
