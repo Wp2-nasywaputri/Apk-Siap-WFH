@@ -12,9 +12,8 @@
                         $leaveLabelMap = [
                             'Masuk Terlambat > 2 Jam' => 'Izin Masuk Terlambat > 2 Jam',
                             'Pulang Cepat' => 'Izin Pulang Cepat',
-                            'Lupa Absen Masuk' => 'Tidak Absen Masuk',
-                            'Lupa Absen Pulang' => 'Tidak Absen Pulang',
                         ];
+                        $excludedTypes = ['Lupa Absen Masuk', 'Lupa Absen Pulang'];
                     @endphp
 
                     <form method="post" action="{{ route('leaves.store') }}" class="row g-2">
@@ -39,10 +38,13 @@
                             <select name="leave_type_id" class="form-select" required>
                                 <option value="">Pilih Jenis</option>
                                 @foreach($types as $type)
-                                    <option value="{{ $type->id }}">
-                                        {{ $leaveLabelMap[$type->name] ?? $type->name }}
-                                    </option>
+                                    @if(!in_array($type->name, $excludedTypes))
+                                        <option value="{{ $type->id }}">
+                                            {{ $leaveLabelMap[$type->name] ?? $type->name }}
+                                        </option>
+                                    @endif
                                 @endforeach
+                                <option value="TBL">TBL (Tugas Belajar)</option>
                             </select>
                         </div>
                         <div class="col-12">

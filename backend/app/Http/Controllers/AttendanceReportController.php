@@ -643,6 +643,12 @@ class AttendanceReportController extends Controller
                     $status = 'WFH';
                 } elseif ($attendance === null && $schedule !== null && $schedule->status !== 'off') {
                     $status = 'ALPA';
+                } elseif ($attendance !== null) {
+                    if ($checkIn === null && $checkOut !== null) {
+                        $status = 'TIDAK ABSEN MASUK';
+                    } elseif ($checkIn !== null && $checkOut === null) {
+                        $status = 'TIDAK ABSEN PULANG';
+                    }
                 } elseif ($attendance === null && ($isWeekend || $isHoliday) && ($schedule === null || $schedule->status === 'off')) {
                     $status = $isHoliday ? 'LIBUR' : 'LIBUR WEEKEND';
                 }

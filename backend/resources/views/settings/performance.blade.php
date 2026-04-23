@@ -132,7 +132,7 @@
                         </div>
                         <div class="col-md-6 d-flex align-items-end">
                             <div class="text-muted" style="font-size: 0.9rem;">
-                                Lupa absen masuk dan/atau pulang dikenai potongan yang sama. Alpa dihitung jika mangkir atau tidak ada data absensi tanpa koreksi.
+                                Tidak Absen Masuk dan/atau Pulang Tanpa Koreksi dikenai potongan yang sama. Alpa dihitung jika mangkir atau tidak ada data absensi tanpa koreksi.
                             </div>
                         </div>
                     </div>
@@ -230,8 +230,9 @@
                                         'IZIN' => 'Izin',
                                         'CUTI' => 'Cuti',
                                         'ALPA' => 'Alpa',
-                                        'TIDAK ABSEN MASUK' => 'Lupa Absen Masuk',
-                                        'TIDAK ABSEN PULANG' => 'Lupa Absen Pulang'
+                                        'TIDAK ABSEN MASUK' => 'Tidak Absen Masuk Tanpa Koreksi',
+                                        'TIDAK ABSEN PULANG' => 'Tidak Absen Pulang Tanpa Koreksi',
+                                        'TBL' => 'TBL (Tugas Belajar)'
                                     ];
                                     $mealSettings = $mealSettings ?? collect([]);
                                 @endphp

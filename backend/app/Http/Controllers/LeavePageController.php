@@ -56,7 +56,7 @@ class LeavePageController extends Controller
         $data = $request->validate([
             'employee_id' => ['required', 'exists:employees,id'],
             'date' => ['required', 'date'],
-            'leave_type_id' => ['required', 'exists:leave_types,id'],
+            'leave_type_id' => ['required', 'string'],
             'description' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -69,6 +69,11 @@ class LeavePageController extends Controller
         }
 
         $data['status'] = 'approved';
+
+        if ($data['leave_type_id'] === 'TBL') {
+            $tblType = LeaveType::firstOrCreate(['name' => 'TBL']);
+            $data['leave_type_id'] = $tblType->id;
+        }
 
         LeaveRequest::create($data);
 

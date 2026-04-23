@@ -128,8 +128,6 @@
                         'CUTI',
                         'TANPA KETERANGAN',
                         'ALPA',
-                        'TIDAK ABSEN MASUK',
-                        'TIDAK ABSEN PULANG',
                         'IZIN MASUK TERLAMBAT',
                         'PULANG CEPAT',
                         'WFH',
@@ -153,7 +151,7 @@
                                         }
                                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                     @endphp
-                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#212529' }}; width: 5%;">{{ $day['date'] }}</th>
+                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#212529' }}; width: 5%;">{{ $day['date'] }}</th>
                                     <th class="text-center" style="width: 5%; font-size: 0.7rem;">PARAF</th>
                                 @endforeach
                                 @php $emptyCells = 9 - count($chunk); @endphp
