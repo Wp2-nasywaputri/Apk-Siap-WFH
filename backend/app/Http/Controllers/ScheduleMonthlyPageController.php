@@ -34,6 +34,11 @@ class ScheduleMonthlyPageController extends Controller
         $month = (int) $request->input('month', Carbon::now()->month);
 
         $data = $this->buildMatrixData($year, $month);
+        
+        // Filter out Security and Pramubakti from PDF export
+        $data['employees'] = $data['employees']->filter(function($emp) {
+            return !$emp->isSecurity() && !$emp->isPramubakti();
+        })->values();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedule.monthly_pdf', array_merge([
             'year' => $year,
@@ -53,7 +58,7 @@ class ScheduleMonthlyPageController extends Controller
         $employees = Employee::with('type')
             ->where('status', 'active')
             ->orderBy('name')
-            ->get(['id', 'name', 'position', 'employee_type_id']);
+            ->get(); // Get full model to use isSecurity/isPramubakti methods
 
         $employeeIds = $employees->pluck('id')->all();
 
@@ -119,7 +124,15 @@ class ScheduleMonthlyPageController extends Controller
                     $matrixShiftLabel[$employee->id][$dateKey] = '-';
                 } else {
                     $defShiftId = $this->defaultShiftIdFor($employee, $date, $shifts);
-                    $matrixType[$employee->id][$dateKey] = ($date->dayOfWeekIso === 5) ? 'WFH' : 'WFO';
+                    
+                    // Default logic: Security and Pramubakti NO WFH (Always WFO on workdays)
+                    $isNoWfhType = $employee->isSecurity() || $employee->isPramubakti();
+                    if ($isNoWfhType) {
+                        $matrixType[$employee->id][$dateKey] = 'WFO';
+                    } else {
+                        $matrixType[$employee->id][$dateKey] = ($date->dayOfWeekIso === 5) ? 'WFH' : 'WFO';
+                    }
+                    
                     $matrixShiftId[$employee->id][$dateKey] = $defShiftId;
                     $matrixShiftLabel[$employee->id][$dateKey] = $shifts->find($defShiftId)?->shift_name ?? '-';
                 }
