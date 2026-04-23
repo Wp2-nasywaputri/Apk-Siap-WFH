@@ -39,30 +39,39 @@ Route::middleware('auth')->group(function () {
     Route::get('schedule/monthly/pdf', [ScheduleMonthlyPageController::class, 'exportPdf'])->name('schedule.monthly.pdf');
 
     Route::post('employees/{employee}/education-histories', [EmployeePageController::class, 'storeEducation'])->name('employees.education.store');
+    Route::put('employees/education-histories/{history}', [EmployeePageController::class, 'updateEducation'])->name('employees.education.update');
     Route::delete('employees/education-histories/{history}', [EmployeePageController::class, 'destroyEducation'])->name('employees.education.destroy');
 
     Route::post('employees/{employee}/job-histories', [EmployeePageController::class, 'storeJob'])->name('employees.job.store');
+    Route::put('employees/job-histories/{history}', [EmployeePageController::class, 'updateJob'])->name('employees.job.update');
     Route::delete('employees/job-histories/{history}', [EmployeePageController::class, 'destroyJob'])->name('employees.job.destroy');
 
     Route::post('employees/{employee}/rank-histories', [EmployeePageController::class, 'storeRank'])->name('employees.rank.store');
+    Route::put('employees/rank-histories/{history}', [EmployeePageController::class, 'updateRank'])->name('employees.rank.update');
     Route::delete('employees/rank-histories/{history}', [EmployeePageController::class, 'destroyRank'])->name('employees.rank.destroy');
 
     Route::post('employees/{employee}/placement-histories', [EmployeePageController::class, 'storePlacement'])->name('employees.placement.store');
+    Route::put('employees/placement-histories/{history}', [EmployeePageController::class, 'updatePlacement'])->name('employees.placement.update');
     Route::delete('employees/placement-histories/{history}', [EmployeePageController::class, 'destroyPlacement'])->name('employees.placement.destroy');
 
     Route::post('employees/{employee}/training-histories', [EmployeePageController::class, 'storeTraining'])->name('employees.training.store');
+    Route::put('employees/training-histories/{history}', [EmployeePageController::class, 'updateTraining'])->name('employees.training.update');
     Route::delete('employees/training-histories/{history}', [EmployeePageController::class, 'destroyTraining'])->name('employees.training.destroy');
 
     Route::post('employees/{employee}/violation-histories', [EmployeePageController::class, 'storeViolation'])->name('employees.violation.store');
+    Route::put('employees/violation-histories/{history}', [EmployeePageController::class, 'updateViolation'])->name('employees.violation.update');
     Route::delete('employees/violation-histories/{history}', [EmployeePageController::class, 'destroyViolation'])->name('employees.violation.destroy');
 
     Route::post('employees/{employee}/children-birth-certificates', [EmployeePageController::class, 'storeChild'])->name('employees.child.store');
+    Route::put('employees/children-birth-certificates/{certificate}', [EmployeePageController::class, 'updateChild'])->name('employees.child.update');
     Route::delete('employees/children-birth-certificates/{certificate}', [EmployeePageController::class, 'destroyChild'])->name('employees.child.destroy');
 
     Route::post('employees/{employee}/study-assignments', [EmployeePageController::class, 'storeStudyAssignment'])->name('employees.study_assignment.store');
+    Route::put('employees/study-assignments/{assignment}', [EmployeePageController::class, 'updateStudyAssignment'])->name('employees.study_assignment.update');
     Route::delete('employees/study-assignments/{assignment}', [EmployeePageController::class, 'destroyStudyAssignment'])->name('employees.study_assignment.destroy');
 
     Route::post('employees/{employee}/overtimes', [EmployeePageController::class, 'storeOvertime'])->name('employees.overtime.store');
+    Route::put('employees/overtimes/{overtime}', [EmployeePageController::class, 'updateOvertime'])->name('employees.overtime.update');
     Route::delete('employees/overtimes/{overtime}', [EmployeePageController::class, 'destroyOvertime'])->name('employees.overtime.destroy');
 
     Route::get('reports/employees/master', [EmployeePageController::class, 'reportMaster'])->name('reports.employees.master');

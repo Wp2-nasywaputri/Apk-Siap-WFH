@@ -505,6 +505,33 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updateEducation(Request $request, EmployeeEducationHistory $history)
+    {
+        $data = $request->validate([
+            'level' => ['required', 'string', 'max:255'],
+            'institution_name' => ['required', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
+            'year_start' => ['nullable', 'integer'],
+            'year_end' => ['nullable', 'integer'],
+            'gpa' => ['nullable', 'string', 'max:10'],
+            'is_last' => ['nullable', 'boolean'],
+            'ijazah' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        $data['is_last'] = $request->has('is_last');
+
+        if ($request->hasFile('ijazah')) {
+            if ($history->certificate_path) {
+                Storage::disk('public')->delete($history->certificate_path);
+            }
+            $data['certificate_path'] = $request->file('ijazah')->store('pegawai/ijazah', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
+    }
+
     public function destroyEducation(EmployeeEducationHistory $history)
     {
         $employee = $history->employee;
@@ -540,6 +567,29 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updateJob(Request $request, EmployeeJobHistory $history)
+    {
+        $data = $request->validate([
+            'position' => ['required', 'string', 'max:255'],
+            'work_unit' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('sk')) {
+            if ($history->decree_path) {
+                Storage::disk('public')->delete($history->decree_path);
+            }
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_jabatan', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
+    }
+
     public function destroyJob(EmployeeJobHistory $history)
     {
         $employee = $history->employee;
@@ -572,6 +622,28 @@ class EmployeePageController extends Controller
         EmployeeRankHistory::create($data);
 
         return redirect()->route('employees.show', $employee);
+    }
+
+    public function updateRank(Request $request, EmployeeRankHistory $history)
+    {
+        $data = $request->validate([
+            'rank' => ['required', 'string', 'max:255'],
+            'grade' => ['nullable', 'string', 'max:10'],
+            'effective_date' => ['nullable', 'date'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('sk')) {
+            if ($history->decree_path) {
+                Storage::disk('public')->delete($history->decree_path);
+            }
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_pangkat', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
     }
 
     public function destroyRank(EmployeeRankHistory $history)
@@ -609,6 +681,29 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updatePlacement(Request $request, EmployeePlacementHistory $history)
+    {
+        $data = $request->validate([
+            'work_unit' => ['required', 'string', 'max:255'],
+            'position' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'notes' => ['nullable', 'string'],
+            'sk' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('sk')) {
+            if ($history->decree_path) {
+                Storage::disk('public')->delete($history->decree_path);
+            }
+            $data['decree_path'] = $request->file('sk')->store('pegawai/sk_penempatan', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
+    }
+
     public function destroyPlacement(EmployeePlacementHistory $history)
     {
         $employee = $history->employee;
@@ -641,6 +736,28 @@ class EmployeePageController extends Controller
         EmployeeTrainingHistory::create($data);
 
         return redirect()->route('employees.show', $employee);
+    }
+
+    public function updateTraining(Request $request, EmployeeTrainingHistory $history)
+    {
+        $data = $request->validate([
+            'training_name' => ['required', 'string', 'max:255'],
+            'organizer' => ['nullable', 'string', 'max:255'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'sertifikat' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('sertifikat')) {
+            if ($history->certificate_path) {
+                Storage::disk('public')->delete($history->certificate_path);
+            }
+            $data['certificate_path'] = $request->file('sertifikat')->store('pegawai/sertifikat_diklat', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
     }
 
     public function destroyTraining(EmployeeTrainingHistory $history)
@@ -677,6 +794,28 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updateViolation(Request $request, EmployeeViolationHistory $history)
+    {
+        $data = $request->validate([
+            'violation_type' => ['required', 'string', 'max:255'],
+            'date' => ['nullable', 'date'],
+            'sanction' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
+            'bukti' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('bukti')) {
+            if ($history->evidence_path) {
+                Storage::disk('public')->delete($history->evidence_path);
+            }
+            $data['evidence_path'] = $request->file('bukti')->store('pegawai/bukti_pelanggaran', 'public');
+        }
+
+        $history->update($data);
+
+        return redirect()->route('employees.show', $history->employee_id);
+    }
+
     public function destroyViolation(EmployeeViolationHistory $history)
     {
         $employee = $history->employee;
@@ -710,6 +849,27 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updateChild(Request $request, EmployeeChildBirthCertificate $certificate)
+    {
+        $data = $request->validate([
+            'child_name' => ['required', 'string', 'max:255'],
+            'relationship' => ['nullable', 'string', 'max:50'],
+            'birth_date' => ['nullable', 'date'],
+            'akta' => ['nullable', 'file', 'max:4096'],
+        ]);
+
+        if ($request->hasFile('akta')) {
+            if ($certificate->certificate_path) {
+                Storage::disk('public')->delete($certificate->certificate_path);
+            }
+            $data['certificate_path'] = $request->file('akta')->store('pegawai/akta_kelahiran', 'public');
+        }
+
+        $certificate->update($data);
+
+        return redirect()->route('employees.show', $certificate->employee_id);
+    }
+
     public function destroyChild(EmployeeChildBirthCertificate $certificate)
     {
         $employee = $certificate->employee;
@@ -741,6 +901,22 @@ class EmployeePageController extends Controller
         return redirect()->route('employees.show', $employee);
     }
 
+    public function updateStudyAssignment(Request $request, EmployeeStudyAssignment $assignment)
+    {
+        $data = $request->validate([
+            'start_date' => ['required', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'institution_name' => ['nullable', 'string', 'max:255'],
+            'major' => ['nullable', 'string', 'max:255'],
+            'decree_number' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $assignment->update($data);
+
+        return redirect()->route('employees.show', $assignment->employee_id);
+    }
+
     public function destroyStudyAssignment(EmployeeStudyAssignment $assignment)
     {
         $employee = $assignment->employee;
@@ -766,6 +942,23 @@ class EmployeePageController extends Controller
         EmployeeOvertime::create($data);
 
         return redirect()->route('employees.show', $employee);
+    }
+
+    public function updateOvertime(Request $request, EmployeeOvertime $overtime)
+    {
+        $data = $request->validate([
+            'date' => ['required', 'date'],
+            'start_time' => ['nullable', 'date_format:H:i'],
+            'end_time' => ['nullable', 'date_format:H:i'],
+            'duration_minutes' => ['required', 'integer', 'min:0'],
+            'letter_number' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', 'in:pending,approved,rejected'],
+        ]);
+
+        $overtime->update($data);
+
+        return redirect()->route('employees.show', $overtime->employee_id);
     }
 
     public function destroyOvertime(EmployeeOvertime $overtime)

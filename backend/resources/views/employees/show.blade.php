@@ -286,11 +286,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.education.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pendidikan ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditEducation" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.education.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.education.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pendidikan ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -358,11 +367,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.job.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat jabatan ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditJob" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.job.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.job.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat jabatan ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -425,11 +443,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.rank.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pangkat ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditRank" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.rank.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.rank.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pangkat ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -497,11 +524,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.placement.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat penempatan ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditPlacement" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.placement.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.placement.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat penempatan ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -564,11 +600,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.training.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat diklat ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditTraining" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.training.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.training.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat diklat ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -631,11 +676,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.violation.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pelanggaran ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditViolation" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.violation.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.violation.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat pelanggaran ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -701,11 +755,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.child.destroy', $item) }}" onsubmit="return confirm('Hapus data keluarga ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditChild" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.child.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.child.destroy', $item) }}" onsubmit="return confirm('Hapus data keluarga ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -767,11 +830,20 @@
                             <td>{{ $item->major }}</td>
                             <td>{{ $item->decree_number }}</td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.study_assignment.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat tugas belajar ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditStudyAssignment" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.study_assignment.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.study_assignment.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat tugas belajar ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -849,11 +921,20 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <form method="post" action="{{ route('employees.overtime.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat lembur ini?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                                </form>
+                                <div class="d-flex gap-1 justify-content-center">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#modalEditOvertime" 
+                                            data-item="{{ json_encode($item) }}"
+                                            data-url="{{ route('employees.overtime.update', $item) }}">
+                                        Edit
+                                    </button>
+                                    <form method="post" action="{{ route('employees.overtime.destroy', $item) }}" onsubmit="return confirm('Hapus riwayat lembur ini?');">
+                                        @csrf
+                                        @method('delete')
+                                        <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -866,4 +947,105 @@
             </div>
         </div>
     </div>
+
+    <!-- Modals for Editing -->
+    @include('employees.modals.edit_education')
+    @include('employees.modals.edit_job')
+    @include('employees.modals.edit_rank')
+    @include('employees.modals.edit_placement')
+    @include('employees.modals.edit_training')
+    @include('employees.modals.edit_violation')
+    @include('employees.modals.edit_child')
+    @include('employees.modals.edit_study_assignment')
+    @include('employees.modals.edit_overtime')
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Helper to fill modal fields
+            const setupModal = (modalId, callback) => {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.addEventListener('show.bs.modal', function(event) {
+                        const button = event.relatedTarget;
+                        const item = JSON.parse(button.getAttribute('data-item'));
+                        const url = button.getAttribute('data-url');
+                        const form = modal.querySelector('form');
+                        form.setAttribute('action', url);
+                        callback(modal, item);
+                    });
+                }
+            };
+
+            setupModal('modalEditEducation', (modal, item) => {
+                modal.querySelector('[name="level"]').value = item.level;
+                modal.querySelector('[name="institution_name"]').value = item.institution_name;
+                modal.querySelector('[name="major"]').value = item.major;
+                modal.querySelector('[name="year_start"]').value = item.year_start;
+                modal.querySelector('[name="year_end"]').value = item.year_end;
+                modal.querySelector('[name="gpa"]').value = item.gpa;
+                modal.querySelector('[name="is_last"]').checked = !!item.is_last;
+            });
+
+            setupModal('modalEditJob', (modal, item) => {
+                modal.querySelector('[name="position"]').value = item.position;
+                modal.querySelector('[name="work_unit"]').value = item.work_unit;
+                modal.querySelector('[name="start_date"]').value = item.start_date ? item.start_date.split(' ')[0] : '';
+                modal.querySelector('[name="end_date"]').value = item.end_date ? item.end_date.split(' ')[0] : '';
+                modal.querySelector('[name="decree_number"]').value = item.decree_number;
+            });
+
+            setupModal('modalEditRank', (modal, item) => {
+                modal.querySelector('[name="rank"]').value = item.rank;
+                modal.querySelector('[name="grade"]').value = item.grade;
+                modal.querySelector('[name="effective_date"]').value = item.effective_date ? item.effective_date.split(' ')[0] : '';
+                modal.querySelector('[name="decree_number"]').value = item.decree_number;
+            });
+
+            setupModal('modalEditPlacement', (modal, item) => {
+                modal.querySelector('[name="work_unit"]').value = item.work_unit;
+                modal.querySelector('[name="position"]').value = item.position;
+                modal.querySelector('[name="start_date"]').value = item.start_date ? item.start_date.split(' ')[0] : '';
+                modal.querySelector('[name="end_date"]').value = item.end_date ? item.end_date.split(' ')[0] : '';
+                modal.querySelector('[name="notes"]').value = item.notes;
+            });
+
+            setupModal('modalEditTraining', (modal, item) => {
+                modal.querySelector('[name="training_name"]').value = item.training_name;
+                modal.querySelector('[name="organizer"]').value = item.organizer;
+                modal.querySelector('[name="start_date"]').value = item.start_date ? item.start_date.split(' ')[0] : '';
+                modal.querySelector('[name="end_date"]').value = item.end_date ? item.end_date.split(' ')[0] : '';
+            });
+
+            setupModal('modalEditViolation', (modal, item) => {
+                modal.querySelector('[name="violation_type"]').value = item.violation_type;
+                modal.querySelector('[name="date"]').value = item.date ? item.date.split(' ')[0] : '';
+                modal.querySelector('[name="sanction"]').value = item.sanction;
+                modal.querySelector('[name="notes"]').value = item.notes;
+            });
+
+            setupModal('modalEditChild', (modal, item) => {
+                modal.querySelector('[name="child_name"]').value = item.child_name;
+                modal.querySelector('[name="relationship"]').value = item.relationship;
+                modal.querySelector('[name="birth_date"]').value = item.birth_date ? item.birth_date.split(' ')[0] : '';
+            });
+
+            setupModal('modalEditStudyAssignment', (modal, item) => {
+                modal.querySelector('[name="start_date"]').value = item.start_date ? item.start_date.split(' ')[0] : '';
+                modal.querySelector('[name="end_date"]').value = item.end_date ? item.end_date.split(' ')[0] : '';
+                modal.querySelector('[name="institution_name"]').value = item.institution_name;
+                modal.querySelector('[name="major"]').value = item.major;
+                modal.querySelector('[name="decree_number"]').value = item.decree_number;
+                modal.querySelector('[name="description"]').value = item.description;
+            });
+
+            setupModal('modalEditOvertime', (modal, item) => {
+                modal.querySelector('[name="date"]').value = item.date ? item.date.split(' ')[0] : '';
+                modal.querySelector('[name="start_time"]').value = item.start_time;
+                modal.querySelector('[name="end_time"]').value = item.end_time;
+                modal.querySelector('[name="duration_minutes"]').value = item.duration_minutes;
+                modal.querySelector('[name="letter_number"]').value = item.letter_number;
+                modal.querySelector('[name="status"]').value = item.status;
+            });
+        });
+    </script>
 @endsection
