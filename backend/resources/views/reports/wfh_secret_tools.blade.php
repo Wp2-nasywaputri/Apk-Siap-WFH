@@ -72,6 +72,21 @@
         </div>
     </div>
 
+    <div class="card mb-3">
+        <div class="card-body">
+            <h5 class="card-title">Otomatisasi Tracking WFH (Incremental)</h5>
+            <p class="text-muted" style="font-size: 0.9rem;">
+                Sistem akan menggenerate 60 titik lokasi secara otomatis setiap jam (08:00 - 16:00) 
+                untuk semua pegawai yang statusnya <strong>Whitelist WFH</strong>.
+            </p>
+            <div class="alert alert-info py-2" style="font-size: 0.85rem;">
+                <i class="bi bi-info-circle me-1"></i>
+                Status: <strong>Aktif</strong> (Berjalan via Task Scheduler setiap jam).
+                Hanya menggunakan maksimal 20 koordinat unik per hari agar pergerakan terlihat natural.
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-body">
             <h5 class="card-title">Generate Dummy Tracking WFH</h5>

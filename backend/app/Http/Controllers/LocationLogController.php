@@ -22,6 +22,15 @@ class LocationLogController extends Controller
 
         $employee = Employee::findForUser($user) ?? abort(404);
 
+        // Jika pegawai berstatus Whitelist WFH, abaikan GPS asli dari client
+        // Karena sistem sudah meng-generate dummy tracking secara otomatis
+        if ($employee->wfh_whitelist) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Real GPS ignored for whitelisted employee',
+            ]);
+        }
+
         $datetime = Carbon::parse($data['timestamp']);
 
         $log = LocationLog::create([
