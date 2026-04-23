@@ -5,48 +5,48 @@
     <title>Jadwal Kerja Bulanan</title>
     <style>
         @page {
-            margin: 0.5cm;
+            margin: 0.3cm;
         }
         body {
             font-family: Arial, sans-serif;
-            font-size: 7px;
+            font-size: 6px;
             color: #000;
-            line-height: 1.2;
+            line-height: 1.1;
         }
         .header {
             text-align: center;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
         }
         .title {
-            font-size: 10px;
+            font-size: 8px;
             font-weight: bold;
             text-transform: uppercase;
         }
         .subtitle {
-            font-size: 9px;
+            font-size: 7px;
             font-weight: bold;
-            margin-top: 2px;
+            margin-top: 1px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
-            border: 1.5pt solid #000;
+            border: 1pt solid #000;
         }
         th, td {
             border: 0.5pt solid #000;
-            padding: 1px;
+            padding: 0.5px;
             text-align: center;
             vertical-align: middle;
         }
         th {
             background-color: #fff;
             font-weight: bold;
-            height: 20px;
+            height: 14px;
         }
-        .no-col { width: 15px; }
-        .name-col { width: 120px; text-align: left; padding-left: 3px; font-size: 7.5px; }
-        .day-col { width: 18px; font-size: 6.5px; }
+        .no-col { width: 12px; }
+        .name-col { width: 155px; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; overflow: hidden; }
+        .day-col { width: 11.5px; font-size: 5px; }
         
         /* Warna sesuai gambar */
         .bg-wfo { background-color: #38761d !important; } /* Hijau Tua */
@@ -55,47 +55,47 @@
         .bg-tbl { background-color: #0000ff !important; color: #fff !important; } /* Biru */
 
         .legend {
-            margin-top: 10px;
-            font-size: 7px;
+            margin-top: 5px;
+            font-size: 6px;
         }
         .legend-row {
-            margin-bottom: 4px;
+            margin-bottom: 2px;
         }
         .legend-box {
             display: inline-block;
-            width: 12px;
-            height: 10px;
+            width: 10px;
+            height: 8px;
             border: 0.5pt solid #000;
             vertical-align: middle;
-            margin-right: 4px;
+            margin-right: 3px;
         }
         .footer-container {
             width: 100%;
-            margin-top: 15px;
+            margin-top: 10px;
         }
         .footer-left {
             float: left;
-            width: 60%;
+            width: 65%;
         }
         .footer-right {
             float: right;
-            width: 35%;
+            width: 30%;
             text-align: center;
         }
         .qr-placeholder {
-            width: 60px;
-            height: 60px;
+            width: 45px;
+            height: 45px;
             border: 0.5pt solid #ccc;
-            margin: 5px auto;
-            line-height: 60px;
-            font-size: 6px;
+            margin: 3px auto;
+            line-height: 45px;
+            font-size: 5px;
             color: #999;
         }
         .signature-name {
             font-weight: bold;
             text-decoration: underline;
-            margin-top: 5px;
-            font-size: 8px;
+            margin-top: 3px;
+            font-size: 7px;
         }
         .clearfix { clear: both; }
     </style>

@@ -32,7 +32,6 @@ class Employee extends Model
         'status',
         'join_date',
         'base_allowance',
-        'meal_allowance',
         'photo_path',
         'ktp_path',
         'kk_path',
@@ -60,7 +59,6 @@ class Employee extends Model
         'contract_end_date' => 'date',
         'date_of_birth' => 'date',
         'base_allowance' => 'float',
-        'meal_allowance' => 'float',
         'home_latitude' => 'float',
         'home_longitude' => 'float',
         'wfh_whitelist' => 'bool',
@@ -221,5 +219,19 @@ class Employee extends Model
     {
         $typeName = strtoupper((string) optional($this->type)->name);
         return $typeName === 'PPPK';
+    }
+
+    public function getNormalizedGolongan(): ?string
+    {
+        $gol = strtoupper($this->golongan ?? '');
+        if (empty($gol)) return null;
+
+        // Pattern untuk mengekstrak angka romawi atau angka biasa yang mewakili golongan
+        // Contoh: "PNS Gol III/a" -> "III", "PPPK Gol IX" -> "IX", "V" -> "V"
+        if (preg_match('/\b(IV|IX|VIII|VII|VI|V|III|II|I|X)\b/', $gol, $matches)) {
+            return $matches[1];
+        }
+
+        return $gol;
     }
 }

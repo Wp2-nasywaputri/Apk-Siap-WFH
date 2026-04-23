@@ -38,7 +38,7 @@ class ScheduleMonthlyPageController extends Controller
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedule.monthly_pdf', array_merge([
             'year' => $year,
             'month' => $month
-        ], $data))->setPaper('a4', 'landscape');
+        ], $data))->setPaper('a4', 'portrait');
 
         $fileName = 'jadwal_kerja_' . $year . '_' . str_pad($month, 2, '0', STR_PAD_LEFT) . '.pdf';
 

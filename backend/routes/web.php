@@ -95,6 +95,7 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/wfh-daily/excel', [AttendanceReportController::class, 'wfhDailyExcel'])->name('reports.wfh_daily.excel');
     Route::get('reports/wfh-monthly/pdf', [AttendanceReportController::class, 'wfhMonthlyPdf'])->name('reports.wfh_monthly.pdf');
     Route::get('reports/wfh-monthly/excel', [AttendanceReportController::class, 'wfhMonthlyExcel'])->name('reports.wfh_monthly.excel');
+    Route::get('reports/meal-allowance/pdf', [AttendanceReportController::class, 'mealAllowancePdf'])->name('reports.meal_allowance.pdf');
 
     Route::get('reports/overtime', [OvertimeReportController::class, 'index'])->name('reports.overtime');
     Route::get('reports/overtime/pdf', [OvertimeReportController::class, 'pdf'])->name('reports.overtime.pdf');

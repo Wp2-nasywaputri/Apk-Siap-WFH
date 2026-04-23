@@ -77,6 +77,8 @@
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_monthly', 'pdf')">Rekap WFH Bulanan (PDF)</a></li>
                                 <li><a class="dropdown-item" href="#" onclick="downloadRecap('wfh_monthly', 'excel')">Rekap WFH Bulanan (Excel)</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" onclick="downloadRecap('meal_allowance', 'pdf')">Rekap Uang Makan (PDF)</a></li>
                             </ul>
                         </div>
                     </div>
@@ -329,6 +331,10 @@
             } else if (type === 'wfh_monthly') {
                 const month = document.getElementById('recap_month').value;
                 url = format === 'pdf' ? "{{ route('reports.wfh_monthly.pdf') }}" : "{{ route('reports.wfh_monthly.excel') }}";
+                params.append('month', month);
+            } else if (type === 'meal_allowance') {
+                const month = document.getElementById('recap_month').value;
+                url = "{{ route('reports.meal_allowance.pdf') }}";
                 params.append('month', month);
             }
 

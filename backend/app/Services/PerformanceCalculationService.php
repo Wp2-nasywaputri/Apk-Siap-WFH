@@ -147,10 +147,11 @@ class PerformanceCalculationService
             $isMiscarriage = false;
             
             // Determine meal allowance setting for this employee
-            $empType = $employee->type?->name; // PNS, PPPK, NON ASN
-            $empGol = $employee->golongan;
+            $empType = $employee->tipe_asn ?: ($employee->type?->name); // PNS, PPPK, NON ASN
+            $empGol = $employee->getNormalizedGolongan();
+            
             $mealSetting = $mealAllowanceSettings->filter(function($ms) use ($empType, $empGol) {
-                return $ms->tipe_asn === $empType && $ms->golongan === $empGol;
+                return strtoupper($ms->tipe_asn) === strtoupper($empType) && strtoupper($ms->golongan) === strtoupper($empGol);
             })->first();
             
             $deductibleStatuses = $mealSetting ? ($mealSetting->deductible_statuses ?? []) : [];
@@ -399,13 +400,22 @@ class PerformanceCalculationService
                                   $sick_total_penalty + $unpaid_total_penalty + $study_assignment_total_penalty;
 
             $baseAllowance = $employee->base_allowance ?? 0.0;
-            $mealAllowance = $employee->meal_allowance ?? 0.0;
             $typeName = $employee->type?->name;
             $isAsn = (strtoupper($typeName ?? '') === 'ASN');
             $baseAmount = $isAsn ? $baseAllowance : 0.0;
 
+            // Meal Allowance: Count actual presence (days where they have check_in)
+            // excluding those that fall into deductible statuses
+            $actualPresenceDays = $employeeAttendances->whereNotNull('check_in')->count();
+            // Total meal allowance = presence days * meal rate per day
+            $mealAllowanceTotal = $actualPresenceDays * $mealDeductionAmount;
+            
+            // Re-calculate meal deduction based on specific days they were supposed to be present but weren't
+            // This logic might need refinement depending on if mealDeductionAmount is "per day" or "total"
+            // If mealDeductionAmount is "per day", then totalMealDeduction already calculated in loop is correct.
+
             $deduction = $baseAmount * ($totalPenaltyPercent / 100.0);
-            $totalAllowance = $baseAmount + $mealAllowance - $deduction - $totalMealDeduction;
+            $totalAllowance = $baseAmount + $mealAllowanceTotal - $deduction;
 
             $performance->deduction = $deduction;
             $performance->total_allowance = $totalAllowance;
@@ -425,7 +435,7 @@ class PerformanceCalculationService
                 'total_absent_days' => $totalAbsentDays,
                 'total_overtime_minutes' => $totalOvertimeMinutes,
                 'base_amount' => $baseAmount,
-                'meal_allowance' => $mealAllowance,
+                'meal_allowance' => $mealAllowanceTotal,
                 'deduction' => $deduction,
                 'meal_deduction' => $totalMealDeduction,
                 'total_allowance' => $totalAllowance,

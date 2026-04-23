@@ -457,6 +457,51 @@ class AttendanceReportController extends Controller
         ]);
     }
 
+    public function mealAllowancePdf(Request $request)
+    {
+        $this->ensureAdmin();
+        $month = $request->input('month', Carbon::today()->format('Y-m'));
+        [$year, $m] = explode('-', $month);
+        
+        $start = Carbon::create($year, $m, 1)->startOfMonth();
+        $end = $start->copy()->endOfMonth();
+        
+        $employees = Employee::with('type')->orderBy('name')->get();
+        $mealAllowanceSettings = \App\Models\MealAllowanceSetting::all();
+        
+        $data = $employees->map(function($emp) use ($start, $end, $mealAllowanceSettings) {
+            $attendances = Attendance::where('employee_id', $emp->id)
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->whereNotNull('check_in')
+                ->count();
+                
+            $empType = $emp->tipe_asn ?: ($emp->type?->name);
+            $empGol = $emp->getNormalizedGolongan();
+            
+            $setting = $mealAllowanceSettings->filter(function($ms) use ($empType, $empGol) {
+                return strtoupper($ms->tipe_asn) === strtoupper($empType) && strtoupper($ms->golongan) === strtoupper($empGol);
+            })->first();
+            
+            $rate = $setting ? $setting->amount : 0;
+            
+            return [
+                'name' => $emp->name,
+                'type' => $empType,
+                'golongan' => $empGol,
+                'attendance_count' => $attendances,
+                'rate' => $rate,
+                'total_amount' => $attendances * $rate,
+            ];
+        })->filter(fn($row) => $row['total_amount'] > 0)->values();
+
+        $pdf = Pdf::loadView('reports.meal_allowance_pdf', [
+            'month' => $month,
+            'data' => $data,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('rekap_uang_makan_' . $month . '.pdf');
+    }
+
     private function ensureAdmin(): void
     {
         $user = auth()->user();

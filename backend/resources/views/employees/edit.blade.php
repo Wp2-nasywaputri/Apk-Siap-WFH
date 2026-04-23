@@ -114,10 +114,6 @@
             <input type="number" name="base_allowance" value="{{ old('base_allowance', $employee->base_allowance) }}" class="form-control" step="0.01" min="0">
         </div>
         <div class="col-md-4">
-            <label class="form-label">Uang Makan Penuh (per bulan)</label>
-            <input type="number" name="meal_allowance" value="{{ old('meal_allowance', $employee->meal_allowance) }}" class="form-control" step="0.01" min="0">
-        </div>
-        <div class="col-md-4">
             <label class="form-label">Pendidikan Terakhir</label>
             <input type="text" name="last_education" value="{{ old('last_education', $employee->last_education) }}" class="form-control">
         </div>
