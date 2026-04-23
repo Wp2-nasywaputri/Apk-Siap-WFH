@@ -410,10 +410,16 @@ class MonitoringPageController extends Controller
 
         $points = $data['points'] ?? 480;
         $date = $data['date'];
+        $isToday = $date === Carbon::today()->toDateString();
 
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 07:30:00');
         $end = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 16:00:00');
-        $totalSeconds = max(1, $end->diffInSeconds($start));
+        
+        // Jika hari ini, kita hanya generate sampai jam sekarang agar natural
+        // Jika tanggal lampau, kita generate full sampai jam 16:00
+        $effectiveEnd = ($isToday && Carbon::now()->between($start, $end)) ? Carbon::now() : $end;
+        
+        $totalSeconds = max(1, $effectiveEnd->diffInSeconds($start));
         $step = max(60, (int) floor($totalSeconds / $points));
 
         LocationLog::where('employee_id', $employee->id)
