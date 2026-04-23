@@ -107,6 +107,7 @@
             float: right;
             width: 35%;
             text-align: center;
+            font-size: 9pt; /* Ukuran font tanggal dan jabatan dinaikkan 2pt (dari 7pt ke 9pt) */
         }
         .signature-image {
             display: block;
@@ -117,7 +118,7 @@
         .signature-name {
             font-weight: bold;
             margin-top: 1mm;
-            font-size: 8pt;
+            font-size: 10pt; /* Nama juga disesuaikan (naik 2pt) */
         }
         .clearfix { clear: both; }
     </style>
