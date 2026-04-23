@@ -101,23 +101,19 @@
         }
         .footer-right {
             float: right;
-            width: 30%;
+            width: 35%;
             text-align: center;
         }
-        .qr-placeholder {
-            width: 45px;
-            height: 45px;
-            border: 0.5pt solid #ccc;
-            margin: 3px auto;
-            line-height: 45px;
-            font-size: 5px;
-            color: #999;
+        .signature-image {
+            display: block;
+            width: 65px;
+            height: auto;
+            margin: 2mm auto;
         }
         .signature-name {
             font-weight: bold;
-            text-decoration: underline;
-            margin-top: 3px;
-            font-size: 7px;
+            margin-top: 1mm;
+            font-size: 8pt;
         }
         .clearfix { clear: both; }
     </style>
@@ -187,9 +183,9 @@
         </div>
         <div class="footer-right">
             <div>Majalengka, {{ \Carbon\Carbon::create($year, $month, 1)->translatedFormat('d F Y') }}</div>
-            <div style="margin-top: 3px;">Ketua</div>
-            <div class="qr-placeholder">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=BAWASLU-MAJALENGKA-JADWAL-{{ $year }}-{{ $month }}" width="60" height="60">
+            <div style="margin-top: 2mm;">Ketua</div>
+            <div class="signature-wrapper">
+                <img src="{{ public_path('images/ttd.png') }}" class="signature-image">
             </div>
             <div class="signature-name">DEDE ROSADA, S.H., S.Pd</div>
         </div>
