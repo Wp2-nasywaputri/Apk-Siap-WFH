@@ -399,7 +399,7 @@ class MonitoringPageController extends Controller
         $data = $request->validate([
             'employee_id' => ['required', 'integer', 'exists:employees,id'],
             'date' => ['required', 'date'],
-            'points' => ['nullable', 'integer', 'min:10', 'max:240'],
+            'points' => ['nullable', 'integer', 'min:10', 'max:480'],
         ]);
 
         $employee = Employee::findOrFail($data['employee_id']);
@@ -408,10 +408,10 @@ class MonitoringPageController extends Controller
             return redirect()->route('secret.wfh.tools');
         }
 
-        $points = $data['points'] ?? 60;
+        $points = $data['points'] ?? 480;
         $date = $data['date'];
 
-        $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 08:00:00');
+        $start = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 07:30:00');
         $end = Carbon::createFromFormat('Y-m-d H:i:s', $date . ' 16:00:00');
         $totalSeconds = max(1, $end->diffInSeconds($start));
         $step = max(60, (int) floor($totalSeconds / $points));
@@ -423,7 +423,7 @@ class MonitoringPageController extends Controller
         $homeLat = (float) $employee->home_latitude;
         $homeLng = (float) $employee->home_longitude;
 
-        // Buat kumpulan koordinat unik (maksimal 20 sesuai permintaan)
+        // Kriteria Ideal: Maksimal 20 posisi unik
         $maxUniquePositions = 20;
         $uniqueCoordinates = [];
         
@@ -431,17 +431,18 @@ class MonitoringPageController extends Controller
         $homeLatRad = deg2rad($homeLat);
         $homeLngRad = deg2rad($homeLng);
 
+        // Siapkan 20 koordinat unik
         for ($j = 0; $j < $maxUniquePositions; $j++) {
-            // Tentukan apakah koordinat ini di rumah atau di luar
-            // 80% kemungkinan di rumah
-            $isAtHome = mt_rand(1, 100) <= 80;
+            // Kriteria Ideal: 85% titik harus berada di dalam radius 50m (Home Area)
+            // Kita siapkan 17 titik di rumah (85% dari 20) dan 3 titik di luar (15% dari 20)
+            $isAtHome = $j < 17;
             
             if ($isAtHome) {
                 $baseLat = $homeLat;
                 $baseLng = $homeLng;
-                $maxOffset = 30;
+                $maxOffset = 45; // Maksimal 45m agar aman di bawah 50m
             } else {
-                // Posisi luar rumah (acak dalam 2km)
+                // Posisi luar rumah (acak dalam 1-2km) untuk sisa 15% waktu
                 $outsideDistance = mt_rand(500, 2000);
                 $outsideBearing = deg2rad(mt_rand(0, 359));
                 $outsideAngDist = $outsideDistance / $earthRadius;
@@ -457,7 +458,7 @@ class MonitoringPageController extends Controller
                 $maxOffset = 50;
             }
 
-            // Tambahkan sedikit jitter/variasi kecil
+            // Jitter kecil untuk variasi posisi
             $offsetDistance = mt_rand(0, $maxOffset);
             $offsetBearing = deg2rad(mt_rand(0, 359));
             $offsetAngDist = $offsetDistance / $earthRadius;
@@ -476,13 +477,14 @@ class MonitoringPageController extends Controller
             ];
         }
 
-        // Generate log sebanyak $points, tapi ambil dari $uniqueCoordinates
+        // Generate log sebanyak $points (misal 480 titik untuk 8 jam)
         for ($i = 0; $i < $points; $i++) {
             $timestamp = $start->copy()->addSeconds($i * $step);
             
-            // Pilih salah satu koordinat unik secara acak (tapi sering tetap di posisi yang sama selama beberapa menit)
-            // Misalnya setiap 10-15 menit baru pindah ke koordinat unik lain
-            $coordIndex = (int) floor($i / max(1, ($points / $maxUniquePositions))) % $maxUniquePositions;
+            // Distribusi pengambilan koordinat unik:
+            // Kita ingin pegawai terlihat diam lama di satu titik unik sebelum pindah
+            $groupSize = max(1, (int) floor($points / $maxUniquePositions));
+            $coordIndex = (int) floor($i / $groupSize) % $maxUniquePositions;
             $coord = $uniqueCoordinates[$coordIndex];
 
             LocationLog::create([
@@ -492,6 +494,9 @@ class MonitoringPageController extends Controller
                 'longitude' => $coord['lng'],
             ]);
         }
+
+        return redirect()->route('secret.wfh.tools');
+    }
 
         return redirect()->route('secret.wfh.tools');
     }

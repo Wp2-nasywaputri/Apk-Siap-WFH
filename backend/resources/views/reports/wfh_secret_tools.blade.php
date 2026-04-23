@@ -97,8 +97,8 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Jumlah Titik</label>
-                    <input type="number" name="points" value="60" min="10" max="240" class="form-control">
-                    <small class="text-muted">Maksimal 20 koordinat unik</small>
+                    <input type="number" name="points" value="480" min="10" max="480" class="form-control">
+                    <small class="text-muted">Maksimal 480 titik (8 jam)</small>
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-danger w-100">Generate Dummy Tracking</button>
