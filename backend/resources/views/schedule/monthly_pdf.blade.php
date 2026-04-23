@@ -42,11 +42,16 @@
         th {
             background-color: #fff;
             font-weight: bold;
-            height: 14px;
+            height: 24px;
         }
         .no-col { width: 12px; }
-        .name-col { width: 155px; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; overflow: hidden; }
-        .day-col { width: 11.5px; font-size: 5px; }
+        .name-col { width: 180px; text-align: left; padding-left: 2px; font-size: 6px; white-space: nowrap; overflow: hidden; }
+        .day-col { width: 11px; font-size: 5px; }
+        
+        /* Baris data diperbesar 2x lipat */
+        tbody td {
+            height: 24px;
+        }
         
         /* Warna sesuai gambar */
         .bg-wfo { background-color: #38761d !important; } /* Hijau Tua */
