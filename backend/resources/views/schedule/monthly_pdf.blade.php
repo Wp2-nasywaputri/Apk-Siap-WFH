@@ -5,60 +5,56 @@
     <title>Jadwal Kerja Bulanan</title>
     <style>
         @page {
-            margin: 0.3cm;
+            size: A4 portrait;
+            margin: 5mm;
         }
         body {
             font-family: Arial, sans-serif;
-            font-size: 6px;
+            font-size: 7pt;
             color: #000;
             line-height: 1.1;
+            width: 200mm;
+            margin: 0 auto;
         }
         .header {
             text-align: center;
-            margin-bottom: 5px;
+            margin-bottom: 5mm;
         }
         .title {
-            font-size: 8px;
+            font-size: 10pt;
             font-weight: bold;
             text-transform: uppercase;
         }
         .subtitle {
-            font-size: 7px;
+            font-size: 8pt;
             font-weight: bold;
-            margin-top: 1px;
+            margin-top: 1mm;
         }
         table {
-            width: 100%;
+            width: 200mm;
             border-collapse: collapse;
             table-layout: fixed;
             border: 0.5pt solid #000;
         }
         th, td {
             border: 0.5pt solid #000;
-            padding: 1px;
+            padding: 0;
             text-align: center;
             vertical-align: middle;
-            word-wrap: break-word;
+            white-space: nowrap;
             overflow: hidden;
         }
         th {
             background-color: #fff;
             font-weight: bold;
-            white-space: nowrap;
         }
-        .no-col { width: 7mm; }
-        .name-col { 
-            width: 70mm; 
-            text-align: left; 
-            padding-left: 2px; 
-            font-size: 6px; 
-            white-space: normal;
-        }
-        .day-col { width: 4.09mm; font-size: 5px; }
+        .no-col { width: 10mm !important; }
+        .name-col { width: 70mm !important; text-align: left; padding-left: 1mm; font-size: 7pt; }
+        .day-col { width: 3.87mm !important; font-size: 6pt; }
         
         /* Baris data diperbesar 2x lipat */
         tbody td {
-            height: 24px;
+            height: 8mm;
         }
         
         /* Warna sesuai gambar */
@@ -120,14 +116,15 @@
     </div>
 
     <table>
-        <colgroup>
-            <col style="width: 7mm;">
-            <col style="width: 70mm;">
-            @foreach($days as $d)
-                <col style="width: 4.09mm;">
-            @endforeach
-        </colgroup>
         <thead>
+            <!-- Hidden row to force column widths -->
+            <tr style="height: 0; line-height: 0; visibility: hidden;">
+                <th style="width: 10mm; padding: 0; border: none; height: 0;"></th>
+                <th style="width: 70mm; padding: 0; border: none; height: 0;"></th>
+                @foreach($days as $d)
+                    <th style="width: 3.87mm; padding: 0; border: none; height: 0;"></th>
+                @endforeach
+            </tr>
             <tr>
                 <th rowspan="2" class="no-col">No</th>
                 <th rowspan="2" class="name-col">NAMA</th>
