@@ -13,8 +13,7 @@
             font-size: 7pt;
             color: #000;
             line-height: 1.1;
-            width: 200mm;
-            margin: 0 auto;
+            margin: 0;
         }
         .header {
             text-align: center;
@@ -31,7 +30,7 @@
             margin-top: 1mm;
         }
         table {
-            width: 200mm;
+            width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
             border: 0.5pt solid #000;
@@ -41,16 +40,22 @@
             padding: 0;
             text-align: center;
             vertical-align: middle;
-            white-space: nowrap;
             overflow: hidden;
         }
         th {
             background-color: #fff;
             font-weight: bold;
         }
-        .no-col { width: 10mm !important; }
-        .name-col { width: 70mm !important; text-align: left; padding-left: 1mm; font-size: 7pt; }
-        .day-col { width: 3.87mm !important; font-size: 6pt; }
+        .no-col { width: 7mm !important; }
+        .name-col { 
+            width: 50mm !important; 
+            text-align: left; 
+            padding-left: 1mm; 
+            font-size: 7pt; 
+            white-space: normal;
+            word-break: break-word;
+        }
+        .day-col { width: 3.2mm !important; font-size: 6pt; }
         
         /* Baris data diperbesar 2x lipat */
         tbody td {
@@ -119,10 +124,10 @@
         <thead>
             <!-- Hidden row to force column widths -->
             <tr style="height: 0; line-height: 0; visibility: hidden;">
-                <th style="width: 10mm; padding: 0; border: none; height: 0;"></th>
-                <th style="width: 70mm; padding: 0; border: none; height: 0;"></th>
+                <th style="width: 7mm; padding: 0; border: none; height: 0;"></th>
+                <th style="width: 50mm; padding: 0; border: none; height: 0;"></th>
                 @foreach($days as $d)
-                    <th style="width: 3.87mm; padding: 0; border: none; height: 0;"></th>
+                    <th style="width: 3.2mm; padding: 0; border: none; height: 0;"></th>
                 @endforeach
             </tr>
             <tr>
