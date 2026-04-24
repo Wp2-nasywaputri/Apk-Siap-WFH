@@ -15,6 +15,7 @@ class AttendancePageController extends Controller
     {
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
+        $isSuperAdmin = $user && $user->isSuperAdmin();
 
         $selfEmployee = null;
 
@@ -51,7 +52,56 @@ class AttendancePageController extends Controller
             ? Employee::orderBy('name')->get()
             : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
-        return view('attendances.index', compact('attendances', 'employees', 'selfEmployee'));
+        return view('attendances.index', compact('attendances', 'employees', 'selfEmployee', 'isSuperAdmin'));
+    }
+
+    public function create()
+    {
+        $this->ensureSuperAdmin();
+        $employees = Employee::orderBy('name')->get();
+        return view('attendances.create', compact('employees'));
+    }
+
+    public function store(Request $request)
+    {
+        $this->ensureSuperAdmin();
+
+        $data = $request->validate([
+            'employee_id' => ['required', 'exists:employees,id'],
+            'date' => ['required', 'date'],
+            'check_in_time' => ['nullable', 'date_format:H:i'],
+            'check_out_time' => ['nullable', 'date_format:H:i'],
+            'status' => ['required', 'in:present,late,absent'],
+            'admin_notes' => ['nullable', 'string'],
+            'correction_reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $attendance = new Attendance();
+        $attendance->employee_id = $data['employee_id'];
+        $attendance->date = Carbon::parse($data['date'])->toDateString();
+
+        if (! empty($data['check_in_time'])) {
+            $attendance->check_in = Carbon::parse($data['date'].' '.$data['check_in_time']);
+        }
+
+        if (! empty($data['check_out_time'])) {
+            $attendance->check_out = Carbon::parse($data['date'].' '.$data['check_out_time']);
+        }
+
+        $attendance->status = $data['status'];
+        $attendance->admin_notes = $data['admin_notes'];
+        $attendance->method = 'manual';
+        $attendance->correction_status = 'verified';
+        $attendance->correction_reason = $data['correction_reason'] ?? 'Absen Manual Pengguna IOS';
+        $attendance->correction_verified = true;
+        $attendance->corrected_at = now();
+        $attendance->corrected_by_user_id = auth()->id();
+        
+        $attendance->save();
+
+        return redirect()
+            ->route('attendances.index')
+            ->with('status', 'Data absensi manual berhasil ditambahkan.');
     }
 
     public function edit(Attendance $attendance)

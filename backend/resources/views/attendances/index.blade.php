@@ -10,7 +10,14 @@
         $isAdmin = $user && $user->isAdmin();
         $isSuperAdmin = $user && $user->isSuperAdmin();
     @endphp
-    <h1 class="h4 mb-3">Rekap Absensi</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h4 mb-0">Rekap Absensi</h1>
+        @if($isSuperAdmin)
+            <a href="{{ route('attendances.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Tambah Absen Manual (IOS)
+            </a>
+        @endif
+    </div>
 
     <form method="get" class="row g-2 mb-3">
         <div class="col-md-3">

@@ -81,8 +81,15 @@
 
             <div class="col-md-6">
                 <label class="form-label">Alasan Koreksi (CCTV / Verifikasi Manual)</label>
-                <input type="text" name="correction_reason" class="form-control"
-                       value="{{ old('correction_reason', $attendance->correction_reason) }}" maxlength="255" placeholder="Contoh: Terverifikasi via CCTV jam 07:35">
+                <input type="text" name="correction_reason" class="form-control" list="correctionReasons"
+                       value="{{ old('correction_reason', $attendance->correction_reason) }}" maxlength="255" placeholder="Pilih atau ketik alasan koreksi">
+                <datalist id="correctionReasons">
+                    <option value="Absen Manual Pengguna IOS">
+                    <option value="Terverifikasi via CCTV">
+                    <option value="Lupa Absen Masuk">
+                    <option value="Lupa Absen Pulang">
+                    <option value="Kendala Aplikasi/HP">
+                </datalist>
                 @error('correction_reason')
                 <div class="text-danger small">{{ $message }}</div>
                 @enderror

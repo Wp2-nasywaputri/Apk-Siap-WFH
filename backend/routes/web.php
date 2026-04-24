@@ -79,6 +79,8 @@ Route::middleware('auth')->group(function () {
     Route::get('employees/{employee}/archive', [EmployeePageController::class, 'downloadArchive'])->name('employees.archive');
 
     Route::get('attendances', [AttendancePageController::class, 'index'])->name('attendances.index');
+    Route::get('attendances/create', [AttendancePageController::class, 'create'])->name('attendances.create');
+    Route::post('attendances', [AttendancePageController::class, 'store'])->name('attendances.store');
     Route::get('attendances/{attendance}/edit', [AttendancePageController::class, 'edit'])->name('attendances.edit');
     Route::put('attendances/{attendance}', [AttendancePageController::class, 'update'])->name('attendances.update');
     Route::delete('attendances/{attendance}', [AttendancePageController::class, 'destroy'])->name('attendances.destroy');
