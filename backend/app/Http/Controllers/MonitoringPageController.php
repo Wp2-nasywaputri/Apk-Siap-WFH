@@ -426,24 +426,24 @@ class MonitoringPageController extends Controller
                 return redirect()->route('secret.wfh.tools')->with('error', 'Pegawai belum melakukan absen masuk hari ini.');
             }
 
-            // Mulai generate dari jam absen masuknya
-            $start = $attendance->check_in;
+            // Mulai generate dari jam absen masuknya (paksa ke awal menit)
+            $start = $attendance->check_in->copy()->startOfMinute();
             
             // Jika sudah absen pulang, batasi sampai jam pulangnya
             if ($attendance->check_out) {
-                $effectiveEnd = $attendance->check_out;
+                $effectiveEnd = $attendance->check_out->copy()->startOfMinute();
             } else {
                 // Jika belum pulang, generate sampai jam sekarang (tapi maksimal 16:00)
-                $effectiveEnd = Carbon::now()->min($end);
+                $effectiveEnd = Carbon::now()->min($end)->startOfMinute();
             }
         } else {
             // Jika tanggal lampau, generate full dari 07:30 sampai 16:00
-            $effectiveEnd = $end;
+            $effectiveEnd = $end->copy()->startOfMinute();
+            $start = $start->copy()->startOfMinute();
         }
         
-        $totalSeconds = max(1, $effectiveEnd->diffInSeconds($start));
-        // Hitung ulang jumlah titik proporsional terhadap durasi
-        $actualPoints = (int) ceil($totalSeconds / 60); 
+        // Gunakan perbedaan menit untuk menghitung jumlah titik
+        $actualPoints = (int) $start->diffInMinutes($effectiveEnd) + 1;
         $step = 60;
 
         LocationLog::where('employee_id', $employee->id)
@@ -461,7 +461,9 @@ class MonitoringPageController extends Controller
         $homeLatRad = deg2rad($homeLat);
         $homeLngRad = deg2rad($homeLng);
 
-        // Siapkan 20 koordinat unik
+        // Siapkan 20 koordinat unik dengan seed konsisten
+        mt_srand(crc32($employee->id . $date));
+
         for ($j = 0; $j < $maxUniquePositions; $j++) {
             // Kriteria Ideal: 85% titik harus berada di dalam radius 50m (Home Area)
             // Kita siapkan 17 titik di rumah (85% dari 20) dan 3 titik di luar (15% dari 20)
@@ -472,8 +474,8 @@ class MonitoringPageController extends Controller
                 $baseLng = $homeLng;
                 $maxOffset = 45; // Maksimal 45m agar aman di bawah 50m
             } else {
-                // Posisi luar rumah (acak dalam 1-2km) untuk sisa 15% waktu
-                $outsideDistance = mt_rand(500, 2000);
+                // Posisi luar rumah (acak dalam 500m - 1.5km)
+                $outsideDistance = mt_rand(500, 1500);
                 $outsideBearing = deg2rad(mt_rand(0, 359));
                 $outsideAngDist = $outsideDistance / $earthRadius;
 
@@ -507,10 +509,13 @@ class MonitoringPageController extends Controller
             ];
         }
 
+        // Reset seed
+        mt_srand();
+
         // Generate log sebanyak $actualPoints (1 titik per menit)
         for ($i = 0; $i < $actualPoints; $i++) {
             // Gunakan menit ke-i dari jam absen masuk, paksa detik ke 00 agar rapi
-            $timestamp = $start->copy()->startOfMinute()->addMinutes($i);
+            $timestamp = $start->copy()->addMinutes($i);
             
             // Distribusi pengambilan koordinat unik:
             // Kita ingin pegawai terlihat diam lama di satu titik unik sebelum pindah

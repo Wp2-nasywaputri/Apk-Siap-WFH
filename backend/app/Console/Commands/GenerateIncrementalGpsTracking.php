@@ -66,10 +66,10 @@ class GenerateIncrementalGpsTracking extends Command
         }
 
         // Batasi maksimal sampai jam 16:00
-        $end = $limitTime->min($workEndTime);
+        $end = $limitTime->min($workEndTime)->startOfMinute();
 
         // Mulai dari absen masuk
-        $start = $attendance->check_in->copy();
+        $start = $attendance->check_in->copy()->startOfMinute();
 
         Log::info("GPS Incremental: Processing {$employee->name} from {$start->toTimeString()} to {$end->toDateTimeString()}");
         
@@ -82,7 +82,7 @@ class GenerateIncrementalGpsTracking extends Command
 
         $uniqueCoords = $this->getDailyUniqueCoords($employee, $start->toDateString());
 
-        $current = $start->copy()->second(0);
+        $current = $start->copy();
         $count = 0;
         while ($current->lte($end)) {
             // Cek duplikat per menit
