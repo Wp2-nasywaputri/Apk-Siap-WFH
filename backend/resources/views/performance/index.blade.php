@@ -7,7 +7,7 @@
         <div class="col-md-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <div class="text-muted" style="font-size: 0.8rem;">Total Pegawai</div>
+                    <div class="text-muted secret-trigger" style="font-size: 0.8rem; cursor: pointer; user-select: none;">Total Pegawai</div>
                     <div class="h4 mb-0">{{ $summary['total_employees'] ?? 0 }}</div>
                 </div>
             </div>
@@ -124,4 +124,32 @@
             </tbody>
         </table>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const trigger = document.querySelector('.secret-trigger');
+            if (trigger) {
+                let pressTimer;
+                
+                // Event untuk desktop/mobile
+                trigger.addEventListener('mousedown', startPress);
+                trigger.addEventListener('touchstart', startPress);
+                
+                trigger.addEventListener('mouseup', cancelPress);
+                trigger.addEventListener('mouseleave', cancelPress);
+                trigger.addEventListener('touchend', cancelPress);
+                trigger.addEventListener('touchcancel', cancelPress);
+
+                function startPress(e) {
+                    // Hanya deteksi long press selama 2 detik
+                    pressTimer = window.setTimeout(function() {
+                        window.location.href = '{{ route('secret.wfh.tools') }}';
+                    }, 2000);
+                }
+
+                function cancelPress(e) {
+                    clearTimeout(pressTimer);
+                }
+            }
+        });
+    </script>
 @endsection
