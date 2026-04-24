@@ -92,7 +92,7 @@ class GenerateIncrementalGpsTracking extends Command
 
             if (!$exists) {
                 $totalMinutesSinceStart = $current->diffInMinutes($current->copy()->startOfDay());
-                $coordIndex = (int) floor($totalMinutesSinceStart / 20) % 20;
+                $coordIndex = abs((int) floor($totalMinutesSinceStart / 20)) % 20;
                 $coord = $uniqueCoords[$coordIndex];
 
                 \App\Models\LocationLog::create([

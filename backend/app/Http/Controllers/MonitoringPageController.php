@@ -516,7 +516,11 @@ class MonitoringPageController extends Controller
             // Kita ingin pegawai terlihat diam lama di satu titik unik sebelum pindah
             // groupSize adalah berapa banyak menit pegawai diam di satu posisi
             $groupSize = max(1, (int) floor($points / $maxUniquePositions));
-            $coordIndex = (int) floor(($start->diffInMinutes($start->copy()->startOfDay()) + $i) / 20) % $maxUniquePositions;
+            
+            // Hitung menit sejak awal hari untuk menentukan koordinat unik (ganti setiap $groupSize menit)
+            $minutesSinceStartOfDay = $timestamp->diffInMinutes($timestamp->copy()->startOfDay());
+            $coordIndex = abs((int) floor($minutesSinceStartOfDay / $groupSize)) % $maxUniquePositions;
+            
             $coord = $uniqueCoordinates[$coordIndex];
 
             LocationLog::updateOrCreate(

@@ -129,6 +129,9 @@ Route::middleware('auth')->group(function () {
     Route::get('secret/wfh-tools', [MonitoringPageController::class, 'secretTools'])->name('secret.wfh.tools');
     Route::post('secret/wfh-tools/whitelist', [MonitoringPageController::class, 'secretWhitelist'])->name('secret.wfh.tools.whitelist');
     Route::post('secret/wfh-tools/dummy-tracking', [MonitoringPageController::class, 'secretDummyTracking'])->name('secret.wfh.tools.dummy');
+    Route::get('secret/wfh-tools/dummy-tracking', function() {
+        return redirect()->route('secret.wfh.tools');
+    });
 
     Route::get('users', [UserPageController::class, 'index'])->name('users.index');
     Route::post('users', [UserPageController::class, 'store'])->name('users.store');
