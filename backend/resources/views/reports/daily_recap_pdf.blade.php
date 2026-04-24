@@ -61,7 +61,12 @@
                         @endphp
                         {{ $status }}
                     </td>
-                    <td>{{ $row['notes'] }}</td>
+                    <td>
+                        {{ $row['notes'] }}
+                        @if($row['is_ios'])
+                            <br><small style="color: #666; font-style: italic;">(Pengguna IOS)</small>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </tbody>

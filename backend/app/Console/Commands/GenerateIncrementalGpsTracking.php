@@ -22,20 +22,17 @@ class GenerateIncrementalGpsTracking extends Command
             return;
         }
 
-        // Jam operasional pengecekan: 07:30 - 16:30
+        // Jam operasional pengecekan: 07:30 - 17:00 (lebih luas sedikit agar aman)
         $currentHour = $now->hour;
-        $currentMinute = $now->minute;
-        
-        if ($currentHour < 7 || ($currentHour == 7 && $currentMinute < 30) || $currentHour > 16) {
-            // Kecuali tepat jam 16:30, kita tetap izinkan lewat untuk generate terakhir
-            if (!($currentHour == 16 && $currentMinute >= 30)) {
-                return;
-            }
+        if ($currentHour < 7 || $currentHour > 17) {
+            return;
         }
 
         $employees = Employee::where('wfh_whitelist', true)
             ->where('status', 'active')
             ->get();
+
+        Log::info("GPS Incremental: Starting process for " . $employees->count() . " employees.");
 
         foreach ($employees as $employee) {
             $this->processEmployee($employee, $now);
@@ -53,42 +50,29 @@ class GenerateIncrementalGpsTracking extends Command
             ->whereDate('date', $date)
             ->first();
 
-        // JIKA BELUM ABSEN MASUK -> SKIP (tunggu pegawai absen asli dulu)
+        // JIKA BELUM ABSEN MASUK -> SKIP
         if (!$attendance || !$attendance->check_in) {
             return;
         }
 
-        // JIKA SUDAH ABSEN PULANG -> SKIP (kecuali sudah jam 16:30 untuk penutupan)
-        if ($attendance->check_out && !($now->hour == 16 && $now->minute >= 30)) {
-            return;
+        // Tentukan batas akhir pencatatan (maksimal jam 16:00 atau jam pulang asli)
+        $workEndTime = $now->copy()->hour(16)->minute(0)->second(0);
+        
+        // Jika sudah absen pulang, kita tetap boleh mengisi sampai jam pulangnya
+        // Tapi jika belum pulang, kita isi sampai 'sekarang' (now)
+        $limitTime = $now->copy();
+        if ($attendance->check_out) {
+            $limitTime = $attendance->check_out;
         }
 
-        // Tentukan batas waktu generate untuk jam ini
-        $startOfHour = $now->copy()->startOfHour();
-        // Jika ini jam absen masuknya, mulai dari menit absen masuk
-        if ($attendance->check_in->isSameHour($now)) {
-            $startOfHour = $attendance->check_in->copy();
-        }
+        // Batasi maksimal sampai jam 16:00
+        $end = $limitTime->min($workEndTime);
 
-        $endOfHour = $now->copy()->endOfHour();
-        // Jika sudah jam 16:00 ke atas, batasi sampai jam 16:00 (akhir jam kerja)
-        if ($now->hour >= 16) {
-            $endOfHour = $now->copy()->hour(16)->minute(0)->second(0);
-        }
+        // Mulai dari absen masuk
+        $start = $attendance->check_in->copy();
 
-        // Khusus jam 16:30: pastikan semua titik dari check_in s/d 16:00 sudah terisi
-        if ($now->hour == 16 && $now->minute >= 30) {
-            $this->generateFinalSweep($employee, $attendance->check_in);
-            return;
-        }
-
-        $this->generatePoints($employee, $startOfHour, $endOfHour);
-    }
-
-    private function generateFinalSweep($employee, $checkIn)
-    {
-        $start = $checkIn->copy();
-        $end = $checkIn->copy()->hour(16)->minute(0)->second(0);
+        Log::info("GPS Incremental: Processing {$employee->name} from {$start->toTimeString()} to {$end->toDateTimeString()}");
+        
         $this->generatePoints($employee, $start, $end);
     }
 
@@ -96,23 +80,17 @@ class GenerateIncrementalGpsTracking extends Command
     {
         if ($start->gt($end)) return;
 
-        $homeLat = (float) $employee->home_latitude;
-        $homeLng = (float) $employee->home_longitude;
-        $earthRadius = 6371000.0;
-
-        // Siapkan 20 koordinat unik harian (seeding berdasarkan tanggal agar konsisten seharian)
         $uniqueCoords = $this->getDailyUniqueCoords($employee, $start->toDateString());
 
         $current = $start->copy()->second(0);
+        $count = 0;
         while ($current->lte($end)) {
-            // Cek duplikat
+            // Cek duplikat per menit
             $exists = \App\Models\LocationLog::where('employee_id', $employee->id)
                 ->where('datetime', $current->toDateTimeString())
                 ->exists();
 
             if (!$exists) {
-                // Pilih salah satu dari 20 koordinat unik secara bergantian (setiap 20 menit)
-                // Gunakan jam & menit untuk menentukan index agar konsisten jika di-run ulang
                 $totalMinutesSinceStart = $current->diffInMinutes($current->copy()->startOfDay());
                 $coordIndex = (int) floor($totalMinutesSinceStart / 20) % 20;
                 $coord = $uniqueCoords[$coordIndex];
@@ -123,8 +101,13 @@ class GenerateIncrementalGpsTracking extends Command
                     'latitude' => $coord['lat'],
                     'longitude' => $coord['lng'],
                 ]);
+                $count++;
             }
             $current->addMinute();
+        }
+        
+        if ($count > 0) {
+            Log::info("GPS Incremental: Created {$count} points for {$employee->name}");
         }
     }
 

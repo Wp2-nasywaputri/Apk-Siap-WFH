@@ -176,6 +176,16 @@ class AttendanceReportController extends Controller
         
         $data = $employees->map(function($emp) use ($attendances) {
             $att = $attendances->get($emp->id);
+            
+            $isIos = false;
+            if ($att) {
+                if ($att->correction_reason === 'Absen Manual Pengguna IOS') {
+                    $isIos = true;
+                } elseif ($att->method === 'mobile' && str_contains(strtolower($att->admin_notes ?? ''), 'ios')) {
+                    $isIos = true;
+                }
+            }
+
             return [
                 'name' => $emp->name,
                 'position' => $emp->position,
@@ -183,6 +193,7 @@ class AttendanceReportController extends Controller
                 'check_out' => $att?->check_out?->format('H:i'),
                 'status' => $att?->status ?? 'absent',
                 'notes' => $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
+                'is_ios' => $isIos,
             ];
         });
 
