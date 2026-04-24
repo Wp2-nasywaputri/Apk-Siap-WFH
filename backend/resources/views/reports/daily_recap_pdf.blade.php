@@ -41,6 +41,7 @@
                 <th style="width: 60px;">MASUK</th>
                 <th style="width: 60px;">PULANG</th>
                 <th style="width: 80px;">STATUS</th>
+                <th style="width: 80px;">METODE</th>
                 <th>KETERANGAN</th>
             </tr>
         </thead>
@@ -60,6 +61,15 @@
                             elseif ($status === 'ABSENT') $status = 'ALPA';
                         @endphp
                         {{ $status }}
+                    </td>
+                    <td class="text-center">
+                        @php
+                            $method = strtoupper($row['method'] ?? '-');
+                            if ($method === 'MOBILE') $method = 'Mobile';
+                            elseif ($method === 'FINGERPRINT') $method = 'Fingerprint';
+                            elseif ($method === 'MANUAL') $method = 'Manual';
+                        @endphp
+                        {{ $method }}
                     </td>
                     <td>
                         {{ $row['notes'] }}

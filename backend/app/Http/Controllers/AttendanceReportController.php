@@ -194,6 +194,7 @@ class AttendanceReportController extends Controller
                 'status' => $att?->status ?? 'absent',
                 'notes' => $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
                 'is_ios' => $isIos,
+                'method' => $att?->method,
             ];
         });
 
@@ -327,7 +328,7 @@ class AttendanceReportController extends Controller
             fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
             fputcsv($file, ["Tanggal:", $date]);
             fputcsv($file, []);
-            fputcsv($file, ["NO", "NAMA PEGAWAI", "JABATAN", "MASUK", "PULANG", "STATUS", "KETERANGAN"]);
+            fputcsv($file, ["NO", "NAMA PEGAWAI", "JABATAN", "MASUK", "PULANG", "STATUS", "METODE", "KETERANGAN"]);
             
             foreach ($employees as $index => $emp) {
                 $att = $attendances->get($emp->id);
@@ -338,6 +339,7 @@ class AttendanceReportController extends Controller
                     $att?->check_in?->format('H:i') ?? '-',
                     $att?->check_out?->format('H:i') ?? '-',
                     strtoupper($att?->status ?? 'ABSENT'),
+                    strtoupper($att?->method ?? '-'),
                     $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
                 ]);
             }
