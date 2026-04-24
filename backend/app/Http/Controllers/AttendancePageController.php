@@ -69,39 +69,49 @@ class AttendancePageController extends Controller
         $data = $request->validate([
             'employee_id' => ['required', 'exists:employees,id'],
             'date' => ['required', 'date'],
-            'check_in_time' => ['nullable', 'date_format:H:i'],
-            'check_out_time' => ['nullable', 'date_format:H:i'],
+            'check_in_time' => ['nullable', 'string'],
+            'check_out_time' => ['nullable', 'string'],
             'status' => ['required', 'in:present,late,absent'],
             'admin_notes' => ['nullable', 'string'],
             'correction_reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $attendance = new Attendance();
-        $attendance->employee_id = $data['employee_id'];
-        $attendance->date = Carbon::parse($data['date'])->toDateString();
+        $dateStr = Carbon::parse($data['date'])->toDateString();
+        $checkIn = null;
+        $checkOut = null;
 
         if (! empty($data['check_in_time'])) {
-            $attendance->check_in = Carbon::parse($data['date'].' '.$data['check_in_time']);
+            $checkIn = Carbon::parse($dateStr . ' ' . $data['check_in_time']);
         }
 
         if (! empty($data['check_out_time'])) {
-            $attendance->check_out = Carbon::parse($data['date'].' '.$data['check_out_time']);
+            $checkOut = Carbon::parse($dateStr . ' ' . $data['check_out_time']);
         }
 
-        $attendance->status = $data['status'];
-        $attendance->admin_notes = $data['admin_notes'];
-        $attendance->method = 'manual';
-        $attendance->correction_status = 'verified';
-        $attendance->correction_reason = $data['correction_reason'] ?? 'Absen Manual Pengguna IOS';
-        $attendance->correction_verified = true;
-        $attendance->corrected_at = now();
-        $attendance->corrected_by_user_id = auth()->id();
-        
-        $attendance->save();
+        // Gunakan updateOrCreate agar tidak melanggar unique constraint (employee_id, date)
+        // Jika sudah ada data di tanggal tersebut, maka akan diperbarui
+        Attendance::updateOrCreate(
+            [
+                'employee_id' => $data['employee_id'],
+                'date' => $dateStr,
+            ],
+            [
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'status' => $data['status'],
+                'admin_notes' => $data['admin_notes'],
+                'method' => 'manual',
+                'correction_status' => 'verified',
+                'correction_reason' => $data['correction_reason'] ?? 'Absen Manual Pengguna IOS',
+                'correction_verified' => true,
+                'corrected_at' => now(),
+                'corrected_by_user_id' => auth()->id(),
+            ]
+        );
 
         return redirect()
             ->route('attendances.index')
-            ->with('status', 'Data absensi manual berhasil ditambahkan.');
+            ->with('status', 'Data absensi manual berhasil disimpan.');
     }
 
     public function edit(Attendance $attendance)
