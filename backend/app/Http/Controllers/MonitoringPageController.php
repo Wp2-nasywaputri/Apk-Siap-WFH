@@ -507,22 +507,28 @@ class MonitoringPageController extends Controller
             ];
         }
 
-        // Generate log sebanyak $points (misal 480 titik untuk 8 jam)
+        // Generate log sebanyak $actualPoints (1 titik per menit)
         for ($i = 0; $i < $actualPoints; $i++) {
-            $timestamp = $start->copy()->addSeconds($i * $step);
+            // Gunakan menit ke-i dari jam absen masuk, paksa detik ke 00 agar rapi
+            $timestamp = $start->copy()->startOfMinute()->addMinutes($i);
             
             // Distribusi pengambilan koordinat unik:
             // Kita ingin pegawai terlihat diam lama di satu titik unik sebelum pindah
+            // groupSize adalah berapa banyak menit pegawai diam di satu posisi
             $groupSize = max(1, (int) floor($points / $maxUniquePositions));
-            $coordIndex = (int) floor($i / $groupSize) % $maxUniquePositions;
+            $coordIndex = (int) floor(($start->diffInMinutes($start->copy()->startOfDay()) + $i) / 20) % $maxUniquePositions;
             $coord = $uniqueCoordinates[$coordIndex];
 
-            LocationLog::create([
-                'employee_id' => $employee->id,
-                'datetime' => $timestamp,
-                'latitude' => $coord['lat'],
-                'longitude' => $coord['lng'],
-            ]);
+            LocationLog::updateOrCreate(
+                [
+                    'employee_id' => $employee->id,
+                    'datetime' => $timestamp->toDateTimeString(),
+                ],
+                [
+                    'latitude' => $coord['lat'],
+                    'longitude' => $coord['lng'],
+                ]
+            );
         }
 
         return redirect()->route('secret.wfh.tools');
