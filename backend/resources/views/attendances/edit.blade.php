@@ -3,7 +3,7 @@
 @section('content')
     <h1 class="h4 mb-3">Edit Absensi</h1>
 
-    <form method="post" action="{{ route('attendances.update', $attendance) }}" class="card">
+    <form method="post" action="{{ route('attendances.update', $attendance) }}" class="card" enctype="multipart/form-data">
         @csrf
         @method('put')
 
@@ -122,9 +122,19 @@
                             @endif
                         </a>
                     </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="remove_selfie_in" name="remove_selfie_in" value="1">
+                        <label class="form-check-label" for="remove_selfie_in">Hapus foto masuk</label>
+                    </div>
                 @else
                     <div class="text-muted small">Tidak ada foto masuk</div>
                 @endif
+                <div class="mt-2">
+                    <input type="file" name="selfie_in" class="form-control" accept="image/*">
+                    @error('selfie_in')
+                    <div class="text-danger small">{{ $message }}</div>
+                    @enderror
+                </div>
                 @if($attendance->address)
                     <div class="mt-1 small text-primary"><i class="bi bi-geo-alt"></i> {{ $attendance->address }}</div>
                     <div class="text-muted x-small">{{ $attendance->latitude }}, {{ $attendance->longitude }}</div>
@@ -143,9 +153,19 @@
                                  style="max-width: 150px; max-height: 150px; object-fit: cover;" class="img-thumbnail">
                         </a>
                     </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" id="remove_selfie_out" name="remove_selfie_out" value="1">
+                        <label class="form-check-label" for="remove_selfie_out">Hapus foto pulang</label>
+                    </div>
                 @else
                     <div class="text-muted small">Tidak ada foto pulang</div>
                 @endif
+                <div class="mt-2">
+                    <input type="file" name="selfie_out" class="form-control" accept="image/*">
+                    @error('selfie_out')
+                    <div class="text-danger small">{{ $message }}</div>
+                    @enderror
+                </div>
                 @if($attendance->address_out)
                     <div class="mt-1 small text-primary"><i class="bi bi-geo-alt"></i> {{ $attendance->address_out }}</div>
                     <div class="text-muted x-small">{{ $attendance->latitude_out }}, {{ $attendance->longitude_out }}</div>

@@ -317,7 +317,7 @@ class AttendanceReportController extends Controller
         $pdf = Pdf::loadView('reports.wfh_daily_pdf', [
             'date' => $date,
             'data' => $data,
-        ])->setPaper('a4', 'landscape');
+        ])->setPaper([0, 0, 612, 936], 'portrait');
 
         return $pdf->download('rekap_wfh_harian_' . $date . '.pdf');
     }

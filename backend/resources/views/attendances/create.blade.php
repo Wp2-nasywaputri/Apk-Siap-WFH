@@ -9,7 +9,7 @@
 
     <div class="card shadow mb-4">
         <div class="card-body">
-            <form method="post" action="{{ route('attendances.store') }}">
+            <form method="post" action="{{ route('attendances.store') }}" enctype="multipart/form-data">
                 @csrf
                 <div class="row g-3">
                     <div class="col-md-12">
@@ -82,6 +82,22 @@
                         <label class="form-label">Catatan Admin (Internal)</label>
                         <textarea name="admin_notes" class="form-control" rows="2">{{ old('admin_notes') }}</textarea>
                         @error('admin_notes')
+                            <div class="text-danger small">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Foto Selfie Masuk</label>
+                        <input type="file" name="selfie_in" class="form-control" accept="image/*">
+                        @error('selfie_in')
+                            <div class="text-danger small">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Foto Selfie Pulang</label>
+                        <input type="file" name="selfie_out" class="form-control" accept="image/*">
+                        @error('selfie_out')
                             <div class="text-danger small">{{ $message }}</div>
                         @enderror
                     </div>

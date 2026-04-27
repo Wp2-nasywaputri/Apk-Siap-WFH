@@ -8,6 +8,7 @@ use App\Models\LocationLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 
 class AttendancePageController extends Controller
 {
@@ -74,6 +75,8 @@ class AttendancePageController extends Controller
             'status' => ['required', 'in:present,late,absent'],
             'admin_notes' => ['nullable', 'string'],
             'correction_reason' => ['nullable', 'string', 'max:255'],
+            'selfie_in' => ['nullable', 'image', 'max:5120'],
+            'selfie_out' => ['nullable', 'image', 'max:5120'],
         ]);
 
         $dateStr = Carbon::parse($data['date'])->toDateString();
@@ -90,7 +93,7 @@ class AttendancePageController extends Controller
 
         // Gunakan updateOrCreate agar tidak melanggar unique constraint (employee_id, date)
         // Jika sudah ada data di tanggal tersebut, maka akan diperbarui
-        Attendance::updateOrCreate(
+        $attendance = Attendance::updateOrCreate(
             [
                 'employee_id' => $data['employee_id'],
                 'date' => $dateStr,
@@ -108,6 +111,23 @@ class AttendancePageController extends Controller
                 'corrected_by_user_id' => auth()->id(),
             ]
         );
+
+        if ($request->hasFile('selfie_in')) {
+            $oldNotes = $attendance->notes;
+            if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
+                Storage::disk('public')->delete($oldNotes);
+            }
+            $attendance->notes = $request->file('selfie_in')->store('absensi/selfie_manual', 'public');
+        }
+
+        if ($request->hasFile('selfie_out')) {
+            if ($attendance->selfie_path_out) {
+                Storage::disk('public')->delete($attendance->selfie_path_out);
+            }
+            $attendance->selfie_path_out = $request->file('selfie_out')->store('absensi/selfie_out_manual', 'public');
+        }
+
+        $attendance->save();
 
         return redirect()
             ->route('attendances.index')
@@ -134,6 +154,8 @@ class AttendancePageController extends Controller
             'correction_status' => ['nullable', 'in:pending,verified,rejected'],
             'correction_reason' => ['nullable', 'string', 'max:255'],
             'correction_verified' => ['nullable', 'boolean'],
+            'selfie_in' => ['nullable', 'image', 'max:5120'],
+            'selfie_out' => ['nullable', 'image', 'max:5120'],
         ]);
 
         $attendance->date = Carbon::parse($data['date'])->toDateString();
@@ -160,6 +182,36 @@ class AttendancePageController extends Controller
         if ($attendance->correction_status === 'verified') {
             $attendance->corrected_at = now();
             $attendance->corrected_by_user_id = auth()->id();
+        }
+
+        if ($request->boolean('remove_selfie_in')) {
+            $oldNotes = $attendance->notes;
+            if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
+                Storage::disk('public')->delete($oldNotes);
+                $attendance->notes = null;
+            }
+        }
+
+        if ($request->hasFile('selfie_in')) {
+            $oldNotes = $attendance->notes;
+            if (is_string($oldNotes) && str_contains($oldNotes, '/')) {
+                Storage::disk('public')->delete($oldNotes);
+            }
+            $attendance->notes = $request->file('selfie_in')->store('absensi/selfie_manual', 'public');
+        }
+
+        if ($request->boolean('remove_selfie_out')) {
+            if ($attendance->selfie_path_out) {
+                Storage::disk('public')->delete($attendance->selfie_path_out);
+                $attendance->selfie_path_out = null;
+            }
+        }
+
+        if ($request->hasFile('selfie_out')) {
+            if ($attendance->selfie_path_out) {
+                Storage::disk('public')->delete($attendance->selfie_path_out);
+            }
+            $attendance->selfie_path_out = $request->file('selfie_out')->store('absensi/selfie_out_manual', 'public');
         }
         
         $attendance->save();
