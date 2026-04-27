@@ -229,17 +229,88 @@ class AttendanceReportController extends Controller
             ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
+
+        $leaves = LeaveRequest::where('date', $date)
+            ->where('status', 'approved')
+            ->whereIn('employee_id', $allWfhIds)
+            ->with('type')
+            ->get()
+            ->keyBy('employee_id');
+
+        $mapLeaveStatus = function (LeaveRequest $leave): string {
+            $leaveName = strtoupper($leave->type?->name ?? '');
+
+            if (str_contains($leaveName, 'SAKIT')) {
+                return 'SAKIT';
+            }
+            if (str_contains($leaveName, 'LUPA ABSEN MASUK')) {
+                return 'TIDAK ABSEN MASUK';
+            }
+            if (str_contains($leaveName, 'LUPA ABSEN PULANG')) {
+                return 'TIDAK ABSEN PULANG';
+            }
+            if (str_contains($leaveName, 'MASUK TERLAMBAT')) {
+                return 'IZIN MASUK TERLAMBAT';
+            }
+            if (str_contains($leaveName, 'PULANG CEPAT')) {
+                return 'PULANG CEPAT';
+            }
+            if (str_contains($leaveName, 'IZIN')) {
+                return 'IZIN';
+            }
+            if (str_contains($leaveName, 'CUTI')) {
+                return 'CUTI';
+            }
+            if (str_contains($leaveName, 'TANPA')) {
+                return 'TANPA KETERANGAN';
+            }
+            if (str_contains($leaveName, 'DINAS')) {
+                return 'DL';
+            }
+
+            return $leaveName !== '' ? $leaveName : 'IZIN';
+        };
             
-        $data = $employees->map(function($emp) use ($attendances) {
+        $data = $employees->map(function ($emp) use ($attendances, $leaves, $mapLeaveStatus) {
             $att = $attendances->get($emp->id);
+            $leave = $leaves->get($emp->id);
+
+            $isIos = false;
+            if ($att) {
+                if ($att->correction_reason === 'Absen Manual Pengguna IOS') {
+                    $isIos = true;
+                } elseif ($att->method === 'mobile' && str_contains(strtolower($att->admin_notes ?? ''), 'ios')) {
+                    $isIos = true;
+                }
+            }
+
+            $status = 'absent';
+            if ($leave) {
+                $status = $mapLeaveStatus($leave);
+            } elseif (! $att) {
+                $status = 'absent';
+            } elseif ($att->check_in && ! $att->check_out) {
+                $status = 'TIDAK ABSEN PULANG';
+            } elseif (! $att->check_in && $att->check_out) {
+                $status = 'TIDAK ABSEN MASUK';
+            } else {
+                $status = $att->status ?? 'present';
+            }
+
+            $notes = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : null);
+            if ((! $notes || $notes === '-') && $isIos && $att?->correction_reason) {
+                $notes = $att->correction_reason;
+            }
+
             return [
                 'name' => $emp->name,
                 'check_in' => $att?->check_in?->format('H:i'),
                 'check_out' => $att?->check_out?->format('H:i'),
                 'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
                 'photo_out' => $att?->selfie_path_out,
-                'address_in' => $att?->address,
-                'address_out' => $att?->address_out,
+                'status' => $status,
+                'notes' => $notes ?? '-',
+                'is_ios' => $isIos,
             ];
         });
 

@@ -42,8 +42,8 @@
                 <th style="width: 50px;">JAM PULANG</th>
                 <th style="width: 45px;">FOTO MASUK</th>
                 <th style="width: 45px;">FOTO PULANG</th>
-                <th>LOKASI MASUK (ALAMAT)</th>
-                <th>LOKASI PULANG (ALAMAT)</th>
+                <th style="width: 100px;">STATUS KEHADIRAN</th>
+                <th>KETERANGAN</th>
             </tr>
         </thead>
         <tbody>
@@ -67,8 +67,21 @@
                             -
                         @endif
                     </td>
-                    <td style="font-size: 8px;">{{ $row['address_in'] ?? '-' }}</td>
-                    <td style="font-size: 8px;">{{ $row['address_out'] ?? '-' }}</td>
+                    <td class="text-center">
+                        @php
+                            $status = strtoupper($row['status'] ?? '');
+                            if ($status === 'PRESENT') $status = 'HADIR';
+                            elseif ($status === 'LATE') $status = 'TERLAMBAT';
+                            elseif ($status === 'ABSENT') $status = 'ALPA';
+                        @endphp
+                        {{ $status !== '' ? $status : '-' }}
+                    </td>
+                    <td style="font-size: 8px;">
+                        {{ $row['notes'] ?? '-' }}
+                        @if(!empty($row['is_ios']))
+                            <br><small style="color: #666; font-style: italic;">(Pengguna IOS)</small>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </tbody>
