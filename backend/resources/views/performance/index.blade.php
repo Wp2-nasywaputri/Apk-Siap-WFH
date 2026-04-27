@@ -21,79 +21,290 @@
     </div>
 
     <style>
-        .kpi-card { border: 0; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); }
-        .kpi-label { font-size: 0.8rem; color: #6c757d; }
-        .kpi-value { font-size: 1.4rem; font-weight: 700; }
-        .muted-mini { font-size: 0.78rem; color: #6c757d; }
+        :root {
+            --dash-bg: #f5f7fb;
+            --dash-card: #ffffff;
+            --dash-text: #0f172a;
+            --dash-muted: #64748b;
+            --dash-border: rgba(15, 23, 42, 0.08);
+            --dash-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            --dash-primary: #1f8ef1;
+            --dash-cyan: #00c1d4;
+            --dash-teal: #10b981;
+            --dash-warn: #f59e0b;
+            --dash-gray: #94a3b8;
+        }
+
+        .dash-surface {
+            border-radius: 18px;
+            background: radial-gradient(1200px 420px at 20% 0%, rgba(31, 142, 241, 0.12), transparent 60%),
+            radial-gradient(900px 340px at 100% 30%, rgba(0, 193, 212, 0.14), transparent 55%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0));
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            padding: 14px;
+        }
+
+        .dash-card {
+            border: 1px solid var(--dash-border);
+            border-radius: 18px;
+            background: var(--dash-card);
+            box-shadow: var(--dash-shadow);
+        }
+
+        .kpi-card { border: 1px solid var(--dash-border); border-radius: 18px; box-shadow: var(--dash-shadow); overflow: hidden; background: var(--dash-card); }
+        .kpi-card .card-body { position: relative; overflow: hidden; }
+        .kpi-grad { border: 0; color: rgba(255, 255, 255, 0.92); }
+        .kpi-grad .kpi-label { color: rgba(255, 255, 255, 0.82); }
+        .kpi-grad .kpi-value { color: #ffffff; }
+        .kpi-grad .muted-mini { color: rgba(255, 255, 255, 0.78); }
+        .kpi-grad a { color: rgba(255, 255, 255, 0.92); }
+        .kpi-grad a:hover { color: #ffffff; }
+        .kpi-grad .kpi-icon { background: rgba(255, 255, 255, 0.16); box-shadow: none; }
+
+        .kpi-grad.kpi-primary { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #1f8ef1, #6aa8ff); }
+        .kpi-grad.kpi-success { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #10b981, #22c55e); }
+        .kpi-grad.kpi-warn { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #f59e0b, #fb7185); }
+        .kpi-grad.kpi-gray { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #64748b, #94a3b8); }
+        .kpi-grad.kpi-cyan { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #00c1d4, #22d3ee); }
+        .kpi-grad.kpi-danger { background: radial-gradient(120px 80px at 20% 0%, rgba(255,255,255,0.22), transparent 60%), linear-gradient(135deg, #ef4444, #f97316); }
+
+        .kpi-spark {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -6px;
+            height: 44px;
+            opacity: 0.95;
+            pointer-events: none;
+        }
+        .kpi-spark svg { width: 100%; height: 100%; display: block; }
+        .kpi-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.92);
+        }
+        .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .kpi-label { font-size: 0.78rem; color: var(--dash-muted); }
+        .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--dash-text); letter-spacing: -0.02em; }
+        .kpi-icon { width: 36px; height: 36px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: white; box-shadow: 0 10px 22px rgba(2, 6, 23, 0.12); }
+        .kpi-icon svg { width: 18px; height: 18px; display: block; }
+        .kpi-icon.primary { background: linear-gradient(135deg, var(--dash-primary), #6aa8ff); }
+        .kpi-icon.success { background: linear-gradient(135deg, var(--dash-teal), #22c55e); }
+        .kpi-icon.warn { background: linear-gradient(135deg, var(--dash-warn), #fb7185); }
+        .kpi-icon.gray { background: linear-gradient(135deg, var(--dash-gray), #cbd5e1); }
+        .kpi-icon.cyan { background: linear-gradient(135deg, var(--dash-cyan), #22d3ee); }
+
+        .muted-mini { font-size: 0.78rem; color: var(--dash-muted); }
         .svg-legend { display: flex; gap: 10px; flex-wrap: wrap; }
-        .svg-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #495057; }
+        .svg-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #334155; }
         .svg-dot i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+        .chart-wrap { border-radius: 16px; background: linear-gradient(180deg, rgba(31, 142, 241, 0.06), rgba(31, 142, 241, 0)); border: 1px solid rgba(15, 23, 42, 0.06); padding: 10px; }
+        .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(31, 142, 241, 0.08); color: #1d4ed8; font-size: 0.78rem; font-weight: 600; }
     </style>
 
-    <div class="row g-3 mb-3">
+    <div class="dash-surface mb-3">
+    <div class="row g-3">
+        @php
+            $miniTrend = data_get($dashboard, 'trend', []);
+            $miniMake = function (array $values, int $w = 120, int $h = 36) {
+                $n = count($values);
+                if ($n <= 1) {
+                    return '';
+                }
+                $max = max(1, max($values));
+                $points = [];
+                for ($i = 0; $i < $n; $i++) {
+                    $x = ($w / ($n - 1)) * $i;
+                    $y = $h - (($values[$i] / $max) * ($h - 6)) - 3;
+                    $points[] = round($x, 2) . ',' . round($y, 2);
+                }
+                return implode(' ', $points);
+            };
+
+            $miniPresentTotal = [];
+            $miniLate = [];
+            $miniAbsent = [];
+            $miniWfh = [];
+            foreach ($miniTrend as $d) {
+                $p = (int) (($d['present'] ?? 0) + ($d['late'] ?? 0));
+                $miniPresentTotal[] = $p;
+                $miniLate[] = (int) ($d['late'] ?? 0);
+                $miniAbsent[] = (int) ($d['absent'] ?? 0);
+                $miniWfh[] = (int) ($d['wfh'] ?? 0);
+            }
+
+            $ptsPresent = $miniMake($miniPresentTotal);
+            $ptsLate = $miniMake($miniLate);
+            $ptsAbsent = $miniMake($miniAbsent);
+            $ptsWfh = $miniMake($miniWfh);
+        @endphp
+
         <div class="col-md-2 col-6">
-            <div class="card kpi-card">
+            <div class="card kpi-card kpi-grad kpi-primary">
                 <div class="card-body">
-                    <div class="kpi-label secret-trigger" style="cursor: pointer; user-select: none;">Total Pegawai</div>
+                    <div class="kpi-top">
+                        <div class="kpi-label secret-trigger" style="cursor: pointer; user-select: none;">Total Pegawai</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M16 11c1.66 0 3-1.57 3-3.5S17.66 4 16 4s-3 1.57-3 3.5S14.34 11 16 11ZM8 11c1.66 0 3-1.57 3-3.5S9.66 4 8 4 5 5.57 5 7.5 6.34 11 8 11Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13Zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
                     <div class="kpi-value">{{ $summary['total_employees'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-6">
-            <div class="card kpi-card">
-                <div class="card-body">
-                    <div class="kpi-label">Hadir Hari Ini</div>
-                    <div class="kpi-value text-success">{{ $summary['present_today'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-6">
-            <div class="card kpi-card">
-                <div class="card-body">
-                    <div class="kpi-label">Terlambat Hari Ini</div>
-                    <div class="kpi-value" style="color:#fd7e14;">{{ $summary['late_today'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-6">
-            <div class="card kpi-card">
-                <div class="card-body">
-                    <div class="kpi-label">Belum Hadir (Workday)</div>
-                    <div class="kpi-value text-secondary">{{ $summary['absent_today'] ?? 0 }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-6">
-            <div class="card kpi-card">
-                <div class="card-body">
-                    <div class="kpi-label">WFH Hari Ini</div>
-                    <div class="kpi-value text-primary">{{ data_get($dashboard, 'kpi.wfh_today', 0) }}</div>
-                    <div class="muted-mini">Jadwal WFH atau absen mobile</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-6">
-            <div class="card kpi-card">
-                <div class="card-body">
-                    <div class="kpi-label">Koreksi Pending</div>
-                    <div class="kpi-value text-danger">{{ data_get($dashboard, 'kpi.pending_corrections', 0) }}</div>
-                    <div class="muted-mini">
-                        <a href="{{ route('leaves.index') }}" class="text-decoration-none">Buka Izin & Koreksi</a>
+                    <div class="kpi-spark">
+                        <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                            <path d="M0 36 C 24 24, 44 30, 60 20 C 78 10, 96 22, 120 10 L120 36 Z" fill="rgba(255,255,255,0.22)"></path>
+                        </svg>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+        <div class="col-md-2 col-6">
+            <div class="card kpi-card kpi-grad kpi-success">
+                <div class="card-body">
+                    <div class="kpi-top">
+                        <div class="kpi-label">Hadir Hari Ini</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M9 16.2 4.8 12 3.4 13.4 9 19 21 7 19.6 5.6 9 16.2Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-end justify-content-between gap-2">
+                        <div class="kpi-value">{{ $summary['present_today'] ?? 0 }}</div>
+                        @if(!empty($ptsPresent))
+                            <span class="kpi-badge">{{ $dashboard['range_days'] }} hari</span>
+                        @endif
+                    </div>
+                    @if(!empty($ptsPresent))
+                        <div class="kpi-spark">
+                            <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                                <polyline points="{{ $ptsPresent }}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                                <polyline points="{{ $ptsPresent }} 120,36 0,36" fill="rgba(255,255,255,0.18)" stroke="none"></polyline>
+                            </svg>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card kpi-card kpi-grad kpi-warn">
+                <div class="card-body">
+                    <div class="kpi-top">
+                        <div class="kpi-label">Terlambat Hari Ini</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 11h-5V6h2v5h3v2Zm-1-9a8 8 0 1 1 0 16 8 8 0 0 1 0-16Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-end justify-content-between gap-2">
+                        <div class="kpi-value">{{ $summary['late_today'] ?? 0 }}</div>
+                        @if(!empty($ptsLate))
+                            <span class="kpi-badge">{{ $dashboard['range_days'] }} hari</span>
+                        @endif
+                    </div>
+                    @if(!empty($ptsLate))
+                        <div class="kpi-spark">
+                            <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                                <polyline points="{{ $ptsLate }}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                                <polyline points="{{ $ptsLate }} 120,36 0,36" fill="rgba(255,255,255,0.18)" stroke="none"></polyline>
+                            </svg>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card kpi-card kpi-grad kpi-gray">
+                <div class="card-body">
+                    <div class="kpi-top">
+                        <div class="kpi-label">Belum Hadir (Workday)</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20Zm0-2a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm-1-9h2v5h-2v-5Zm0-4h2v2h-2V7Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-end justify-content-between gap-2">
+                        <div class="kpi-value">{{ $summary['absent_today'] ?? 0 }}</div>
+                        @if(!empty($ptsAbsent))
+                            <span class="kpi-badge">{{ $dashboard['range_days'] }} hari</span>
+                        @endif
+                    </div>
+                    @if(!empty($ptsAbsent))
+                        <div class="kpi-spark">
+                            <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                                <polyline points="{{ $ptsAbsent }}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                                <polyline points="{{ $ptsAbsent }} 120,36 0,36" fill="rgba(255,255,255,0.18)" stroke="none"></polyline>
+                            </svg>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card kpi-card kpi-grad kpi-cyan">
+                <div class="card-body">
+                    <div class="kpi-top">
+                        <div class="kpi-label">WFH Hari Ini</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M21 16V8a2 2 0 0 0-2-2h-7l-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2Zm-2 0H5V6h4.17l2 2H19v8Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-end justify-content-between gap-2">
+                        <div class="kpi-value">{{ data_get($dashboard, 'kpi.wfh_today', 0) }}</div>
+                        @if(!empty($ptsWfh))
+                            <span class="kpi-badge">{{ $dashboard['range_days'] }} hari</span>
+                        @endif
+                    </div>
+                    <div class="muted-mini">Jadwal WFH atau absen mobile</div>
+                    @if(!empty($ptsWfh))
+                        <div class="kpi-spark">
+                            <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                                <polyline points="{{ $ptsWfh }}" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                                <polyline points="{{ $ptsWfh }} 120,36 0,36" fill="rgba(255,255,255,0.18)" stroke="none"></polyline>
+                            </svg>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card kpi-card kpi-grad kpi-danger">
+                <div class="card-body">
+                    <div class="kpi-top">
+                        <div class="kpi-label">Koreksi Pending</div>
+                        <span class="kpi-icon">
+                            <svg viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm1 7V3.5L19.5 9H15ZM8 13h8v2H8v-2Zm0 4h8v2H8v-2Zm0-8h5v2H8V9Z" fill="currentColor"/></svg>
+                        </span>
+                    </div>
+                    <div class="kpi-value">{{ data_get($dashboard, 'kpi.pending_corrections', 0) }}</div>
+                    <div class="muted-mini">
+                        <a href="{{ route('leaves.index') }}" class="text-decoration-none">Buka Izin & Koreksi</a>
+                    </div>
+                    <div class="kpi-spark">
+                        <svg viewBox="0 0 120 36" preserveAspectRatio="none">
+                            <path d="M0 28 C 22 18, 38 22, 56 12 C 74 2, 96 14, 120 6 L120 36 L0 36 Z" fill="rgba(255,255,255,0.18)"></path>
+                            <path d="M0 28 C 22 18, 38 22, 56 12 C 74 2, 96 14, 120 6" fill="none" stroke="rgba(255,255,255,0.95)" stroke-width="2.25" stroke-linecap="round"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div></div>
 
     @if(!empty($dashboard))
         <div class="row g-3 mb-3">
             <div class="col-lg-8">
-                <div class="card border-0 shadow-sm">
+                <div class="dash-card">
                     <div class="card-body">
                         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
                             <div>
-                                <div class="fw-semibold">Tren {{ $dashboard['range_days'] }} Hari Terakhir</div>
-                                <div class="text-muted" style="font-size:0.85rem;">Dasar: workday (jadwal) | Garis: jumlah WFH</div>
+                                <div class="fw-semibold d-flex align-items-center gap-2 flex-wrap">
+                                    <span>Tren {{ $dashboard['range_days'] }} Hari Terakhir</span>
+                                    <span class="chip">Klik bar untuk buka rekap harian</span>
+                                </div>
+                                <div class="text-muted" style="font-size:0.85rem;">Stack: hadir/terlambat/belum hadir | Garis: jumlah WFH</div>
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
                                 <form method="get" class="d-flex align-items-center gap-1">
@@ -131,11 +342,29 @@
                             $maxVal = max(1, (int) ($dashboard['chart_max'] ?? 1));
                         @endphp
 
-                        <div class="w-100" style="overflow-x:auto;">
+                        <div class="chart-wrap w-100" style="overflow-x:auto;">
                             <svg viewBox="0 0 {{ $w }} {{ $h }}" style="min-width: 680px; width:100%; height: 260px;">
+                                <defs>
+                                    <linearGradient id="gradAbsent" x1="0" x2="0" y1="0" y2="1">
+                                        <stop offset="0%" stop-color="#cbd5e1"></stop>
+                                        <stop offset="100%" stop-color="#e2e8f0"></stop>
+                                    </linearGradient>
+                                    <linearGradient id="gradPresent" x1="0" x2="0" y1="0" y2="1">
+                                        <stop offset="0%" stop-color="#34d399"></stop>
+                                        <stop offset="100%" stop-color="#10b981"></stop>
+                                    </linearGradient>
+                                    <linearGradient id="gradLate" x1="0" x2="0" y1="0" y2="1">
+                                        <stop offset="0%" stop-color="#fbbf24"></stop>
+                                        <stop offset="100%" stop-color="#f59e0b"></stop>
+                                    </linearGradient>
+                                    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+                                        <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.12"></feDropShadow>
+                                    </filter>
+                                </defs>
+
                                 @for($i = 0; $i <= 4; $i++)
                                     @php $y = $padTop + ($chartH * ($i / 4)); @endphp
-                                    <line x1="{{ $padX }}" y1="{{ $y }}" x2="{{ $w - $padX }}" y2="{{ $y }}" stroke="#e9ecef" stroke-width="1"></line>
+                                    <line x1="{{ $padX }}" y1="{{ $y }}" x2="{{ $w - $padX }}" y2="{{ $y }}" stroke="#e2e8f0" stroke-width="1"></line>
                                 @endfor
 
                                 @php
@@ -159,17 +388,17 @@
                                     @endphp
                                     <g class="trend-day" data-date="{{ $d['date'] }}" style="cursor: pointer;">
                                         <title>{{ $d['date'] }} | Workday: {{ $d['workday'] ?? 0 }} | Hadir: {{ $d['present'] ?? 0 }} | Terlambat: {{ $d['late'] ?? 0 }} | Belum Hadir: {{ $d['absent'] ?? 0 }} | WFH: {{ $d['wfh'] ?? 0 }}</title>
-                                        <rect x="{{ $x }}" y="{{ $yAbsent }}" width="{{ $barW }}" height="{{ $hAbsent }}" fill="#adb5bd" rx="3"></rect>
-                                        <rect x="{{ $x }}" y="{{ $yPresent }}" width="{{ $barW }}" height="{{ $hPresent }}" fill="#198754" rx="3"></rect>
-                                        <rect x="{{ $x }}" y="{{ $yLate }}" width="{{ $barW }}" height="{{ $hLate }}" fill="#fd7e14" rx="3"></rect>
+                                        <rect x="{{ $x }}" y="{{ $yAbsent }}" width="{{ $barW }}" height="{{ $hAbsent }}" fill="url(#gradAbsent)" rx="7"></rect>
+                                        <rect x="{{ $x }}" y="{{ $yPresent }}" width="{{ $barW }}" height="{{ $hPresent }}" fill="url(#gradPresent)" rx="7"></rect>
+                                        <rect x="{{ $x }}" y="{{ $yLate }}" width="{{ $barW }}" height="{{ $hLate }}" fill="url(#gradLate)" rx="7"></rect>
                                         @if($showLabel)
-                                            <text x="{{ $cx }}" y="{{ $h - 20 }}" text-anchor="middle" font-size="11" fill="#6c757d">{{ $d['label'] }}</text>
+                                            <text x="{{ $cx }}" y="{{ $h - 20 }}" text-anchor="middle" font-size="11" fill="#64748b">{{ $d['label'] }}</text>
                                         @endif
                                         <rect x="{{ $x }}" y="{{ $padTop }}" width="{{ $barW }}" height="{{ $chartH }}" fill="transparent"></rect>
                                     </g>
                                 @endforeach
 
-                                <polyline points="{{ implode(' ', $points) }}" fill="none" stroke="#0d6efd" stroke-width="2"></polyline>
+                                <polyline points="{{ implode(' ', $points) }}" fill="none" stroke="#0ea5e9" stroke-width="2.5" filter="url(#softShadow)"></polyline>
                                 @foreach($trend as $i => $d)
                                     @php
                                         $x = $padX + ($i * ($barW + $gap));
@@ -178,7 +407,7 @@
                                         $cx = $x + ($barW / 2);
                                         $yWfh = $bottom - (($d['wfh'] ?? 0) * $scale);
                                     @endphp
-                                    <circle cx="{{ $cx }}" cy="{{ $yWfh }}" r="2.5" fill="#0d6efd"></circle>
+                                    <circle cx="{{ $cx }}" cy="{{ $yWfh }}" r="3" fill="#0ea5e9"></circle>
                                 @endforeach
                             </svg>
                         </div>
@@ -187,21 +416,89 @@
             </div>
 
             <div class="col-lg-4">
-                <div class="card border-0 shadow-sm mb-3">
+                @php
+                    $presentToday = (int) ($summary['present_today'] ?? 0);
+                    $lateToday = (int) ($summary['late_today'] ?? 0);
+                    $absentToday = (int) ($summary['absent_today'] ?? 0);
+                    $presentOnTimeToday = max(0, $presentToday - $lateToday);
+                    $totalToday = max(1, $presentOnTimeToday + $lateToday + $absentToday);
+                    $attRate = (int) round((($presentOnTimeToday + $lateToday) / $totalToday) * 100);
+                    $r = 58;
+                    $circ = 2 * 3.141592653589793 * $r;
+                    $seg1 = ($presentOnTimeToday / $totalToday) * $circ;
+                    $seg2 = ($lateToday / $totalToday) * $circ;
+                    $seg3 = ($absentToday / $totalToday) * $circ;
+                @endphp
+                <div class="dash-card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="fw-semibold">Komposisi Hari Ini</div>
+                                <div class="text-muted" style="font-size:0.85rem;">Hadir tepat waktu, terlambat, dan belum hadir</div>
+                            </div>
+                            <span class="chip">{{ $attRate }}% hadir</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mt-3">
+                            <svg viewBox="0 0 160 160" width="160" height="160">
+                                <defs>
+                                    <filter id="ringShadow" x="-20%" y="-20%" width="140%" height="140%">
+                                        <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.12"></feDropShadow>
+                                    </filter>
+                                </defs>
+                                <g transform="rotate(-90 80 80)" filter="url(#ringShadow)">
+                                    <circle cx="80" cy="80" r="{{ $r }}" stroke="#e2e8f0" stroke-width="16" fill="none"></circle>
+                                    <circle cx="80" cy="80" r="{{ $r }}" stroke="#10b981" stroke-width="16" fill="none"
+                                            stroke-linecap="round"
+                                            stroke-dasharray="{{ $seg1 }} {{ $circ }}"
+                                            stroke-dashoffset="0"></circle>
+                                    <circle cx="80" cy="80" r="{{ $r }}" stroke="#f59e0b" stroke-width="16" fill="none"
+                                            stroke-linecap="round"
+                                            stroke-dasharray="{{ $seg2 }} {{ $circ }}"
+                                            stroke-dashoffset="{{ -$seg1 }}"></circle>
+                                    <circle cx="80" cy="80" r="{{ $r }}" stroke="#94a3b8" stroke-width="16" fill="none"
+                                            stroke-linecap="round"
+                                            stroke-dasharray="{{ $seg3 }} {{ $circ }}"
+                                            stroke-dashoffset="{{ -($seg1 + $seg2) }}"></circle>
+                                </g>
+                                <circle cx="80" cy="80" r="40" fill="#ffffff"></circle>
+                                <text x="80" y="78" text-anchor="middle" font-size="28" font-weight="800" fill="#0f172a">{{ $attRate }}%</text>
+                                <text x="80" y="102" text-anchor="middle" font-size="12" fill="#64748b">Kehadiran</text>
+                            </svg>
+                            <div class="flex-grow-1">
+                                <div class="d-flex flex-column gap-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="svg-dot"><i style="background:#10b981;"></i> Hadir Tepat</span>
+                                        <span class="fw-semibold">{{ $presentOnTimeToday }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="svg-dot"><i style="background:#f59e0b;"></i> Terlambat</span>
+                                        <span class="fw-semibold">{{ $lateToday }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="svg-dot"><i style="background:#94a3b8;"></i> Belum Hadir</span>
+                                        <span class="fw-semibold">{{ $absentToday }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-card mb-3">
                     <div class="card-body">
                         <div class="fw-semibold mb-2">Butuh Tindakan (Hari Ini)</div>
                         <div class="d-flex flex-column gap-2">
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Belum checkout</span>
-                                <span class="badge bg-warning text-dark">{{ $dashboard['kpi']['missing_checkout_today'] ?? 0 }}</span>
+                                <span class="badge bg-warning text-dark">{{ data_get($dashboard, 'kpi.missing_checkout_today', 0) }}</span>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Foto masuk kosong</span>
-                                <span class="badge bg-secondary">{{ $dashboard['kpi']['missing_selfie_in_today'] ?? 0 }}</span>
+                                <span class="badge bg-secondary">{{ data_get($dashboard, 'kpi.missing_selfie_in_today', 0) }}</span>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <span class="text-muted">Foto pulang kosong</span>
-                                <span class="badge bg-secondary">{{ $dashboard['kpi']['missing_selfie_out_today'] ?? 0 }}</span>
+                                <span class="badge bg-secondary">{{ data_get($dashboard, 'kpi.missing_selfie_out_today', 0) }}</span>
                             </div>
                         </div>
                         <div class="mt-3">
@@ -210,7 +507,7 @@
                     </div>
                 </div>
 
-                <div class="card border-0 shadow-sm">
+                <div class="dash-card">
                     <div class="card-body">
                         <div class="fw-semibold mb-2">Antrian Cepat</div>
                         <div class="list-group list-group-flush">
