@@ -7,8 +7,10 @@ use App\Models\Employee;
 use App\Models\EmployeeSchedule;
 use App\Services\PerformanceCalculationService;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PerformancePageController extends Controller
@@ -24,6 +26,7 @@ class PerformancePageController extends Controller
     {
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
+        $isSuperAdmin = $user && $user->isSuperAdmin();
 
         $now = Carbon::now();
 
@@ -45,6 +48,8 @@ class PerformancePageController extends Controller
             'late_today' => 0,
             'absent_today' => 0,
         ];
+
+        $dashboard = null;
 
         if ($isAdmin) {
             $results = $this->service->calculate($year, $month, $employeeIds);
@@ -72,6 +77,17 @@ class PerformancePageController extends Controller
                 'late_today' => $lateToday,
                 'absent_today' => $absentToday,
             ];
+
+            $rangeDays = (int) $request->input('range_days', 14);
+            if ($rangeDays < 7) {
+                $rangeDays = 7;
+            }
+            if ($rangeDays > 31) {
+                $rangeDays = 31;
+            }
+
+            $dashboard = $this->buildAdminDashboard($today, $rangeDays, $results, $employeeIds);
+            $dashboard['is_super_admin'] = $isSuperAdmin;
         } else {
             $selfEmployee = null;
             if ($user) {
@@ -115,7 +131,165 @@ class PerformancePageController extends Controller
             'month' => $month,
             'employeeId' => $employeeId,
             'summary' => $summary,
+            'dashboard' => $dashboard,
         ]);
+    }
+
+    private function buildAdminDashboard(Carbon $today, int $rangeDays, $results, ?array $employeeIds): array
+    {
+        $start = $today->copy()->subDays($rangeDays - 1)->toDateString();
+        $end = $today->toDateString();
+
+        $scheduleQuery = EmployeeSchedule::query()
+            ->whereBetween('date', [$start, $end]);
+
+        $attendanceQuery = Attendance::query()
+            ->whereBetween('date', [$start, $end]);
+
+        if ($employeeIds !== null) {
+            $scheduleQuery->whereIn('employee_id', $employeeIds);
+            $attendanceQuery->whereIn('employee_id', $employeeIds);
+        }
+
+        $workdayCounts = (clone $scheduleQuery)
+            ->selectRaw('date, count(*) as c')
+            ->where('status', 'workday')
+            ->groupBy('date')
+            ->pluck('c', 'date')
+            ->all();
+
+        $lateCounts = (clone $attendanceQuery)
+            ->selectRaw('date, count(*) as c')
+            ->where('status', 'late')
+            ->groupBy('date')
+            ->pluck('c', 'date')
+            ->all();
+
+        $presentNonLateCounts = (clone $attendanceQuery)
+            ->selectRaw('date, count(*) as c')
+            ->whereNotNull('check_in')
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'late');
+            })
+            ->groupBy('date')
+            ->pluck('c', 'date')
+            ->all();
+
+        $wfhScheduleRows = (clone $scheduleQuery)
+            ->where('is_wfh', true)
+            ->get(['date', 'employee_id'])
+            ->groupBy(fn ($r) => $r->date->toDateString());
+
+        $mobileAttendanceRows = (clone $attendanceQuery)
+            ->where('method', 'mobile')
+            ->get(['date', 'employee_id'])
+            ->groupBy(fn ($r) => $r->date->toDateString());
+
+        $period = CarbonPeriod::create($start, $end);
+
+        $trend = [];
+        $chartMax = 0;
+
+        foreach ($period as $date) {
+            $dateKey = $date->toDateString();
+            $workday = (int) ($workdayCounts[$dateKey] ?? 0);
+
+            $late = (int) ($lateCounts[$dateKey] ?? 0);
+            $presentNonLate = (int) ($presentNonLateCounts[$dateKey] ?? 0);
+
+            $late = min($late, $workday);
+            $present = min($presentNonLate, max(0, $workday - $late));
+            $absent = max(0, $workday - ($late + $present));
+
+            $wfhIds = [];
+            foreach (($wfhScheduleRows[$dateKey] ?? collect()) as $row) {
+                $wfhIds[$row->employee_id] = true;
+            }
+            foreach (($mobileAttendanceRows[$dateKey] ?? collect()) as $row) {
+                $wfhIds[$row->employee_id] = true;
+            }
+            $wfh = count($wfhIds);
+
+            $chartMax = max($chartMax, $workday, $wfh);
+
+            $trend[] = [
+                'date' => $dateKey,
+                'label' => $date->translatedFormat('d M'),
+                'workday' => $workday,
+                'present' => $present,
+                'late' => $late,
+                'absent' => $absent,
+                'wfh' => $wfh,
+            ];
+        }
+
+        $todayAttendanceQuery = Attendance::query()
+            ->whereDate('date', $today->toDateString())
+            ->with('employee');
+
+        if ($employeeIds !== null) {
+            $todayAttendanceQuery->whereIn('employee_id', $employeeIds);
+        }
+
+        $todayAttendances = $todayAttendanceQuery->get();
+
+        $pendingCorrectionsCount = Attendance::query()
+            ->when($employeeIds !== null, fn ($q) => $q->whereIn('employee_id', $employeeIds))
+            ->where('correction_status', 'pending')
+            ->count();
+
+        $missingCheckout = $todayAttendances
+            ->filter(fn ($a) => $a->check_in !== null && $a->check_out === null)
+            ->values();
+
+        $missingSelfieIn = $todayAttendances
+            ->filter(function ($a) {
+                if ($a->check_in === null) {
+                    return false;
+                }
+                $notes = $a->notes;
+                return ! (is_string($notes) && Str::contains($notes, '/'));
+            })
+            ->values();
+
+        $missingSelfieOut = $todayAttendances
+            ->filter(fn ($a) => $a->check_out !== null && empty($a->selfie_path_out))
+            ->values();
+
+        $topLate = collect($results)
+            ->sortByDesc('late_count')
+            ->take(8)
+            ->values()
+            ->all();
+
+        $topAlpa = collect($results)
+            ->sortByDesc('alpa_count')
+            ->take(8)
+            ->values()
+            ->all();
+
+        return [
+            'range_days' => $rangeDays,
+            'chart_max' => max(1, $chartMax),
+            'trend' => $trend,
+            'kpi' => [
+                'wfh_today' => (int) (($trend[count($trend) - 1]['wfh'] ?? 0)),
+                'pending_corrections' => $pendingCorrectionsCount,
+                'missing_checkout_today' => $missingCheckout->count(),
+                'missing_selfie_in_today' => $missingSelfieIn->count(),
+                'missing_selfie_out_today' => $missingSelfieOut->count(),
+            ],
+            'needs_action' => [
+                'missing_checkout' => $missingCheckout->take(8)->all(),
+                'missing_selfie_in' => $missingSelfieIn->take(8)->all(),
+                'missing_selfie_out' => $missingSelfieOut->take(8)->all(),
+            ],
+            'top' => [
+                'late' => $topLate,
+                'alpa' => $topAlpa,
+            ],
+            'today' => $today->toDateString(),
+        ];
     }
 
     public function export(Request $request): StreamedResponse
