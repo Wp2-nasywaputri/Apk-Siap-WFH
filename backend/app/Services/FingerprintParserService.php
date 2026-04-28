@@ -16,25 +16,61 @@ class FingerprintParserService
         $path = $file->getRealPath();
 
         if ($path === false) {
-            return [];
+            return [
+                'summary' => [],
+                'skipped' => [
+                    'invalid_rows' => 0,
+                    'unknown_employee_rows' => 0,
+                    'unknown_employee_ids' => [],
+                ],
+            ];
         }
 
         $handle = fopen($path, 'r');
 
         if ($handle === false) {
-            return [];
+            return [
+                'summary' => [],
+                'skipped' => [
+                    'invalid_rows' => 0,
+                    'unknown_employee_rows' => 0,
+                    'unknown_employee_ids' => [],
+                ],
+            ];
         }
 
         $allLogs = [];
+        $knownEmployeeExists = [];
+        $unknownEmployeeIds = [];
+        $skippedInvalidRows = 0;
+        $skippedUnknownEmployeeRows = 0;
 
         while (($line = fgets($handle)) !== false) {
             $line = trim($line);
             if ($line === '') continue;
 
             $parsed = $this->parseLine($line);
-            if ($parsed === null) continue;
+            if ($parsed === null) {
+                $skippedInvalidRows++;
+                continue;
+            }
 
             [$employeeId, $datetime, $deviceId, $rawData, $eventType] = $parsed;
+
+            if ($employeeId <= 0) {
+                $skippedInvalidRows++;
+                continue;
+            }
+
+            if (! array_key_exists($employeeId, $knownEmployeeExists)) {
+                $knownEmployeeExists[$employeeId] = Employee::whereKey($employeeId)->exists();
+            }
+
+            if (! $knownEmployeeExists[$employeeId]) {
+                $skippedUnknownEmployeeRows++;
+                $unknownEmployeeIds[$employeeId] = ($unknownEmployeeIds[$employeeId] ?? 0) + 1;
+                continue;
+            }
 
             FingerprintLog::create([
                 'employee_id' => $employeeId,
@@ -189,7 +225,14 @@ class FingerprintParserService
             }
         }
 
-        return $summary;
+        return [
+            'summary' => $summary,
+            'skipped' => [
+                'invalid_rows' => $skippedInvalidRows,
+                'unknown_employee_rows' => $skippedUnknownEmployeeRows,
+                'unknown_employee_ids' => $unknownEmployeeIds,
+            ],
+        ];
     }
 
     protected function parseLine(string $line): ?array

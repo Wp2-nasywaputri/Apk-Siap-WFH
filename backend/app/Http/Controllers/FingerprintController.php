@@ -22,7 +22,9 @@ class FingerprintController extends Controller
             'file' => ['required', 'file', 'mimes:csv,txt'],
         ]);
 
-        $summary = $this->parser->parseCsv($data['file']);
+        $result = $this->parser->parseCsv($data['file']);
+        $summary = $result['summary'] ?? [];
+        $skipped = $result['skipped'] ?? null;
 
         $employeeIds = collect($summary)->pluck('employee_id')->filter()->unique()->all();
 
@@ -46,6 +48,7 @@ class FingerprintController extends Controller
         return response()->json([
             'message' => 'Fingerprint logs imported successfully',
             'preview' => $preview,
+            'skipped' => $skipped,
         ]);
     }
 }

@@ -16,6 +16,7 @@ use App\Models\EmployeeViolationHistory;
 use App\Models\ScheduleTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Barryvdh\DomPDF\Facade\Pdf;
 use ZipArchive;
@@ -287,7 +288,11 @@ class EmployeePageController extends Controller
         if (!isset($data['status'])) {
             $data['status'] = 'active';
         }
-        $data['is_ios_user'] = $request->boolean('is_ios_user');
+        if (Schema::hasColumn('employees', 'is_ios_user')) {
+            $data['is_ios_user'] = $request->boolean('is_ios_user');
+        } else {
+            unset($data['is_ios_user']);
+        }
 
         if ($request->hasFile('photo')) {
             $data['photo_path'] = $request->file('photo')->store('pegawai/foto', 'public');
@@ -434,7 +439,7 @@ class EmployeePageController extends Controller
         if (! isset($data['status'])) {
             $data['status'] = 'active';
         }
-        if ($isAdmin) {
+        if ($isAdmin && Schema::hasColumn('employees', 'is_ios_user')) {
             $data['is_ios_user'] = $request->boolean('is_ios_user');
         } else {
             unset($data['is_ios_user']);

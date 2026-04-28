@@ -27,7 +27,9 @@ class FingerprintImportPageController extends Controller
             'file' => ['required', 'file', 'mimes:csv,txt'],
         ]);
 
-        $summary = $this->parser->parseCsv($data['file']);
+        $result = $this->parser->parseCsv($data['file']);
+        $summary = $result['summary'] ?? [];
+        $skipped = $result['skipped'] ?? null;
 
         $employeeIds = collect($summary)->pluck('employee_id')->filter()->unique()->all();
 
@@ -50,7 +52,7 @@ class FingerprintImportPageController extends Controller
 
         return view('fingerprint.import', [
             'rows' => $rows,
+            'skipped' => $skipped,
         ]);
     }
 }
-

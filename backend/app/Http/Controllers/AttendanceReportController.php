@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceReportController extends Controller
 {
@@ -483,32 +484,462 @@ class AttendanceReportController extends Controller
             ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
-            
-        $callback = function() use ($date, $employees, $attendances) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ["REKAP PRESENSI WFH HARIAN"]);
-            fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
-            fputcsv($file, ["Tanggal:", $date]);
-            fputcsv($file, []);
-            fputcsv($file, ["NO", "NAMA PEGAWAI", "JAM MASUK", "JAM PULANG", "LOKASI MASUK (ALAMAT)", "LOKASI PULANG (ALAMAT)"]);
-            
-            foreach ($employees as $index => $emp) {
-                $att = $attendances->get($emp->id);
-                fputcsv($file, [
-                    $index + 1,
-                    $emp->name,
-                    $att?->check_in?->format('H:i') ?? '-',
-                    $att?->check_out?->format('H:i') ?? '-',
-                    $att?->address ?? '-',
-                    $att?->address_out ?? '-',
-                ]);
+
+        $leaves = LeaveRequest::where('date', $date)
+            ->where('status', 'approved')
+            ->whereIn('employee_id', $allWfhIds)
+            ->with('type')
+            ->get()
+            ->keyBy('employee_id');
+
+        $mapLeaveStatus = function (LeaveRequest $leave): string {
+            $leaveName = strtoupper($leave->type?->name ?? '');
+
+            if (str_contains($leaveName, 'SAKIT')) {
+                return 'SAKIT';
             }
-            fclose($file);
+            if (str_contains($leaveName, 'LUPA ABSEN MASUK')) {
+                return 'TIDAK ABSEN MASUK';
+            }
+            if (str_contains($leaveName, 'LUPA ABSEN PULANG')) {
+                return 'TIDAK ABSEN PULANG';
+            }
+            if (str_contains($leaveName, 'MASUK TERLAMBAT')) {
+                return 'IZIN MASUK TERLAMBAT';
+            }
+            if (str_contains($leaveName, 'PULANG CEPAT')) {
+                return 'PULANG CEPAT';
+            }
+            if (str_contains($leaveName, 'IZIN')) {
+                return 'IZIN';
+            }
+            if (str_contains($leaveName, 'CUTI')) {
+                return 'CUTI';
+            }
+            if (str_contains($leaveName, 'TANPA')) {
+                return 'TANPA KETERANGAN';
+            }
+            if (str_contains($leaveName, 'DINAS')) {
+                return 'DL';
+            }
+
+            return $leaveName !== '' ? $leaveName : 'IZIN';
+        };
+            
+        $rows = $employees->map(function ($emp) use ($attendances, $leaves, $mapLeaveStatus) {
+            $att = $attendances->get($emp->id);
+            $leave = $leaves->get($emp->id);
+
+            $isIos = (bool) ($emp->is_ios_user ?? false);
+
+            $status = 'absent';
+            if ($leave) {
+                $status = $mapLeaveStatus($leave);
+            } elseif (! $att) {
+                $status = 'absent';
+            } else {
+                $checkIn = $att->check_in;
+                $checkOut = $att->check_out;
+
+                if ($isIos) {
+                    $reasonText = strtolower((string) ($att->correction_reason ?? ''));
+                    $notesText = strtolower((string) (($att->admin_notes ?: ($att->notes && !str_contains($att->notes, '/') ? $att->notes : '')) ?? ''));
+
+                    $verifManual = str_contains($reasonText, 'verifikasi') && str_contains($reasonText, 'manual');
+                    if (! $verifManual) {
+                        $verifManual = str_contains($notesText, 'verifikasi') && str_contains($notesText, 'manual');
+                    }
+
+                    if ($verifManual) {
+                        $noZoomIn = (str_contains($notesText, 'zoom masuk') && (str_contains($notesText, 'tidak') || str_contains($notesText, 'tdk') || str_contains($notesText, 'gak') || str_contains($notesText, 'nggak') || str_contains($notesText, 'tidak ikut')));
+                        $noZoomOut = (str_contains($notesText, 'zoom pulang') && (str_contains($notesText, 'tidak') || str_contains($notesText, 'tdk') || str_contains($notesText, 'gak') || str_contains($notesText, 'nggak') || str_contains($notesText, 'tidak ikut')));
+
+                        if ($noZoomIn) {
+                            $checkIn = null;
+                        }
+                        if ($noZoomOut) {
+                            $checkOut = null;
+                        }
+                    }
+                }
+
+                if ($checkIn && ! $checkOut) {
+                    $status = 'TIDAK ABSEN PULANG';
+                } elseif (! $checkIn && $checkOut) {
+                    $status = 'TIDAK ABSEN MASUK';
+                } elseif (! $checkIn && ! $checkOut) {
+                    $status = 'absent';
+                } else {
+                    $status = $att->status ?? 'present';
+                }
+            }
+
+            $freeText = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : null);
+            $reason = $att?->correction_reason;
+
+            $notesLines = [];
+            if ($isIos) {
+                $notesLines[] = 'Pengguna IOS';
+            }
+            if (is_string($reason)) {
+                $reason = trim($reason);
+                if ($reason !== '') {
+                    $notesLines[] = 'Alasan Koreksi: ' . $reason;
+                }
+            }
+            if (is_string($freeText)) {
+                $freeText = trim($freeText);
+                if ($freeText !== '' && $freeText !== '-') {
+                    $notesLines[] = $isIos ? ('Keterangan IOS: ' . $freeText) : $freeText;
+                }
+            }
+
+            $notesLines = array_values(array_unique(array_map(fn ($v) => trim((string) $v), $notesLines)));
+
+            return [
+                'name' => $emp->name,
+                'check_in' => $att?->check_in?->format('H:i'),
+                'check_out' => $att?->check_out?->format('H:i'),
+                'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
+                'photo_out' => $att?->selfie_path_out,
+                'status' => $status,
+                'notes_lines' => $notesLines,
+            ];
+        })->values()->all();
+
+        $xlsxPath = $this->buildWfhDailyXlsx($date, $rows);
+        $fileName = 'rekap_wfh_harian_' . $date . '.xlsx';
+
+        return response()->streamDownload(function () use ($xlsxPath) {
+            readfile($xlsxPath);
+            @unlink($xlsxPath);
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function buildWfhDailyXlsx(string $date, array $rows): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'wfh_daily_');
+        $xlsxPath = $tmp . '.xlsx';
+        @unlink($tmp);
+
+        $publicDisk = Storage::disk('public');
+        $resolvePublicPath = function (?string $relativePath) use ($publicDisk): ?string {
+            if (! $relativePath) {
+                return null;
+            }
+            try {
+                $fullPath = $publicDisk->path($relativePath);
+            } catch (\Throwable $e) {
+                return null;
+            }
+            return is_file($fullPath) ? $fullPath : null;
         };
 
-        return response()->streamDownload($callback, 'rekap_wfh_harian_' . $date . '.csv', [
-            'Content-Type' => 'text/csv',
+        $images = [];
+        foreach ($rows as $i => $row) {
+            $inPath = $resolvePublicPath($row['photo_in'] ?? null);
+            $outPath = $resolvePublicPath($row['photo_out'] ?? null);
+
+            $images[] = [
+                'rowIndex' => $i,
+                'kind' => 'in',
+                'path' => $inPath,
+            ];
+            $images[] = [
+                'rowIndex' => $i,
+                'kind' => 'out',
+                'path' => $outPath,
+            ];
+        }
+
+        $images = array_values(array_filter($images, function (array $img) {
+            if (! isset($img['path']) || ! is_string($img['path']) || $img['path'] === '') {
+                return false;
+            }
+            $ext = strtolower(pathinfo($img['path'], PATHINFO_EXTENSION));
+            return in_array($ext, ['jpg', 'jpeg', 'png', 'gif'], true);
+        }));
+
+        $zip = new \ZipArchive();
+        $ok = $zip->open($xlsxPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        if ($ok !== true) {
+            throw new \RuntimeException('Gagal membuat file Excel.');
+        }
+
+        $escape = function (string $value): string {
+            return htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        };
+
+        $sheetName = 'WFH Harian';
+        $headers = ['NO', 'NAMA PEGAWAI', 'JAM MASUK', 'JAM PULANG', 'FOTO MASUK', 'FOTO PULANG', 'STATUS KEHADIRAN', 'KETERANGAN'];
+
+        $title1 = 'REKAP PRESENSI WFH HARIAN';
+        $title2 = 'BAWASLU KABUPATEN MAJALENGKA';
+        $title3 = 'Tanggal: ' . Carbon::parse($date)->translatedFormat('d F Y');
+
+        $startHeaderRow = 5;
+        $startDataRow = 6;
+        $lastRow = $startDataRow + max(0, count($rows) - 1);
+
+        $colsXml = implode('', [
+            '<col min="1" max="1" width="5" customWidth="1"/>',
+            '<col min="2" max="2" width="30" customWidth="1"/>',
+            '<col min="3" max="3" width="10" customWidth="1"/>',
+            '<col min="4" max="4" width="10" customWidth="1"/>',
+            '<col min="5" max="5" width="12" customWidth="1"/>',
+            '<col min="6" max="6" width="12" customWidth="1"/>',
+            '<col min="7" max="7" width="18" customWidth="1"/>',
+            '<col min="8" max="8" width="55" customWidth="1"/>',
         ]);
+
+        $cellInline = function (string $ref, string $text, int $styleIndex): string {
+            $t = htmlspecialchars($text, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+            return '<c r="' . $ref . '" t="inlineStr" s="' . $styleIndex . '"><is><t xml:space="preserve">' . $t . '</t></is></c>';
+        };
+
+        $cellNumber = function (string $ref, int $value, int $styleIndex): string {
+            return '<c r="' . $ref . '" t="n" s="' . $styleIndex . '"><v>' . $value . '</v></c>';
+        };
+
+        $rowXml = [];
+        $rowXml[] = '<row r="1" ht="20" customHeight="1">' . $cellInline('A1', $title1, 1) . '</row>';
+        $rowXml[] = '<row r="2" ht="18" customHeight="1">' . $cellInline('A2', $title2, 2) . '</row>';
+        $rowXml[] = '<row r="3" ht="18" customHeight="1">' . $cellInline('A3', $title3, 2) . '</row>';
+        $rowXml[] = '<row r="4" ht="10" customHeight="1"></row>';
+
+        $headerCells = [];
+        foreach ($headers as $i => $h) {
+            $col = chr(ord('A') + $i);
+            $headerCells[] = $cellInline($col . $startHeaderRow, $h, 3);
+        }
+        $rowXml[] = '<row r="' . $startHeaderRow . '" ht="18" customHeight="1">' . implode('', $headerCells) . '</row>';
+
+        foreach ($rows as $idx => $row) {
+            $excelRow = $startDataRow + $idx;
+            $r = [];
+
+            $r[] = $cellNumber('A' . $excelRow, $idx + 1, 5);
+            $r[] = $cellInline('B' . $excelRow, (string) ($row['name'] ?? ''), 4);
+            $r[] = $cellInline('C' . $excelRow, (string) ($row['check_in'] ?? '-'), 5);
+            $r[] = $cellInline('D' . $excelRow, (string) ($row['check_out'] ?? '-'), 5);
+
+            $r[] = $cellInline('E' . $excelRow, ($row['photo_in'] ?? null) ? '' : '-', 5);
+            $r[] = $cellInline('F' . $excelRow, ($row['photo_out'] ?? null) ? '' : '-', 5);
+
+            $status = strtoupper((string) ($row['status'] ?? ''));
+            if ($status === 'PRESENT') {
+                $status = 'HADIR';
+            } elseif ($status === 'LATE') {
+                $status = 'TERLAMBAT';
+            } elseif ($status === 'ABSENT') {
+                $status = 'ALPA';
+            }
+
+            $r[] = $cellInline('G' . $excelRow, $status !== '' ? $status : '-', 5);
+
+            $notesLines = $row['notes_lines'] ?? [];
+            $notesText = '-';
+            if (is_array($notesLines) && count($notesLines) > 0) {
+                $notesText = implode("\n", array_map(fn ($v) => (string) $v, $notesLines));
+            }
+            $r[] = $cellInline('H' . $excelRow, $notesText, 4);
+
+            $rowXml[] = '<row r="' . $excelRow . '" ht="45" customHeight="1">' . implode('', $r) . '</row>';
+        }
+
+        $hasImages = count($images) > 0;
+        $drawingRid = $hasImages ? '<drawing r:id="rId1"/>' : '';
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<dimension ref="A1:H' . max(5, $lastRow) . '"/>'
+            . '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            . '<sheetFormatPr defaultRowHeight="15"/>'
+            . '<cols>' . $colsXml . '</cols>'
+            . '<sheetData>' . implode('', $rowXml) . '</sheetData>'
+            . '<mergeCells count="3">'
+            . '<mergeCell ref="A1:H1"/>'
+            . '<mergeCell ref="A2:H2"/>'
+            . '<mergeCell ref="A3:H3"/>'
+            . '</mergeCells>'
+            . $drawingRid
+            . '</worksheet>';
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="3">'
+            . '<font><sz val="9"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="12"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="9"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '</fonts>'
+            . '<fills count="3">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="6">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $contentTypes = [
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+            '<Default Extension="xml" ContentType="application/xml"/>',
+            '<Default Extension="png" ContentType="image/png"/>',
+            '<Default Extension="jpg" ContentType="image/jpeg"/>',
+            '<Default Extension="jpeg" ContentType="image/jpeg"/>',
+            '<Default Extension="gif" ContentType="image/gif"/>',
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+            '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+            '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
+        ];
+        if ($hasImages) {
+            $contentTypes[] = '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>';
+        }
+        $contentTypes[] = '</Types>';
+        $contentTypesXml = implode('', $contentTypes);
+
+        $relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+            . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+            . '</Relationships>';
+
+        $workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets>'
+            . '<sheet name="' . $escape($sheetName) . '" sheetId="1" r:id="rId1"/>'
+            . '</sheets>'
+            . '</workbook>';
+
+        $workbookRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+
+        $coreXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+            . 'xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            . 'xmlns:dcterms="http://purl.org/dc/terms/" '
+            . 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+            . '<dc:title>' . $escape($title1) . '</dc:title>'
+            . '<dc:creator>Absensi</dc:creator>'
+            . '<cp:lastModifiedBy>Absensi</cp:lastModifiedBy>'
+            . '<dcterms:created xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:created>'
+            . '<dcterms:modified xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:modified>'
+            . '</cp:coreProperties>';
+
+        $appXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
+            . 'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+            . '<Application>Absensi</Application>'
+            . '</Properties>';
+
+        $zip->addFromString('[Content_Types].xml', $contentTypesXml);
+        $zip->addFromString('_rels/.rels', $relsXml);
+        $zip->addFromString('docProps/core.xml', $coreXml);
+        $zip->addFromString('docProps/app.xml', $appXml);
+        $zip->addFromString('xl/workbook.xml', $workbookXml);
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+
+        if ($hasImages) {
+            $sheetRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
+                . '</Relationships>';
+            $zip->addFromString('xl/worksheets/_rels/sheet1.xml.rels', $sheetRelsXml);
+
+            $drawingRels = [];
+            $drawingXmlParts = [];
+
+            $drawingXmlParts[] = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+            $drawingXmlParts[] = '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+                . 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+                . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">';
+
+            $emuPerPixel = 9525;
+            $imgSizePx = 40;
+            $cx = $imgSizePx * $emuPerPixel;
+            $cy = $imgSizePx * $emuPerPixel;
+
+            $imageCounter = 0;
+            foreach ($images as $img) {
+                $imageCounter++;
+                $rid = 'rId' . $imageCounter;
+
+                $filePath = $img['path'];
+                $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
+                $fileName = 'image' . $imageCounter . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+                $target = '../media/' . $fileName;
+
+                $drawingRels[] = '<Relationship Id="' . $rid . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="' . $escape($target) . '"/>';
+                $zip->addFile($filePath, 'xl/media/' . $fileName);
+
+                $excelRow = $startDataRow + (int) $img['rowIndex'];
+                $row0 = $excelRow - 1;
+                $col0 = $img['kind'] === 'out' ? 5 : 4;
+
+                $id = 1000 + $imageCounter;
+                $name = ($img['kind'] === 'out' ? 'FotoPulang' : 'FotoMasuk') . '_' . $excelRow;
+
+                $drawingXmlParts[] = '<xdr:oneCellAnchor>'
+                    . '<xdr:from>'
+                    . '<xdr:col>' . $col0 . '</xdr:col><xdr:colOff>95250</xdr:colOff>'
+                    . '<xdr:row>' . $row0 . '</xdr:row><xdr:rowOff>95250</xdr:rowOff>'
+                    . '</xdr:from>'
+                    . '<xdr:ext cx="' . $cx . '" cy="' . $cy . '"/>'
+                    . '<xdr:pic>'
+                    . '<xdr:nvPicPr>'
+                    . '<xdr:cNvPr id="' . $id . '" name="' . $escape($name) . '"/>'
+                    . '<xdr:cNvPicPr/>'
+                    . '</xdr:nvPicPr>'
+                    . '<xdr:blipFill>'
+                    . '<a:blip r:embed="' . $rid . '"/>'
+                    . '<a:stretch><a:fillRect/></a:stretch>'
+                    . '</xdr:blipFill>'
+                    . '<xdr:spPr>'
+                    . '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+                    . '</xdr:spPr>'
+                    . '</xdr:pic>'
+                    . '<xdr:clientData/>'
+                    . '</xdr:oneCellAnchor>';
+            }
+
+            $drawingXmlParts[] = '</xdr:wsDr>';
+
+            $zip->addFromString('xl/drawings/drawing1.xml', implode('', $drawingXmlParts));
+            $zip->addFromString('xl/drawings/_rels/drawing1.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . implode('', $drawingRels)
+                . '</Relationships>');
+        }
+
+        $zip->close();
+
+        return $xlsxPath;
     }
 
     public function wfhMonthlyExcel(Request $request)

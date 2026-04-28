@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Schema;
 
 class EmployeeController extends Controller
 {
@@ -43,7 +44,11 @@ class EmployeeController extends Controller
         if (!isset($data['status'])) {
             $data['status'] = 'active';
         }
-        $data['is_ios_user'] = $request->boolean('is_ios_user');
+        if (Schema::hasColumn('employees', 'is_ios_user')) {
+            $data['is_ios_user'] = $request->boolean('is_ios_user');
+        } else {
+            unset($data['is_ios_user']);
+        }
 
         $employee = Employee::create($data);
 
@@ -75,7 +80,11 @@ class EmployeeController extends Controller
         ]);
 
         if (array_key_exists('is_ios_user', $data)) {
-            $data['is_ios_user'] = $request->boolean('is_ios_user');
+            if (Schema::hasColumn('employees', 'is_ios_user')) {
+                $data['is_ios_user'] = $request->boolean('is_ios_user');
+            } else {
+                unset($data['is_ios_user']);
+            }
         }
 
         $employee->update($data);

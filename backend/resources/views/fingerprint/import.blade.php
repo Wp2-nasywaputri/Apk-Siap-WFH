@@ -18,6 +18,25 @@
         <div class="card">
             <div class="card-body">
                 <h2 class="h6 mb-3">Preview Hasil Import</h2>
+                @if(isset($skipped) && is_array($skipped) && (($skipped['invalid_rows'] ?? 0) > 0 || ($skipped['unknown_employee_rows'] ?? 0) > 0))
+                    <div class="alert alert-warning">
+                        @php
+                            $invalid = (int) ($skipped['invalid_rows'] ?? 0);
+                            $unknownRows = (int) ($skipped['unknown_employee_rows'] ?? 0);
+                            $unknownIds = $skipped['unknown_employee_ids'] ?? [];
+                        @endphp
+                        <div><strong>Ada data yang dilewati saat import.</strong></div>
+                        @if($invalid > 0)
+                            <div>- Baris tidak valid: {{ $invalid }}</div>
+                        @endif
+                        @if($unknownRows > 0)
+                            <div>- Baris dengan ID pegawai tidak ditemukan: {{ $unknownRows }}</div>
+                        @endif
+                        @if(is_array($unknownIds) && count($unknownIds) > 0)
+                            <div>- ID pegawai tidak ditemukan: {{ collect($unknownIds)->sortKeys()->map(fn($count, $id) => $id . ' (' . $count . 'x)')->implode(', ') }}</div>
+                        @endif
+                    </div>
+                @endif
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped align-middle">
                         <thead>
@@ -50,4 +69,3 @@
         </div>
     @endisset
 @endsection
-
