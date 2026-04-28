@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\EmployeeSchedule;
+use App\Models\Attendance;
 use App\Models\Holiday;
 use App\Models\WorkShift;
 use Carbon\Carbon;
@@ -306,6 +307,48 @@ class ScheduleMonthlyPageController extends Controller
         return redirect()
             ->route('schedule.monthly.index', ['year' => $year, 'month' => $month])
             ->with('status', 'Jadwal bulanan berhasil disimpan.');
+    }
+
+    public function deleteMonth(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['required', 'integer', 'min:1', 'max:12'],
+            'force' => ['nullable', 'boolean'],
+        ]);
+
+        $year = (int) $data['year'];
+        $month = (int) $data['month'];
+        $force = (bool) ($data['force'] ?? false);
+
+        $start = Carbon::create($year, $month, 1)->startOfMonth()->toDateString();
+        $end = Carbon::create($year, $month, 1)->endOfMonth()->toDateString();
+
+        $hasSchedule = EmployeeSchedule::whereBetween('date', [$start, $end])->exists();
+        if (! $hasSchedule) {
+            return redirect()
+                ->route('schedule.monthly.index', ['year' => $year, 'month' => $month])
+                ->withErrors(['delete' => 'Jadwal Belum di Buat.']);
+        }
+
+        $hasAttendance = Attendance::whereBetween('date', [$start, $end])->exists();
+        if ($hasAttendance && ! $force) {
+            return redirect()
+                ->route('schedule.monthly.index', ['year' => $year, 'month' => $month])
+                ->with('delete_confirm', true)
+                ->with('delete_year', $year)
+                ->with('delete_month', $month);
+        }
+
+        DB::transaction(function () use ($start, $end) {
+            EmployeeSchedule::whereBetween('date', [$start, $end])->delete();
+        });
+
+        return redirect()
+            ->route('schedule.monthly.index', ['year' => $year, 'month' => $month])
+            ->with('status', 'Jadwal bulanan berhasil dihapus.');
     }
 
     private function ensureAdmin(): void

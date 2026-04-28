@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::post('schedule/monthly', [ScheduleMonthlyPageController::class, 'store'])->name('schedule.monthly.store');
     Route::get('schedule/monthly/pdf', [ScheduleMonthlyPageController::class, 'exportPdf'])->name('schedule.monthly.pdf');
     Route::get('schedule/monthly/excel', [ScheduleMonthlyPageController::class, 'exportExcel'])->name('schedule.monthly.excel');
+    Route::post('schedule/monthly/delete', [ScheduleMonthlyPageController::class, 'deleteMonth'])->name('schedule.monthly.delete');
 
     Route::post('employees/{employee}/education-histories', [EmployeePageController::class, 'storeEducation'])->name('employees.education.store');
     Route::put('employees/education-histories/{history}', [EmployeePageController::class, 'updateEducation'])->name('employees.education.update');

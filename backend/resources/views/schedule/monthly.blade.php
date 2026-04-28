@@ -114,8 +114,59 @@
             <a href="{{ route('schedule.monthly.excel', ['year' => $year, 'month' => $month]) }}" class="btn btn-outline-success">
                 <i class="bi bi-file-earmark-excel"></i> Export Excel
             </a>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteScheduleModal">
+                Hapus Jadwal Bulanan
+            </button>
         </div>
     </form>
+
+    @php
+        $deleteConfirm = (bool) session('delete_confirm', false);
+        $deleteYear = (int) session('delete_year', $year);
+        $deleteMonth = (int) session('delete_month', $month);
+    @endphp
+
+    <div class="modal fade" id="deleteScheduleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form method="post" action="{{ route('schedule.monthly.delete') }}">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Hapus Jadwal Bulanan</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if($deleteConfirm)
+                            <div class="alert alert-warning mb-3">
+                                Jadwal Sudah Terlink Dengan Absensi Apakah Anda Yakin mau Menghapus?
+                            </div>
+                        @else
+                            <div class="text-muted mb-3">
+                                Pilih bulan/tahun yang akan dihapus. Jika absensi pada bulan tersebut sudah berjalan, sistem akan meminta konfirmasi.
+                            </div>
+                        @endif
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label">Tahun</label>
+                                <input type="number" name="year" value="{{ $deleteYear }}" class="form-control" min="2000" max="2100" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Bulan</label>
+                                <input type="number" name="month" value="{{ $deleteMonth }}" class="form-control" min="1" max="12" required>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="force" value="{{ $deleteConfirm ? 1 : 0 }}">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger">Hapus</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <script>
         function applyTypeColor(selectEl) {
@@ -168,6 +219,17 @@
                 payload[empId][date] = { t: type, s: shift };
             });
             document.getElementById('schedulePayload').value = JSON.stringify(payload);
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const shouldConfirm = {{ $deleteConfirm ? 'true' : 'false' }};
+            if (shouldConfirm) {
+                const modalEl = document.getElementById('deleteScheduleModal');
+                if (modalEl) {
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                }
+            }
         });
     </script>
 @endsection
