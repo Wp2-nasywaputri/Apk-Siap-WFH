@@ -297,10 +297,25 @@ class AttendanceReportController extends Controller
                 $status = $att->status ?? 'present';
             }
 
-            $notes = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : null);
-            if ((! $notes || $notes === '-') && $isIos && $att?->correction_reason) {
-                $notes = $att->correction_reason;
+            $freeText = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : null);
+            $reason = $att?->correction_reason;
+
+            $parts = [];
+            if (is_string($reason)) {
+                $reason = trim($reason);
+                if ($reason !== '') {
+                    $parts[] = $reason;
+                }
             }
+            if (is_string($freeText)) {
+                $freeText = trim($freeText);
+                if ($freeText !== '' && $freeText !== '-') {
+                    $parts[] = $freeText;
+                }
+            }
+
+            $parts = array_values(array_unique(array_map(fn ($v) => trim((string) $v), $parts)));
+            $notes = count($parts) > 0 ? implode(' | ', $parts) : null;
 
             return [
                 'name' => $emp->name,
