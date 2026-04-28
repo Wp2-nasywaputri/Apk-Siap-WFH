@@ -221,6 +221,14 @@
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
             ->first();
+
+        $signerNameRaw = trim((string) ($kepalaSekretariat?->name ?? ''));
+        if ($signerNameRaw === '') {
+            $signerNameRaw = '................................................';
+        }
+        $signerName = (str_starts_with($signerNameRaw, '(') && str_ends_with($signerNameRaw, ')'))
+            ? $signerNameRaw
+            : '(' . $signerNameRaw . ')';
     @endphp
 
     <table style="width: 100%; border: none; margin-top: 8px;" class="header-table">
@@ -252,7 +260,7 @@
             <td style="width: 35%; text-align: center; vertical-align: top; border: none; font-size: 10px;">
                 Majalengka, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}<br>
                 Kepala Sekretariat<br><br><br><br>
-                <strong>({{ $kepalaSekretariat?->name ?: '................................................' }})</strong><br>
+                <strong>{{ $signerName }}</strong><br>
                 NIP. {{ $kepalaSekretariat?->nip ?: '-' }}
             </td>
         </tr>

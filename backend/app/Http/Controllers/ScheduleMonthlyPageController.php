@@ -13,6 +13,47 @@ use Illuminate\Support\Facades\DB;
 
 class ScheduleMonthlyPageController extends Controller
 {
+    private function normalizeEmployeeName(Employee $employee): string
+    {
+        $name = strtoupper(trim((string) $employee->name));
+        $name = preg_replace('/\s+/', ' ', $name) ?: $name;
+        return $name;
+    }
+
+    private function defaultScheduleTypeFor(Employee $employee, Carbon $date, $holidays): string
+    {
+        $dateKey = $date->toDateString();
+        if ($holidays->has($dateKey)) {
+            return 'LIBUR';
+        }
+
+        $dow = (int) $date->dayOfWeekIso; // 1=Senin ... 7=Minggu
+
+        if ($employee->isSecurity()) {
+            $name = $this->normalizeEmployeeName($employee);
+
+            if ($name === 'MAJID NURHIDAYAT') {
+                return in_array($dow, [2, 4, 6, 7], true) ? 'WFO' : 'LIBUR';
+            }
+
+            if ($name === 'HERNA HERNAWAN') {
+                return in_array($dow, [1, 3, 5, 7], true) ? 'WFO' : 'LIBUR';
+            }
+
+            return in_array($dow, [6, 7], true) ? 'LIBUR' : 'WFO';
+        }
+
+        if ($employee->isPramubakti()) {
+            return $dow === 7 ? 'LIBUR' : 'WFO';
+        }
+
+        if (in_array($dow, [6, 7], true)) {
+            return 'LIBUR';
+        }
+
+        return $dow === 5 ? 'WFH' : 'WFO';
+    }
+
     public function index(Request $request)
     {
         $this->ensureAdmin();
@@ -146,24 +187,14 @@ class ScheduleMonthlyPageController extends Controller
                 }
 
                 $date = Carbon::parse($dateKey);
-                $isWeekend = in_array($date->dayOfWeekIso, [6, 7], true);
-                $isHoliday = $holidays->has($dateKey);
+                $defaultType = $this->defaultScheduleTypeFor($employee, $date, $holidays);
+                $matrixType[$employee->id][$dateKey] = $defaultType;
 
-                if ($isWeekend || $isHoliday) {
-                    $matrixType[$employee->id][$dateKey] = 'LIBUR';
+                if (in_array($defaultType, ['LIBUR', 'TBL'], true)) {
                     $matrixShiftId[$employee->id][$dateKey] = null;
                     $matrixShiftLabel[$employee->id][$dateKey] = '-';
                 } else {
                     $defShiftId = $this->defaultShiftIdFor($employee, $date, $shifts);
-                    
-                    // Default logic: Security and Pramubakti NO WFH (Always WFO on workdays)
-                    $isNoWfhType = $employee->isSecurity() || $employee->isPramubakti();
-                    if ($isNoWfhType) {
-                        $matrixType[$employee->id][$dateKey] = 'WFO';
-                    } else {
-                        $matrixType[$employee->id][$dateKey] = ($date->dayOfWeekIso === 5) ? 'WFH' : 'WFO';
-                    }
-                    
                     $matrixShiftId[$employee->id][$dateKey] = $defShiftId;
                     $matrixShiftLabel[$employee->id][$dateKey] = $shifts->find($defShiftId)?->shift_name ?? '-';
                 }
@@ -240,16 +271,7 @@ class ScheduleMonthlyPageController extends Controller
 
                     if (! in_array($value, ['WFO', 'WFH', 'LIBUR', 'TBL'], true)) {
                         $date = Carbon::parse($dateKey);
-                        $isWeekend = in_array($date->dayOfWeekIso, [6, 7], true);
-                        $isHoliday = $holidays->has($dateKey);
-
-                        if ($isWeekend || $isHoliday) {
-                            $value = 'LIBUR';
-                        } elseif ($date->dayOfWeekIso === 5) {
-                            $value = 'WFH';
-                        } else {
-                            $value = 'WFO';
-                        }
+                        $value = $this->defaultScheduleTypeFor($employee, $date, $holidays);
                     }
 
                     if ($value === 'LIBUR') {
@@ -300,6 +322,8 @@ class ScheduleMonthlyPageController extends Controller
             return null;
         }
 
+        $name = $this->normalizeEmployeeName($employee);
+
         $typeName = strtoupper((string) optional($employee->type)->name);
         $position = strtolower((string) $employee->position);
 
@@ -310,6 +334,16 @@ class ScheduleMonthlyPageController extends Controller
             });
             return $match?->id;
         };
+
+        if ($employee->isPramubakti() && $date->dayOfWeekIso === 6) {
+            if ($name === 'EGI INDRA PERMANA') {
+                return $findByName('sore') ?? $findByName('siang') ?? $findByName('pramu') ?? $shifts->first()->id;
+            }
+
+            if ($name === 'DANI ARIEF RAJASAWARDANA') {
+                return $findByName('pramu') ?? $shifts->first()->id;
+            }
+        }
 
         if (str_contains($position, 'satpam') || str_contains($position, 'sat security') || str_contains($position, 'security')) {
             $id = $findByName('satpam') ?? $findByName('security');

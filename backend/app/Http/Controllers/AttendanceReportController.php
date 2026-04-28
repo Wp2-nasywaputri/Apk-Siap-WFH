@@ -1525,6 +1525,18 @@ class AttendanceReportController extends Controller
         return $effectiveStatus;
     }
 
+    private function formatSignerName(string $name): string
+    {
+        $name = trim($name);
+        if ($name === '') {
+            $name = '................................................';
+        }
+
+        return (str_starts_with($name, '(') && str_ends_with($name, ')'))
+            ? $name
+            : '(' . $name . ')';
+    }
+
     private function buildAttendanceDetailXlsx(Employee $employee, array $rows, int $year, int $month): string
     {
         $tmp = tempnam(sys_get_temp_dir(), 'attendance_detail_');
@@ -1605,6 +1617,17 @@ class AttendanceReportController extends Controller
             'SECURITY_HADIR' => 21,
             'PRAMUBAKTI_HADIR' => 22,
         ];
+
+        $kepalaSekretariat = Employee::query()
+            ->with('type')
+            ->where('status', 'active')
+            ->whereNotNull('position')
+            ->whereRaw('upper(position) like ?', ['%KEPALA SEKRETARIAT%'])
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->first();
+        $signerName = $this->formatSignerName((string) ($kepalaSekretariat?->name ?? ''));
+        $signerNip = (string) ($kepalaSekretariat?->nip ?? '-');
 
         $rowXml = [];
         $mergeCells = [];
@@ -1728,11 +1751,66 @@ class AttendanceReportController extends Controller
             $currentRow += 2;
             $rowXml[] = '<row r="' . $currentRow . '" ht="8" customHeight="1"></row>';
             $currentRow++;
-
-            if ($chunkDays > 0 && $chunkLastCol !== $lastCol) {
-                $mergeCells[] = '<mergeCell ref="' . $colLetter($chunkLastColIndex + 1) . ($currentRow - 5) . ':' . $lastCol . ($currentRow - 2) . '"/>';
-            }
         }
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="10" customHeight="1"></row>';
+        $currentRow++;
+
+        $legendItems = [
+            ['DL', 'DL (Dinas Luar)'],
+            ['SAKIT', 'Sakit'],
+            ['IZIN', 'Izin'],
+            ['WFH', 'WFH'],
+            ['CUTI', 'Cuti'],
+            ['PULANG CEPAT', 'Izin Pulang Cepat'],
+            ['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'],
+            ['TIDAK ABSEN MASUK', 'Tidak Absen Masuk'],
+            ['TIDAK ABSEN PULANG', 'Tidak Absen Pulang'],
+            ['ALPA', 'Alpa'],
+        ];
+
+        foreach ($legendItems as [$key, $label]) {
+            $style = $statusStyleMap[$key] ?? 7;
+            $rowXml[] = '<row r="' . $currentRow . '" ht="14" customHeight="1">'
+                . $cellInline('A' . $currentRow, '', $style)
+                . $cellInline('B' . $currentRow, $label, 4)
+                . '</row>';
+            $mergeCells[] = '<mergeCell ref="B' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            $currentRow++;
+        }
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="10" customHeight="1"></row>';
+        $currentRow++;
+
+        $sigStartColIndex = max(1, $lastColIndex - 3);
+        $sigStartCol = $colLetter($sigStartColIndex);
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
+            . $cellInline($sigStartCol . $currentRow, 'Majalengka, ' . Carbon::now()->translatedFormat('d F Y'), 6)
+            . '</row>';
+        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
+            . $cellInline($sigStartCol . $currentRow, 'Kepala Sekretariat', 6)
+            . '</row>';
+        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="40" customHeight="1"></row>';
+        $currentRow++;
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">'
+            . $cellInline($sigStartCol . $currentRow, $signerName, 6)
+            . '</row>';
+        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
+            . $cellInline($sigStartCol . $currentRow, 'NIP. ' . $signerNip, 6)
+            . '</row>';
+        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
 
         $lastRow = $currentRow - 1;
 
