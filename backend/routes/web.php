@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::get('schedule/monthly', [ScheduleMonthlyPageController::class, 'index'])->name('schedule.monthly.index');
     Route::post('schedule/monthly', [ScheduleMonthlyPageController::class, 'store'])->name('schedule.monthly.store');
     Route::get('schedule/monthly/pdf', [ScheduleMonthlyPageController::class, 'exportPdf'])->name('schedule.monthly.pdf');
+    Route::get('schedule/monthly/pdf-security-pramubakti', [ScheduleMonthlyPageController::class, 'exportPdfSecurityPramubakti'])->name('schedule.monthly.pdf_security_pramubakti');
     Route::get('schedule/monthly/excel', [ScheduleMonthlyPageController::class, 'exportExcel'])->name('schedule.monthly.excel');
     Route::post('schedule/monthly/delete', [ScheduleMonthlyPageController::class, 'deleteMonth'])->name('schedule.monthly.delete');
 

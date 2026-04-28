@@ -226,9 +226,7 @@
         if ($signerNameRaw === '') {
             $signerNameRaw = '................................................';
         }
-        $signerName = (str_starts_with($signerNameRaw, '(') && str_ends_with($signerNameRaw, ')'))
-            ? $signerNameRaw
-            : '(' . $signerNameRaw . ')';
+        $signerName = $signerNameRaw;
     @endphp
 
     <table style="width: 100%; border: none; margin-top: 8px;" class="header-table">

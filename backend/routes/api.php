@@ -19,6 +19,7 @@ use App\Http\Controllers\RiwayatPenempatanController;
 use App\Http\Controllers\RiwayatDiklatController;
 use App\Http\Controllers\RiwayatPelanggaranController;
 use App\Http\Controllers\AktaKelahiranController;
+use App\Http\Controllers\AttendanceReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', [AuthController::class, 'login']);
@@ -52,6 +53,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('absen/wfh-report', [AttendanceController::class, 'mobileUploadWfhReport']);
 
         Route::get('absensi', [AttendanceController::class, 'mobileHistory']);
+
+    Route::get('reports/attendance/pdf', [AttendanceReportController::class, 'pdf']);
+    Route::get('reports/attendance/excel', [AttendanceReportController::class, 'excel']);
 
     Route::post('location-log', [LocationLogController::class, 'store']);
     Route::post('location-log/mock-gps', [LocationLogController::class, 'reportMockGps']);

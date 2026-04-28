@@ -1532,9 +1532,7 @@ class AttendanceReportController extends Controller
             $name = '................................................';
         }
 
-        return (str_starts_with($name, '(') && str_ends_with($name, ')'))
-            ? $name
-            : '(' . $name . ')';
+        return $name;
     }
 
     private function buildAttendanceDetailXlsx(Employee $employee, array $rows, int $year, int $month): string
@@ -1756,61 +1754,68 @@ class AttendanceReportController extends Controller
         $rowXml[] = '<row r="' . $currentRow . '" ht="10" customHeight="1"></row>';
         $currentRow++;
 
-        $legendItems = [
-            ['DL', 'DL (Dinas Luar)'],
-            ['SAKIT', 'Sakit'],
-            ['IZIN', 'Izin'],
-            ['WFH', 'WFH'],
-            ['CUTI', 'Cuti'],
-            ['PULANG CEPAT', 'Izin Pulang Cepat'],
-            ['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'],
-            ['TIDAK ABSEN MASUK', 'Tidak Absen Masuk'],
-            ['TIDAK ABSEN PULANG', 'Tidak Absen Pulang'],
-            ['ALPA', 'Alpa'],
-        ];
-
-        foreach ($legendItems as [$key, $label]) {
-            $style = $statusStyleMap[$key] ?? 7;
-            $rowXml[] = '<row r="' . $currentRow . '" ht="14" customHeight="1">'
-                . $cellInline('A' . $currentRow, '', $style)
-                . $cellInline('B' . $currentRow, $label, 4)
-                . '</row>';
-            $mergeCells[] = '<mergeCell ref="B' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
-            $currentRow++;
-        }
-
-        $rowXml[] = '<row r="' . $currentRow . '" ht="10" customHeight="1"></row>';
-        $currentRow++;
-
         $sigStartColIndex = max(1, $lastColIndex - 3);
         $sigStartCol = $colLetter($sigStartColIndex);
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
-            . $cellInline($sigStartCol . $currentRow, 'Majalengka, ' . Carbon::now()->translatedFormat('d F Y'), 6)
-            . '</row>';
-        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
-        $currentRow++;
+        $legendPairs = [
+            [['DL', 'Dinas Luar'], ['SAKIT', 'Sakit']],
+            [['IZIN', 'Izin'], ['WFH', 'WFH']],
+            [['CUTI', 'Cuti'], ['PULANG CEPAT', 'Izin Pulang Cepat']],
+            [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TIDAK ABSEN MASUK', 'Tidak Absen Masuk']],
+            [['TIDAK ABSEN PULANG', 'Tidak Absen Pulang'], ['ALPA', 'Alpa']],
+        ];
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
-            . $cellInline($sigStartCol . $currentRow, 'Kepala Sekretariat', 6)
-            . '</row>';
-        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
-        $currentRow++;
+        $footerRows = 6;
+        $legendLeftColorCol = 'A';
+        $legendLeftLabelStartIndex = 2; // B
+        $legendLeftLabelEndIndex = min(4, $sigStartColIndex - 1); // D
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="40" customHeight="1"></row>';
-        $currentRow++;
+        $legendRightColorIndex = 5; // E
+        $legendRightColorCol = $colLetter($legendRightColorIndex);
+        $legendRightLabelStartIndex = 6; // F
+        $legendRightLabelEndIndex = min(8, $sigStartColIndex - 1); // H
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">'
-            . $cellInline($sigStartCol . $currentRow, $signerName, 6)
-            . '</row>';
-        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
-        $currentRow++;
+        for ($i = 0; $i < $footerRows; $i++) {
+            $cells = [];
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
-            . $cellInline($sigStartCol . $currentRow, 'NIP. ' . $signerNip, 6)
-            . '</row>';
-        $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
-        $currentRow++;
+            if ($i < count($legendPairs) && $legendLeftLabelEndIndex >= $legendLeftLabelStartIndex) {
+                [$leftKey, $leftLabel] = $legendPairs[$i][0];
+                $leftStyle = $statusStyleMap[$leftKey] ?? 7;
+                $cells[] = $cellInline($legendLeftColorCol . $currentRow, '', $leftStyle);
+                $cells[] = $cellInline($colLetter($legendLeftLabelStartIndex) . $currentRow, $leftLabel, 4);
+                if ($legendLeftLabelEndIndex > $legendLeftLabelStartIndex) {
+                    $mergeCells[] = '<mergeCell ref="' . $colLetter($legendLeftLabelStartIndex) . $currentRow . ':' . $colLetter($legendLeftLabelEndIndex) . $currentRow . '"/>';
+                }
+
+                if ($legendRightLabelEndIndex >= $legendRightLabelStartIndex) {
+                    [$rightKey, $rightLabel] = $legendPairs[$i][1];
+                    $rightStyle = $statusStyleMap[$rightKey] ?? 7;
+                    $cells[] = $cellInline($legendRightColorCol . $currentRow, '', $rightStyle);
+                    $cells[] = $cellInline($colLetter($legendRightLabelStartIndex) . $currentRow, $rightLabel, 4);
+                    if ($legendRightLabelEndIndex > $legendRightLabelStartIndex) {
+                        $mergeCells[] = '<mergeCell ref="' . $colLetter($legendRightLabelStartIndex) . $currentRow . ':' . $colLetter($legendRightLabelEndIndex) . $currentRow . '"/>';
+                    }
+                }
+            }
+
+            if ($i === 0) {
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'Majalengka, ' . Carbon::now()->translatedFormat('d F Y'), 6);
+                $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            } elseif ($i === 1) {
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'Kepala Sekretariat', 6);
+                $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            } elseif ($i === 4) {
+                $cells[] = $cellInline($sigStartCol . $currentRow, $signerName, 6);
+                $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            } elseif ($i === 5) {
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'NIP. ' . $signerNip, 6);
+                $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            }
+
+            $rowHeight = ($i === 2 || $i === 3) ? 28 : 16;
+            $rowXml[] = '<row r="' . $currentRow . '" ht="' . $rowHeight . '" customHeight="1">' . implode('', $cells) . '</row>';
+            $currentRow++;
+        }
 
         $lastRow = $currentRow - 1;
 

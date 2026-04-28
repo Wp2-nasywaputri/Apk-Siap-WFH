@@ -92,6 +92,30 @@ class ScheduleMonthlyPageController extends Controller
         return $pdf->download($fileName);
     }
 
+    public function exportPdfSecurityPramubakti(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $year = (int) $request->input('year', Carbon::now()->year);
+        $month = (int) $request->input('month', Carbon::now()->month);
+
+        $data = $this->buildMatrixData($year, $month);
+        $data['employees'] = $data['employees']
+            ->filter(function ($emp) {
+                return ($emp->isSecurity() || $emp->isPramubakti()) && ! $emp->isKomisioner();
+            })
+            ->values();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView(
+            'schedule.monthly_pdf_security_pramubakti',
+            array_merge(['year' => $year, 'month' => $month], $data)
+        )->setPaper([0, 0, 595.28, 935.43], 'landscape');
+
+        $fileName = 'jadwal_security_pramubakti_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
     public function exportExcel(Request $request)
     {
         $this->ensureAdmin();
