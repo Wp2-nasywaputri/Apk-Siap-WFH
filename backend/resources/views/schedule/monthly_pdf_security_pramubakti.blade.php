@@ -24,7 +24,7 @@
             line-height: 1.1;
         }
         .title {
-            font-size: 10pt;
+            font-size: 12pt;
             font-weight: bold;
             text-transform: uppercase;
         }
@@ -53,13 +53,13 @@
         }
         .no-col { width: 7mm !important; font-size: 7pt; }
         .name-col {
-            width: 58mm !important;
+            width: 50mm !important;
             text-align: left;
             padding-left: 1.2mm;
             font-size: 8pt;
             white-space: normal;
         }
-        .day-col { width: 7.8mm !important; }
+        .day-col { width: 4mm !important; font-size: 5pt; padding: 0.4mm 0.2mm; }
         tbody td { height: 7.5mm; }
 
         .bg-wfo { background-color: #38761d !important; color: #fff !important; }
@@ -178,7 +178,7 @@
                             elseif ($type === 'LIBUR') $class = 'bg-libur';
                             elseif ($type === 'TBL') $class = 'bg-tbl';
                         @endphp
-                        <td class="{{ $class }}">{{ $cellText }}</td>
+                        <td class="day-col {{ $class }}">{{ $cellText }}</td>
                     @endforeach
                 </tr>
             @endforeach
@@ -191,7 +191,6 @@
                 <div class="legend-row">
                     Keterangan:
                     <span class="legend-box bg-wfo"></span> WFO
-                    <span class="legend-box bg-wfh"></span> WFH
                     <span class="legend-box bg-libur"></span> Libur
                     <span class="legend-box bg-tbl"></span> TBL
                     <span style="margin-left: 10px;">Kode Shift: P=Shift Pagi, S=Shift Siang, SR=Shift Sore, PR=Pramubakti</span>
@@ -215,4 +214,3 @@
     </div>
 </body>
 </html>
-
