@@ -222,39 +222,39 @@
             </tr>
             </tbody>
         </table>
-        <br>
+        <div style="height: 6px;"></div>
     @endforeach
 
-    <div style="margin-top: 20px;">
-        <table class="legend-table" style="width: 100%; border: none;">
-            <tr>
-                <td style="width: 20%;"><span class="legend-color" style="background-color: #FFFF00;"></span> Dinas Luar</td>
-                <td style="width: 20%;"><span class="legend-color" style="background-color: #008000;"></span> Sakit</td>
-                <td style="width: 20%;"><span class="legend-color" style="background-color: #ADD8E6;"></span> Izin</td>
-                <td style="width: 20%;"><span class="legend-color" style="background-color: #00008B;"></span> WFH</td>
-                <td style="width: 20%;"><span class="legend-color" style="background-color: #FFA500;"></span> Cuti</td>
-            </tr>
-            <tr>
-                <td><span class="legend-color" style="background-color: #FFC0CB;"></span> Izin Pulang Cepat</td>
-                <td><span class="legend-color" style="background-color: #800080;"></span> Izin Masuk Terlambat</td>
-                <td><span class="legend-color" style="background-color: #000000;"></span> Tidak Absen Masuk</td>
-                <td><span class="legend-color" style="background-color: #808080;"></span> Tidak Absen Pulang</td>
-                <td><span class="legend-color" style="background-color: #FF0000;"></span> Alpa</td>
-            </tr>
-        </table>
-    </div>
-
-    <table style="width: 100%; border: none; margin-top: 30px;" class="header-table">
+    <table style="width: 100%; border: none; margin-top: 8px;" class="header-table">
         <tr>
-            <td style="width: 50%; text-align: center; border: none;">
-                Mengetahui,<br>
-                Kepala Sekretariat<br><br><br><br><br>
-                (................................................)
+            <td style="width: 65%; vertical-align: top; border: none;">
+                <table class="legend-table" style="width: 100%; border: none; font-size: 9px;">
+                    <tr>
+                        <td style="width: 50%;"><span class="legend-color" style="background-color: #FFFF00;"></span> Dinas Luar</td>
+                        <td style="width: 50%;"><span class="legend-color" style="background-color: #008000;"></span> Sakit</td>
+                    </tr>
+                    <tr>
+                        <td><span class="legend-color" style="background-color: #ADD8E6;"></span> Izin</td>
+                        <td><span class="legend-color" style="background-color: #00008B;"></span> WFH</td>
+                    </tr>
+                    <tr>
+                        <td><span class="legend-color" style="background-color: #FFA500;"></span> Cuti</td>
+                        <td><span class="legend-color" style="background-color: #FFC0CB;"></span> Izin Pulang Cepat</td>
+                    </tr>
+                    <tr>
+                        <td><span class="legend-color" style="background-color: #800080;"></span> Izin Masuk Terlambat</td>
+                        <td><span class="legend-color" style="background-color: #000000;"></span> Tidak Absen Masuk</td>
+                    </tr>
+                    <tr>
+                        <td><span class="legend-color" style="background-color: #808080;"></span> Tidak Absen Pulang</td>
+                        <td><span class="legend-color" style="background-color: #FF0000;"></span> Alpa</td>
+                    </tr>
+                </table>
             </td>
-            <td style="width: 50%; text-align: center; border: none;">
+            <td style="width: 35%; text-align: center; vertical-align: top; border: none; font-size: 10px;">
                 Majalengka, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}<br>
-                Pegawai yang bersangkutan,<br><br><br><br><br>
-                <strong>{{ strtoupper($employee->name) }}</strong>
+                Kepala Sekretariat,<br><br><br><br>
+                <strong>(................................................)</strong>
             </td>
         </tr>
     </table>

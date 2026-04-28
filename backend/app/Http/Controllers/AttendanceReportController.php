@@ -171,12 +171,25 @@ class AttendanceReportController extends Controller
     {
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
+        $prevDate = Carbon::parse($date)->subDay()->toDateString();
+        $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
         $employees = Employee::orderBy('name')->get();
         $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
+        $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
+
+        $scheduleToday = EmployeeSchedule::with('shift')->where('date', $date)->get()->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')->where('date', $prevDate)->get()->keyBy('employee_id');
         
-        $data = $employees->map(function($emp) use ($attendances) {
+        $data = $employees->map(function($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev) {
             $att = $attendances->get($emp->id);
+            $attPrev = $attendancesPrev->get($emp->id);
+            $attNext = $attendancesNext->get($emp->id);
+
+            $crossToday = $this->shiftCrossesMidnight($scheduleToday->get($emp->id));
+            $crossPrev = $this->shiftCrossesMidnight($schedulePrev->get($emp->id));
+            [$checkIn, $checkOut] = $this->resolveOvernightCheckTimes($emp, $attPrev, $att, $attNext, $crossToday, $crossPrev);
             
             $isIos = false;
             if ($att) {
@@ -187,12 +200,23 @@ class AttendanceReportController extends Controller
                 }
             }
 
+            $status = $att?->status ?? 'absent';
+            if ($att) {
+                if ($checkIn && ! $checkOut) {
+                    $status = 'TIDAK ABSEN PULANG';
+                } elseif (! $checkIn && $checkOut) {
+                    $status = 'TIDAK ABSEN MASUK';
+                } elseif (! $checkIn && ! $checkOut) {
+                    $status = 'absent';
+                }
+            }
+
             return [
                 'name' => $emp->name,
                 'position' => $emp->position,
-                'check_in' => $att?->check_in?->format('H:i'),
-                'check_out' => $att?->check_out?->format('H:i'),
-                'status' => $att?->status ?? 'absent',
+                'check_in' => $checkIn?->format('H:i'),
+                'check_out' => $checkOut?->format('H:i'),
+                'status' => $status,
                 'notes' => $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
                 'is_ios' => $isIos,
                 'method' => $att?->method,
@@ -211,6 +235,8 @@ class AttendanceReportController extends Controller
     {
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
+        $prevDate = Carbon::parse($date)->subDay()->toDateString();
+        $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
         // Ambil ID pegawai yang memiliki jadwal WFH ATAU melakukan absen via mobile pada hari tersebut
         $wfhScheduleIds = EmployeeSchedule::where('date', $date)
@@ -227,6 +253,25 @@ class AttendanceReportController extends Controller
             
         $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
         $attendances = Attendance::where('date', $date)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesPrev = Attendance::where('date', $prevDate)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+
+        $scheduleToday = EmployeeSchedule::with('shift')
+            ->where('date', $date)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')
+            ->where('date', $prevDate)
             ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
@@ -272,8 +317,10 @@ class AttendanceReportController extends Controller
             return $leaveName !== '' ? $leaveName : 'IZIN';
         };
             
-        $data = $employees->map(function ($emp) use ($attendances, $leaves, $mapLeaveStatus) {
+        $data = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
             $att = $attendances->get($emp->id);
+            $attPrev = $attendancesPrev->get($emp->id);
+            $attNext = $attendancesNext->get($emp->id);
             $leave = $leaves->get($emp->id);
 
             $isIos = (bool) ($emp->is_ios_user ?? false);
@@ -284,8 +331,9 @@ class AttendanceReportController extends Controller
             } elseif (! $att) {
                 $status = 'absent';
             } else {
-                $checkIn = $att->check_in;
-                $checkOut = $att->check_out;
+                $crossToday = $this->shiftCrossesMidnight($scheduleToday->get($emp->id));
+                $crossPrev = $this->shiftCrossesMidnight($schedulePrev->get($emp->id));
+                [$checkIn, $checkOut] = $this->resolveOvernightCheckTimes($emp, $attPrev, $att, $attNext, $crossToday, $crossPrev);
 
                 if ($isIos) {
                     $reasonText = strtolower((string) ($att->correction_reason ?? ''));
@@ -344,8 +392,8 @@ class AttendanceReportController extends Controller
 
             return [
                 'name' => $emp->name,
-                'check_in' => $att?->check_in?->format('H:i'),
-                'check_out' => $att?->check_out?->format('H:i'),
+                'check_in' => $checkIn?->format('H:i'),
+                'check_out' => $checkOut?->format('H:i'),
                 'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
                 'photo_out' => $att?->selfie_path_out,
                 'status' => $status,
@@ -429,36 +477,89 @@ class AttendanceReportController extends Controller
     {
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
+        $prevDate = Carbon::parse($date)->subDay()->toDateString();
+        $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
         $employees = Employee::orderBy('name')->get();
         $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
-        
-        $callback = function() use ($date, $employees, $attendances) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ["REKAP ABSENSI HARIAN PEGAWAI"]);
-            fputcsv($file, ["BAWASLU KABUPATEN MAJALENGKA"]);
-            fputcsv($file, ["Tanggal:", $date]);
-            fputcsv($file, []);
-            fputcsv($file, ["NO", "NAMA PEGAWAI", "JABATAN", "MASUK", "PULANG", "STATUS", "METODE", "KETERANGAN"]);
-            
-            foreach ($employees as $index => $emp) {
-                $att = $attendances->get($emp->id);
-                fputcsv($file, [
-                    $index + 1,
-                    $emp->name,
-                    $emp->position,
-                    $att?->check_in?->format('H:i') ?? '-',
-                    $att?->check_out?->format('H:i') ?? '-',
-                    strtoupper($att?->status ?? 'ABSENT'),
-                    strtoupper($att?->method ?? '-'),
-                    $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-'),
-                ]);
-            }
-            fclose($file);
-        };
+        $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
 
-        return response()->streamDownload($callback, 'rekap_harian_' . $date . '.csv', [
-            'Content-Type' => 'text/csv',
+        $scheduleToday = EmployeeSchedule::with('shift')->where('date', $date)->get()->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')->where('date', $prevDate)->get()->keyBy('employee_id');
+
+        $rows = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev) {
+            $att = $attendances->get($emp->id);
+            $attPrev = $attendancesPrev->get($emp->id);
+            $attNext = $attendancesNext->get($emp->id);
+
+            $crossToday = $this->shiftCrossesMidnight($scheduleToday->get($emp->id));
+            $crossPrev = $this->shiftCrossesMidnight($schedulePrev->get($emp->id));
+            [$checkIn, $checkOut] = $this->resolveOvernightCheckTimes($emp, $attPrev, $att, $attNext, $crossToday, $crossPrev);
+
+            $notes = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : '-');
+
+            $isIos = false;
+            if ($att) {
+                if ($att->correction_reason === 'Absen Manual Pengguna IOS') {
+                    $isIos = true;
+                } elseif ($att->method === 'mobile' && str_contains(strtolower($att->admin_notes ?? ''), 'ios')) {
+                    $isIos = true;
+                }
+            }
+
+            if ($isIos) {
+                $notes = trim((string) $notes);
+                $notes = $notes !== '' && $notes !== '-' ? ($notes . "\n(Pengguna IOS)") : '(Pengguna IOS)';
+            }
+
+            if (! $att) {
+                $status = 'ALPA';
+            } elseif ($checkIn && ! $checkOut) {
+                $status = 'TIDAK ABSEN PULANG';
+            } elseif (! $checkIn && $checkOut) {
+                $status = 'TIDAK ABSEN MASUK';
+            } elseif (! $checkIn && ! $checkOut) {
+                $status = 'ALPA';
+            } else {
+                $status = strtoupper((string) ($att->status ?? 'PRESENT'));
+                if ($status === 'PRESENT') {
+                    $status = 'HADIR';
+                } elseif ($status === 'LATE') {
+                    $status = 'TERLAMBAT';
+                } elseif ($status === 'ABSENT') {
+                    $status = 'ALPA';
+                }
+            }
+
+            $method = strtoupper((string) ($att?->method ?? '-'));
+            if ($method === 'MOBILE') {
+                $method = 'Mobile';
+            } elseif ($method === 'FINGERPRINT') {
+                $method = 'Fingerprint';
+            } elseif ($method === 'MANUAL') {
+                $method = 'Manual';
+            }
+
+            return [
+                'name' => $emp->name,
+                'position' => $emp->position,
+                'check_in' => $checkIn?->format('H:i') ?? '-',
+                'check_out' => $checkOut?->format('H:i') ?? '-',
+                'status' => $status,
+                'method' => $method,
+                'notes' => $notes,
+            ];
+        })->values()->all();
+
+        $xlsxPath = $this->buildDailyRecapXlsx($date, $rows);
+        $fileName = 'rekap_harian_' . $date . '.xlsx';
+
+        return response()->streamDownload(function () use ($xlsxPath) {
+            readfile($xlsxPath);
+            @unlink($xlsxPath);
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
 
@@ -466,6 +567,8 @@ class AttendanceReportController extends Controller
     {
         $this->ensureAdmin();
         $date = $request->input('date', Carbon::today()->toDateString());
+        $prevDate = Carbon::parse($date)->subDay()->toDateString();
+        $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
         $wfhScheduleIds = EmployeeSchedule::where('date', $date)
             ->where('is_wfh', true)
@@ -481,6 +584,25 @@ class AttendanceReportController extends Controller
             
         $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
         $attendances = Attendance::where('date', $date)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesPrev = Attendance::where('date', $prevDate)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+
+        $scheduleToday = EmployeeSchedule::with('shift')
+            ->where('date', $date)
+            ->whereIn('employee_id', $allWfhIds)
+            ->get()
+            ->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')
+            ->where('date', $prevDate)
             ->whereIn('employee_id', $allWfhIds)
             ->get()
             ->keyBy('employee_id');
@@ -526,8 +648,10 @@ class AttendanceReportController extends Controller
             return $leaveName !== '' ? $leaveName : 'IZIN';
         };
             
-        $rows = $employees->map(function ($emp) use ($attendances, $leaves, $mapLeaveStatus) {
+        $rows = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
             $att = $attendances->get($emp->id);
+            $attPrev = $attendancesPrev->get($emp->id);
+            $attNext = $attendancesNext->get($emp->id);
             $leave = $leaves->get($emp->id);
 
             $isIos = (bool) ($emp->is_ios_user ?? false);
@@ -538,8 +662,9 @@ class AttendanceReportController extends Controller
             } elseif (! $att) {
                 $status = 'absent';
             } else {
-                $checkIn = $att->check_in;
-                $checkOut = $att->check_out;
+                $crossToday = $this->shiftCrossesMidnight($scheduleToday->get($emp->id));
+                $crossPrev = $this->shiftCrossesMidnight($schedulePrev->get($emp->id));
+                [$checkIn, $checkOut] = $this->resolveOvernightCheckTimes($emp, $attPrev, $att, $attNext, $crossToday, $crossPrev);
 
                 if ($isIos) {
                     $reasonText = strtolower((string) ($att->correction_reason ?? ''));
@@ -598,8 +723,8 @@ class AttendanceReportController extends Controller
 
             return [
                 'name' => $emp->name,
-                'check_in' => $att?->check_in?->format('H:i'),
-                'check_out' => $att?->check_out?->format('H:i'),
+                'check_in' => $checkIn?->format('H:i'),
+                'check_out' => $checkOut?->format('H:i'),
                 'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
                 'photo_out' => $att?->selfie_path_out,
                 'status' => $status,
@@ -616,6 +741,192 @@ class AttendanceReportController extends Controller
         }, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
+    }
+
+    private function buildDailyRecapXlsx(string $date, array $rows): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'daily_recap_');
+        $xlsxPath = $tmp . '.xlsx';
+        @unlink($tmp);
+
+        $zip = new \ZipArchive();
+        $ok = $zip->open($xlsxPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        if ($ok !== true) {
+            throw new \RuntimeException('Gagal membuat file Excel.');
+        }
+
+        $escape = function (string $value): string {
+            return htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        };
+
+        $sheetName = 'Rekap Harian';
+        $headers = ['NO', 'NAMA PEGAWAI', 'JABATAN', 'MASUK', 'PULANG', 'STATUS', 'METODE', 'KETERANGAN'];
+
+        $title1 = 'REKAP ABSENSI HARIAN PEGAWAI';
+        $title2 = 'BAWASLU KABUPATEN MAJALENGKA';
+        $title3 = 'Tanggal: ' . Carbon::parse($date)->translatedFormat('d F Y');
+
+        $startHeaderRow = 5;
+        $startDataRow = 6;
+        $lastRow = $startDataRow + max(0, count($rows) - 1);
+
+        $colsXml = implode('', [
+            '<col min="1" max="1" width="5" customWidth="1"/>',
+            '<col min="2" max="2" width="28" customWidth="1"/>',
+            '<col min="3" max="3" width="25" customWidth="1"/>',
+            '<col min="4" max="4" width="10" customWidth="1"/>',
+            '<col min="5" max="5" width="10" customWidth="1"/>',
+            '<col min="6" max="6" width="14" customWidth="1"/>',
+            '<col min="7" max="7" width="14" customWidth="1"/>',
+            '<col min="8" max="8" width="50" customWidth="1"/>',
+        ]);
+
+        $cellInline = function (string $ref, string $text, int $styleIndex): string {
+            $t = htmlspecialchars($text, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+            return '<c r="' . $ref . '" t="inlineStr" s="' . $styleIndex . '"><is><t xml:space="preserve">' . $t . '</t></is></c>';
+        };
+
+        $cellNumber = function (string $ref, int $value, int $styleIndex): string {
+            return '<c r="' . $ref . '" t="n" s="' . $styleIndex . '"><v>' . $value . '</v></c>';
+        };
+
+        $rowXml = [];
+        $rowXml[] = '<row r="1" ht="20" customHeight="1">' . $cellInline('A1', $title1, 1) . '</row>';
+        $rowXml[] = '<row r="2" ht="18" customHeight="1">' . $cellInline('A2', $title2, 2) . '</row>';
+        $rowXml[] = '<row r="3" ht="18" customHeight="1">' . $cellInline('A3', $title3, 2) . '</row>';
+        $rowXml[] = '<row r="4" ht="10" customHeight="1"></row>';
+
+        $headerCells = [];
+        foreach ($headers as $i => $h) {
+            $col = chr(ord('A') + $i);
+            $headerCells[] = $cellInline($col . $startHeaderRow, $h, 3);
+        }
+        $rowXml[] = '<row r="' . $startHeaderRow . '" ht="18" customHeight="1">' . implode('', $headerCells) . '</row>';
+
+        foreach ($rows as $idx => $row) {
+            $excelRow = $startDataRow + $idx;
+            $r = [];
+
+            $r[] = $cellNumber('A' . $excelRow, $idx + 1, 6);
+            $r[] = $cellInline('B' . $excelRow, (string) ($row['name'] ?? ''), 4);
+            $r[] = $cellInline('C' . $excelRow, (string) ($row['position'] ?? ''), 4);
+            $r[] = $cellInline('D' . $excelRow, (string) ($row['check_in'] ?? '-'), 5);
+            $r[] = $cellInline('E' . $excelRow, (string) ($row['check_out'] ?? '-'), 5);
+            $r[] = $cellInline('F' . $excelRow, (string) ($row['status'] ?? '-'), 5);
+            $r[] = $cellInline('G' . $excelRow, (string) ($row['method'] ?? '-'), 5);
+            $r[] = $cellInline('H' . $excelRow, (string) ($row['notes'] ?? '-'), 4);
+
+            $rowXml[] = '<row r="' . $excelRow . '" ht="24" customHeight="1">' . implode('', $r) . '</row>';
+        }
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<dimension ref="A1:H' . max(5, $lastRow) . '"/>'
+            . '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            . '<sheetFormatPr defaultRowHeight="15"/>'
+            . '<cols>' . $colsXml . '</cols>'
+            . '<sheetData>' . implode('', $rowXml) . '</sheetData>'
+            . '<mergeCells count="3">'
+            . '<mergeCell ref="A1:H1"/>'
+            . '<mergeCell ref="A2:H2"/>'
+            . '<mergeCell ref="A3:H3"/>'
+            . '</mergeCells>'
+            . '</worksheet>';
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="3">'
+            . '<font><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="12"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '</fonts>'
+            . '<fills count="3">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="7">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $contentTypesXml = implode('', [
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+            '<Default Extension="xml" ContentType="application/xml"/>',
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+            '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+            '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
+            '</Types>',
+        ]);
+
+        $relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+            . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+            . '</Relationships>';
+
+        $workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets>'
+            . '<sheet name="' . $escape($sheetName) . '" sheetId="1" r:id="rId1"/>'
+            . '</sheets>'
+            . '</workbook>';
+
+        $workbookRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+
+        $coreXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+            . 'xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            . 'xmlns:dcterms="http://purl.org/dc/terms/" '
+            . 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+            . '<dc:title>' . $escape($title1) . '</dc:title>'
+            . '<dc:creator>Absensi</dc:creator>'
+            . '<cp:lastModifiedBy>Absensi</cp:lastModifiedBy>'
+            . '<dcterms:created xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:created>'
+            . '<dcterms:modified xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:modified>'
+            . '</cp:coreProperties>';
+
+        $appXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
+            . 'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+            . '<Application>Absensi</Application>'
+            . '</Properties>';
+
+        $zip->addFromString('[Content_Types].xml', $contentTypesXml);
+        $zip->addFromString('_rels/.rels', $relsXml);
+        $zip->addFromString('docProps/core.xml', $coreXml);
+        $zip->addFromString('docProps/app.xml', $appXml);
+        $zip->addFromString('xl/workbook.xml', $workbookXml);
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+
+        $zip->close();
+
+        return $xlsxPath;
     }
 
     private function buildWfhDailyXlsx(string $date, array $rows): string
@@ -1062,6 +1373,50 @@ class AttendanceReportController extends Controller
         if (! $user || ! $user->isAdmin()) {
             abort(403);
         }
+    }
+
+    private function shiftCrossesMidnight(?EmployeeSchedule $schedule): bool
+    {
+        $shift = $schedule?->shift;
+        $inTime = $shift?->check_in_time;
+        $outTime = $shift?->check_out_time;
+
+        if (! is_string($inTime) || ! is_string($outTime) || trim($inTime) === '' || trim($outTime) === '') {
+            return false;
+        }
+
+        $in = Carbon::parse('2000-01-01 ' . $inTime);
+        $out = Carbon::parse('2000-01-01 ' . $outTime);
+
+        return $out->lessThanOrEqualTo($in);
+    }
+
+    private function resolveOvernightCheckTimes(
+        Employee $employee,
+        ?Attendance $prev,
+        ?Attendance $today,
+        ?Attendance $next,
+        bool $crossToday,
+        bool $crossPrev
+    ): array {
+        $checkIn = $today?->check_in;
+        $checkOut = $today?->check_out;
+
+        if ($checkIn && ! $checkOut && $next?->check_out && ! $next?->check_in) {
+            $diffMinutes = $next->check_out->diffInMinutes($checkIn, false);
+            if ($crossToday || $employee->isSecurity() || ($diffMinutes >= 0 && $diffMinutes <= 120)) {
+                $checkOut = $next->check_out;
+            }
+        }
+
+        if (! $checkIn && $checkOut && $prev?->check_in && ! $prev?->check_out) {
+            $diffMinutes = $checkOut->diffInMinutes($prev->check_in, false);
+            if ($crossPrev || $employee->isSecurity() || ($diffMinutes >= 0 && $diffMinutes <= 120)) {
+                $checkOut = null;
+            }
+        }
+
+        return [$checkIn, $checkOut];
     }
 
     protected function buildData(int $employeeId, int $year, int $month): array
