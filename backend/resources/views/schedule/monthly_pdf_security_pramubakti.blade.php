@@ -34,10 +34,11 @@
             margin-top: 0.5mm;
         }
         table {
-            width: 100%;
+            width: auto;
             border-collapse: collapse;
             table-layout: fixed;
             border: 0.5pt solid #000;
+            margin: 0 auto;
         }
         th, td {
             border: 0.5pt solid #000;
@@ -57,9 +58,11 @@
             text-align: left;
             padding-left: 1.2mm;
             font-size: 8pt;
-            white-space: normal;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            word-break: normal;
         }
-        .day-col { width: 4mm !important; font-size: 5pt; padding: 0.4mm 0.2mm; }
+        .day-col { width: 4mm !important; min-width: 4mm !important; max-width: 4mm !important; font-size: 5pt; padding: 0.4mm 0.2mm; }
         tbody td { height: 7.5mm; }
 
         .bg-wfo { background-color: #38761d !important; color: #fff !important; }
@@ -192,7 +195,6 @@
                     Keterangan:
                     <span class="legend-box bg-wfo"></span> WFO
                     <span class="legend-box bg-libur"></span> Libur
-                    <span class="legend-box bg-tbl"></span> TBL
                     <span style="margin-left: 10px;">Kode Shift: P=Shift Pagi, S=Shift Siang, SR=Shift Sore, PR=Pramubakti</span>
                 </div>
                 @if($shiftNames->isNotEmpty())

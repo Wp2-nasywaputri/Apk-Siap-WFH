@@ -1574,7 +1574,7 @@ class AttendanceReportController extends Controller
             $maxDays = 1;
         }
 
-        $lastColIndex = 1 + ($maxDays * 2);
+        $lastColIndex = 2 + ($maxDays * 2);
         $lastCol = $colLetter($lastColIndex);
 
         $typeName = strtoupper((string) optional($employee->type)->name);
@@ -1627,11 +1627,21 @@ class AttendanceReportController extends Controller
         $signerName = $this->formatSignerName((string) ($kepalaSekretariat?->name ?? ''));
         $signerNip = (string) ($kepalaSekretariat?->nip ?? '-');
 
+        $mergedLabelStartCol = 'A';
+        $mergedLabelEndCol = 'B';
+        $valueStartCol = 'C';
+
+        $addressLines = [
+            'Jalan Letkol Abdul Gani No. 7 Majalengka',
+            'Telp/Fax : 0233 (8292244)',
+            'Laman : www.majalengkakab.bawaslu.go.id',
+        ];
+
         $rowXml = [];
         $mergeCells = [];
         $currentRow = 1;
 
-        $rowXml[] = '<row r="' . $currentRow . '" ht="22" customHeight="1">' . $cellInline('A' . $currentRow, $title1, 1) . '</row>';
+        $rowXml[] = '<row r="' . $currentRow . '" ht="24" customHeight="1">' . $cellInline('A' . $currentRow, $title1, 1) . '</row>';
         $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
         $currentRow++;
         $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">' . $cellInline('A' . $currentRow, $title2, 2) . '</row>';
@@ -1640,7 +1650,16 @@ class AttendanceReportController extends Controller
         $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">' . $cellInline('A' . $currentRow, $title3, 2) . '</row>';
         $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
         $currentRow++;
-        $rowXml[] = '<row r="' . $currentRow . '" ht="8" customHeight="1"></row>';
+
+        foreach ($addressLines as $line) {
+            $rowXml[] = '<row r="' . $currentRow . '" ht="14" customHeight="1">'
+                . $cellInline('A' . $currentRow, $line, 27)
+                . '</row>';
+            $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':D' . $currentRow . '"/>';
+            $currentRow++;
+        }
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="10" customHeight="1"></row>';
         $currentRow++;
 
         $infoRows = [
@@ -1654,10 +1673,11 @@ class AttendanceReportController extends Controller
 
         foreach ($infoRows as [$label, $value]) {
             $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
-                . $cellInline('A' . $currentRow, $label, 3)
-                . $cellInline('B' . $currentRow, ': ' . $value, 4)
+                . $cellInline($mergedLabelStartCol . $currentRow, $label, 3)
+                . $cellInline($valueStartCol . $currentRow, ': ' . $value, 4)
                 . '</row>';
-            $mergeCells[] = '<mergeCell ref="B' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            $mergeCells[] = '<mergeCell ref="' . $mergedLabelStartCol . $currentRow . ':' . $mergedLabelEndCol . $currentRow . '"/>';
+            $mergeCells[] = '<mergeCell ref="' . $valueStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
             $currentRow++;
         }
 
@@ -1666,7 +1686,7 @@ class AttendanceReportController extends Controller
 
         foreach ($rows as $chunk) {
             $chunkDays = count($chunk);
-            $chunkLastColIndex = 1 + ($chunkDays * 2);
+            $chunkLastColIndex = 2 + ($chunkDays * 2);
             $chunkLastCol = $colLetter($chunkLastColIndex);
 
             $dayMeta = [];
@@ -1688,8 +1708,10 @@ class AttendanceReportController extends Controller
 
             $rowTanggal = [];
             $rowTanggal[] = $cellInline('A' . $currentRow, 'TANGGAL', 5);
+            $rowTanggal[] = $cellInline('B' . $currentRow, '', 5);
+            $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':B' . $currentRow . '"/>';
             foreach ($chunk as $idx => $day) {
-                $dateColIndex = 2 + ($idx * 2);
+                $dateColIndex = 3 + ($idx * 2);
                 $parafColIndex = $dateColIndex + 1;
                 $dateCol = $colLetter($dateColIndex);
                 $parafCol = $colLetter($parafColIndex);
@@ -1701,8 +1723,10 @@ class AttendanceReportController extends Controller
 
             $rowHari = [];
             $rowHari[] = $cellInline('A' . $currentRow, 'HARI', 5);
+            $rowHari[] = $cellInline('B' . $currentRow, '', 5);
+            $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':B' . $currentRow . '"/>';
             foreach ($chunk as $idx => $day) {
-                $dateColIndex = 2 + ($idx * 2);
+                $dateColIndex = 3 + ($idx * 2);
                 $parafColIndex = $dateColIndex + 1;
                 $dateCol = $colLetter($dateColIndex);
                 $parafCol = $colLetter($parafColIndex);
@@ -1717,8 +1741,10 @@ class AttendanceReportController extends Controller
 
             $rowDatang = [];
             $rowDatang[] = $cellInline('A' . $jamDatangRow, 'JAM DATANG', 5);
+            $rowDatang[] = $cellInline('B' . $jamDatangRow, '', 5);
+            $mergeCells[] = '<mergeCell ref="A' . $jamDatangRow . ':B' . $jamDatangRow . '"/>';
             foreach ($chunk as $idx => $day) {
-                $dateColIndex = 2 + ($idx * 2);
+                $dateColIndex = 3 + ($idx * 2);
                 $parafColIndex = $dateColIndex + 1;
                 $dateCol = $colLetter($dateColIndex);
                 $parafCol = $colLetter($parafColIndex);
@@ -1734,8 +1760,10 @@ class AttendanceReportController extends Controller
 
             $rowPulang = [];
             $rowPulang[] = $cellInline('A' . $jamPulangRow, 'JAM PULANG', 5);
+            $rowPulang[] = $cellInline('B' . $jamPulangRow, '', 5);
+            $mergeCells[] = '<mergeCell ref="A' . $jamPulangRow . ':B' . $jamPulangRow . '"/>';
             foreach ($chunk as $idx => $day) {
-                $dateColIndex = 2 + ($idx * 2);
+                $dateColIndex = 3 + ($idx * 2);
                 $parafColIndex = $dateColIndex + 1;
                 $dateCol = $colLetter($dateColIndex);
                 $parafCol = $colLetter($parafColIndex);
@@ -1765,6 +1793,19 @@ class AttendanceReportController extends Controller
             [['TIDAK ABSEN PULANG', 'Tidak Absen Pulang'], ['ALPA', 'Alpa']],
         ];
 
+        $legendStyleMap = [
+            'DL' => 28,
+            'SAKIT' => 29,
+            'IZIN' => 30,
+            'WFH' => 31,
+            'CUTI' => 32,
+            'PULANG CEPAT' => 33,
+            'IZIN MASUK TERLAMBAT' => 34,
+            'TIDAK ABSEN MASUK' => 35,
+            'TIDAK ABSEN PULANG' => 36,
+            'ALPA' => 37,
+        ];
+
         $footerRows = 6;
         $legendLeftColorCol = 'A';
         $legendLeftLabelStartIndex = 2; // B
@@ -1780,7 +1821,7 @@ class AttendanceReportController extends Controller
 
             if ($i < count($legendPairs) && $legendLeftLabelEndIndex >= $legendLeftLabelStartIndex) {
                 [$leftKey, $leftLabel] = $legendPairs[$i][0];
-                $leftStyle = $statusStyleMap[$leftKey] ?? 7;
+                $leftStyle = $legendStyleMap[$leftKey] ?? 7;
                 $cells[] = $cellInline($legendLeftColorCol . $currentRow, '', $leftStyle);
                 $cells[] = $cellInline($colLetter($legendLeftLabelStartIndex) . $currentRow, $leftLabel, 4);
                 if ($legendLeftLabelEndIndex > $legendLeftLabelStartIndex) {
@@ -1789,7 +1830,7 @@ class AttendanceReportController extends Controller
 
                 if ($legendRightLabelEndIndex >= $legendRightLabelStartIndex) {
                     [$rightKey, $rightLabel] = $legendPairs[$i][1];
-                    $rightStyle = $statusStyleMap[$rightKey] ?? 7;
+                    $rightStyle = $legendStyleMap[$rightKey] ?? 7;
                     $cells[] = $cellInline($legendRightColorCol . $currentRow, '', $rightStyle);
                     $cells[] = $cellInline($colLetter($legendRightLabelStartIndex) . $currentRow, $rightLabel, 4);
                     if ($legendRightLabelEndIndex > $legendRightLabelStartIndex) {
@@ -1799,16 +1840,16 @@ class AttendanceReportController extends Controller
             }
 
             if ($i === 0) {
-                $cells[] = $cellInline($sigStartCol . $currentRow, 'Majalengka, ' . Carbon::now()->translatedFormat('d F Y'), 6);
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'Majalengka, ' . Carbon::now()->translatedFormat('d F Y'), 26);
                 $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
             } elseif ($i === 1) {
-                $cells[] = $cellInline($sigStartCol . $currentRow, 'Kepala Sekretariat', 6);
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'Kepala Sekretariat', 26);
                 $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
             } elseif ($i === 4) {
-                $cells[] = $cellInline($sigStartCol . $currentRow, $signerName, 6);
+                $cells[] = $cellInline($sigStartCol . $currentRow, $signerName, 2);
                 $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
             } elseif ($i === 5) {
-                $cells[] = $cellInline($sigStartCol . $currentRow, 'NIP. ' . $signerNip, 6);
+                $cells[] = $cellInline($sigStartCol . $currentRow, 'NIP. ' . $signerNip, 26);
                 $mergeCells[] = '<mergeCell ref="' . $sigStartCol . $currentRow . ':' . $lastCol . $currentRow . '"/>';
             }
 
@@ -1819,12 +1860,27 @@ class AttendanceReportController extends Controller
 
         $lastRow = $currentRow - 1;
 
-        $colsXml = '<col min="1" max="1" width="16" customWidth="1"/>';
+        $colsXml = '<col min="1" max="1" width="3" customWidth="1"/>';
+        $colsXml .= '<col min="2" max="2" width="13" customWidth="1"/>';
         for ($i = 0; $i < $maxDays; $i++) {
-            $dateColIndex = 2 + ($i * 2);
+            $dateColIndex = 3 + ($i * 2);
             $parafColIndex = $dateColIndex + 1;
             $colsXml .= '<col min="' . $dateColIndex . '" max="' . $dateColIndex . '" width="6.5" customWidth="1"/>';
             $colsXml .= '<col min="' . $parafColIndex . '" max="' . $parafColIndex . '" width="5.5" customWidth="1"/>';
+        }
+
+        $logoPath = public_path('assets/logo/logo-bawaslu.png');
+        if (! file_exists($logoPath)) {
+            $logoPath = base_path('../logo bawaslu majalengka.png');
+        }
+        $logoBytes = '';
+        $hasLogo = false;
+        if (file_exists($logoPath)) {
+            $bytes = @file_get_contents($logoPath);
+            if (is_string($bytes) && $bytes !== '') {
+                $logoBytes = $bytes;
+                $hasLogo = true;
+            }
         }
 
         $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1836,15 +1892,17 @@ class AttendanceReportController extends Controller
             . '<cols>' . $colsXml . '</cols>'
             . '<sheetData>' . implode('', $rowXml) . '</sheetData>'
             . '<mergeCells count="' . count($mergeCells) . '">' . implode('', $mergeCells) . '</mergeCells>'
+            . ($hasLogo ? '<drawing r:id="rId1"/>' : '')
             . '</worksheet>';
 
         $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-            . '<fonts count="4">'
+            . '<fonts count="5">'
             . '<font><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
             . '<font><b/><sz val="12"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
             . '<font><b/><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
             . '<font><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><sz val="8"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
             . '</fonts>'
             . '<fills count="17">'
             . '<fill><patternFill patternType="none"/></fill>'
@@ -1870,7 +1928,7 @@ class AttendanceReportController extends Controller
             . '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>'
             . '</borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="26">'
+            . '<cellXfs count="38">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
@@ -1897,18 +1955,64 @@ class AttendanceReportController extends Controller
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="6" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="8" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="9" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="10" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="11" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="12" borderId="0" xfId="0" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
             . '</cellXfs>'
             . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
             . '</styleSheet>';
+
+        $drawingXml = '';
+        $drawingRelsXml = '';
+        $sheetRelsXml = '';
+
+        if ($hasLogo) {
+            $drawingXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+                . 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+                . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                . '<xdr:oneCellAnchor>'
+                . '<xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+                . '<xdr:ext cx="1428750" cy="571500"/>'
+                . '<xdr:pic>'
+                . '<xdr:nvPicPr><xdr:cNvPr id="1" name="Logo"/><xdr:cNvPicPr/></xdr:nvPicPr>'
+                . '<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+                . '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'
+                . '</xdr:pic>'
+                . '<xdr:clientData/>'
+                . '</xdr:oneCellAnchor>'
+                . '</xdr:wsDr>';
+
+            $drawingRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>'
+                . '</Relationships>';
+
+            $sheetRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'
+                . '</Relationships>';
+        }
 
         $contentTypesXml = implode('', [
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
             '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
             '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
             '<Default Extension="xml" ContentType="application/xml"/>',
+            $hasLogo ? '<Default Extension="png" ContentType="image/png"/>' : '',
             '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
             '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
             '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+            $hasLogo ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '',
             '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
             '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
             '</Types>',
@@ -1961,6 +2065,12 @@ class AttendanceReportController extends Controller
         $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
         $zip->addFromString('xl/styles.xml', $stylesXml);
         $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+        if ($hasLogo) {
+            $zip->addFromString('xl/worksheets/_rels/sheet1.xml.rels', $sheetRelsXml);
+            $zip->addFromString('xl/drawings/drawing1.xml', $drawingXml);
+            $zip->addFromString('xl/drawings/_rels/drawing1.xml.rels', $drawingRelsXml);
+            $zip->addFromString('xl/media/image1.png', $logoBytes);
+        }
 
         $zip->close();
 

@@ -140,7 +140,9 @@
 
     @foreach($rows as $chunk)
         @php
-            $dayColumnWidth = count($chunk) > 0 ? (90 / (count($chunk) * 2)) : 5;
+            $chunkSize = 9;
+            $dayColumnWidth = 90 / ($chunkSize * 2);
+            $emptyCells = max(0, $chunkSize - count($chunk));
         @endphp
         <table style="table-layout: fixed; width: 100%;">
             <thead>
@@ -158,6 +160,10 @@
                     <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: {{ $dayColumnWidth }}%;">{{ $day['date'] }}</th>
                     <th style="text-align: center; width: {{ $dayColumnWidth }}%;">PARAF</th>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <th style="text-align: center; width: {{ $dayColumnWidth }}%;">&nbsp;</th>
+                    <th style="text-align: center; width: {{ $dayColumnWidth }}%;">&nbsp;</th>
+                @endfor
             </tr>
             <tr>
                 <th style="background-color: #f2f2f2;">HARI</th>
@@ -165,6 +171,10 @@
                     <th style="text-align: center; font-size: 8px;">{{ $day['day_name'] }}</th>
                     <th></th>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <th>&nbsp;</th>
+                    <th>&nbsp;</th>
+                @endfor
             </tr>
             </thead>
             <tbody>
@@ -189,6 +199,10 @@
                     @endif
                     <td></td>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                @endfor
             </tr>
             <tr>
                 <th style="background-color: #f2f2f2;">JAM PULANG</th>
@@ -206,6 +220,10 @@
                     @endif
                     <td></td>
                 @endforeach
+                @for($i = 0; $i < $emptyCells; $i++)
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                @endfor
             </tr>
             </tbody>
         </table>
