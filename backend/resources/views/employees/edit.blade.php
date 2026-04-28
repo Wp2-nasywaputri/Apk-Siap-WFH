@@ -87,6 +87,17 @@
                 <option value="inactive" @if(old('status', $employee->status) === 'inactive') selected @endif>Nonaktif</option>
             </select>
         </div>
+        @if(isset($isAdmin) && $isAdmin)
+            <div class="col-md-4">
+                <label class="form-label">Pengaturan WFH</label>
+                <div class="form-check mt-2">
+                    <input type="hidden" name="is_ios_user" value="0">
+                    <input class="form-check-input" type="checkbox" name="is_ios_user" value="1" id="is_ios_user"
+                           @if(old('is_ios_user', $employee->is_ios_user) ) checked @endif>
+                    <label class="form-check-label" for="is_ios_user">Pengguna iOS</label>
+                </div>
+            </div>
+        @endif
 
         <div class="col-md-4">
             <label class="form-label">Tipe ASN</label>

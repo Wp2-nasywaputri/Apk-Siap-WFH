@@ -257,6 +257,7 @@ class EmployeePageController extends Controller
             'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
             'tipe_asn' => ['nullable', 'in:PNS,CPNS,PPPK'],
             'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
+            'is_ios_user' => ['nullable', 'boolean'],
             'position' => ['nullable', 'string', 'max:255'],
             'golongan' => ['nullable', 'string', 'max:50'],
             'work_unit' => ['nullable', 'string', 'max:255'],
@@ -286,6 +287,7 @@ class EmployeePageController extends Controller
         if (!isset($data['status'])) {
             $data['status'] = 'active';
         }
+        $data['is_ios_user'] = $request->boolean('is_ios_user');
 
         if ($request->hasFile('photo')) {
             $data['photo_path'] = $request->file('photo')->store('pegawai/foto', 'public');
@@ -402,6 +404,7 @@ class EmployeePageController extends Controller
             'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
             'tipe_asn' => ['nullable', 'in:PNS,CPNS,PPPK'],
             'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
+            'is_ios_user' => ['nullable', 'boolean'],
             'position' => ['nullable', 'string', 'max:255'],
             'golongan' => ['nullable', 'string', 'max:50'],
             'work_unit' => ['nullable', 'string', 'max:255'],
@@ -430,6 +433,11 @@ class EmployeePageController extends Controller
 
         if (! isset($data['status'])) {
             $data['status'] = 'active';
+        }
+        if ($isAdmin) {
+            $data['is_ios_user'] = $request->boolean('is_ios_user');
+        } else {
+            unset($data['is_ios_user']);
         }
 
         if ($isAdmin) {

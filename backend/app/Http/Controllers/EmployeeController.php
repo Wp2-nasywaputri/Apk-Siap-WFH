@@ -30,6 +30,7 @@ class EmployeeController extends Controller
             'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip'],
             'nik' => ['required', 'string', 'max:50', 'unique:employees,nik'],
             'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
+            'is_ios_user' => ['nullable', 'boolean'],
             'position' => ['nullable', 'string', 'max:255'],
             'work_unit' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
@@ -42,6 +43,7 @@ class EmployeeController extends Controller
         if (!isset($data['status'])) {
             $data['status'] = 'active';
         }
+        $data['is_ios_user'] = $request->boolean('is_ios_user');
 
         $employee = Employee::create($data);
 
@@ -62,6 +64,7 @@ class EmployeeController extends Controller
             'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip,' . $employee->id],
             'nik' => ['sometimes', 'required', 'string', 'max:50', 'unique:employees,nik,' . $employee->id],
             'employee_type_id' => ['sometimes', 'required', 'integer', 'exists:employee_types,id'],
+            'is_ios_user' => ['nullable', 'boolean'],
             'position' => ['nullable', 'string', 'max:255'],
             'work_unit' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:50'],
@@ -70,6 +73,10 @@ class EmployeeController extends Controller
             'status' => ['nullable', 'in:active,inactive'],
             'join_date' => ['nullable', 'date'],
         ]);
+
+        if (array_key_exists('is_ios_user', $data)) {
+            $data['is_ios_user'] = $request->boolean('is_ios_user');
+        }
 
         $employee->update($data);
 
@@ -83,4 +90,3 @@ class EmployeeController extends Controller
         return response()->json([], 204);
     }
 }
-

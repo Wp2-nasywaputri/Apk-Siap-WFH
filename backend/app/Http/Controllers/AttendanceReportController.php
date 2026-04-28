@@ -275,47 +275,71 @@ class AttendanceReportController extends Controller
             $att = $attendances->get($emp->id);
             $leave = $leaves->get($emp->id);
 
-            $isIos = false;
-            if ($att) {
-                if ($att->correction_reason === 'Absen Manual Pengguna IOS') {
-                    $isIos = true;
-                } elseif ($att->method === 'mobile' && str_contains(strtolower($att->admin_notes ?? ''), 'ios')) {
-                    $isIos = true;
-                }
-            }
+            $isIos = (bool) ($emp->is_ios_user ?? false);
 
             $status = 'absent';
             if ($leave) {
                 $status = $mapLeaveStatus($leave);
             } elseif (! $att) {
                 $status = 'absent';
-            } elseif ($att->check_in && ! $att->check_out) {
-                $status = 'TIDAK ABSEN PULANG';
-            } elseif (! $att->check_in && $att->check_out) {
-                $status = 'TIDAK ABSEN MASUK';
             } else {
-                $status = $att->status ?? 'present';
+                $checkIn = $att->check_in;
+                $checkOut = $att->check_out;
+
+                if ($isIos) {
+                    $reasonText = strtolower((string) ($att->correction_reason ?? ''));
+                    $notesText = strtolower((string) (($att->admin_notes ?: ($att->notes && !str_contains($att->notes, '/') ? $att->notes : '')) ?? ''));
+
+                    $verifManual = str_contains($reasonText, 'verifikasi') && str_contains($reasonText, 'manual');
+                    if (! $verifManual) {
+                        $verifManual = str_contains($notesText, 'verifikasi') && str_contains($notesText, 'manual');
+                    }
+
+                    if ($verifManual) {
+                        $noZoomIn = (str_contains($notesText, 'zoom masuk') && (str_contains($notesText, 'tidak') || str_contains($notesText, 'tdk') || str_contains($notesText, 'gak') || str_contains($notesText, 'nggak') || str_contains($notesText, 'tidak ikut')));
+                        $noZoomOut = (str_contains($notesText, 'zoom pulang') && (str_contains($notesText, 'tidak') || str_contains($notesText, 'tdk') || str_contains($notesText, 'gak') || str_contains($notesText, 'nggak') || str_contains($notesText, 'tidak ikut')));
+
+                        if ($noZoomIn) {
+                            $checkIn = null;
+                        }
+                        if ($noZoomOut) {
+                            $checkOut = null;
+                        }
+                    }
+                }
+
+                if ($checkIn && ! $checkOut) {
+                    $status = 'TIDAK ABSEN PULANG';
+                } elseif (! $checkIn && $checkOut) {
+                    $status = 'TIDAK ABSEN MASUK';
+                } elseif (! $checkIn && ! $checkOut) {
+                    $status = 'absent';
+                } else {
+                    $status = $att->status ?? 'present';
+                }
             }
 
             $freeText = $att?->admin_notes ?: ($att?->notes && !str_contains($att->notes, '/') ? $att->notes : null);
             $reason = $att?->correction_reason;
 
-            $parts = [];
+            $notesLines = [];
+            if ($isIos) {
+                $notesLines[] = 'Pengguna IOS';
+            }
             if (is_string($reason)) {
                 $reason = trim($reason);
                 if ($reason !== '') {
-                    $parts[] = $reason;
+                    $notesLines[] = 'Alasan Koreksi: ' . $reason;
                 }
             }
             if (is_string($freeText)) {
                 $freeText = trim($freeText);
                 if ($freeText !== '' && $freeText !== '-') {
-                    $parts[] = $freeText;
+                    $notesLines[] = $isIos ? ('Keterangan IOS: ' . $freeText) : $freeText;
                 }
             }
 
-            $parts = array_values(array_unique(array_map(fn ($v) => trim((string) $v), $parts)));
-            $notes = count($parts) > 0 ? implode(' | ', $parts) : null;
+            $notesLines = array_values(array_unique(array_map(fn ($v) => trim((string) $v), $notesLines)));
 
             return [
                 'name' => $emp->name,
@@ -324,7 +348,7 @@ class AttendanceReportController extends Controller
                 'photo_in' => (is_string($att?->notes) && str_contains($att->notes, '/')) ? $att->notes : null,
                 'photo_out' => $att?->selfie_path_out,
                 'status' => $status,
-                'notes' => $notes ?? '-',
+                'notes_lines' => $notesLines,
                 'is_ios' => $isIos,
             ];
         });

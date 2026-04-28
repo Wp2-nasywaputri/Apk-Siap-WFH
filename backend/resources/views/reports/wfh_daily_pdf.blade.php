@@ -77,9 +77,15 @@
                         {{ $status !== '' ? $status : '-' }}
                     </td>
                     <td style="font-size: 8px;">
-                        {{ $row['notes'] ?? '-' }}
-                        @if(!empty($row['is_ios']))
-                            <br><small style="color: #666; font-style: italic;">(Pengguna IOS)</small>
+                        @php
+                            $lines = $row['notes_lines'] ?? [];
+                        @endphp
+                        @if(is_array($lines) && count($lines) > 0)
+                            @foreach($lines as $line)
+                                <div>{{ $line }}</div>
+                            @endforeach
+                        @else
+                            -
                         @endif
                     </td>
                 </tr>
