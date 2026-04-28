@@ -139,6 +139,9 @@
     @endphp
 
     @foreach($rows as $chunk)
+        @php
+            $dayColumnWidth = count($chunk) > 0 ? (90 / (count($chunk) * 2)) : 5;
+        @endphp
         <table style="table-layout: fixed; width: 100%;">
             <thead>
             <tr>
@@ -152,14 +155,9 @@
                         }
                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                     @endphp
-                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: 5%;">{{ $day['date'] }}</th>
-                    <th style="text-align: center; width: 5%;">PARAF</th>
+                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: {{ $dayColumnWidth }}%;">{{ $day['date'] }}</th>
+                    <th style="text-align: center; width: {{ $dayColumnWidth }}%;">PARAF</th>
                 @endforeach
-                @php $emptyCells = 9 - count($chunk); @endphp
-                @for($i = 0; $i < $emptyCells; $i++)
-                    <th style="width: 5%;"></th>
-                    <th style="width: 5%;"></th>
-                @endfor
             </tr>
             <tr>
                 <th style="background-color: #f2f2f2;">HARI</th>
@@ -167,10 +165,6 @@
                     <th style="text-align: center; font-size: 8px;">{{ $day['day_name'] }}</th>
                     <th></th>
                 @endforeach
-                @for($i = 0; $i < $emptyCells; $i++)
-                    <th></th>
-                    <th></th>
-                @endfor
             </tr>
             </thead>
             <tbody>
@@ -195,10 +189,6 @@
                     @endif
                     <td></td>
                 @endforeach
-                @for($i = 0; $i < $emptyCells; $i++)
-                    <td></td>
-                    <td></td>
-                @endfor
             </tr>
             <tr>
                 <th style="background-color: #f2f2f2;">JAM PULANG</th>
@@ -216,10 +206,6 @@
                     @endif
                     <td></td>
                 @endforeach
-                @for($i = 0; $i < $emptyCells; $i++)
-                    <td></td>
-                    <td></td>
-                @endfor
             </tr>
             </tbody>
         </table>

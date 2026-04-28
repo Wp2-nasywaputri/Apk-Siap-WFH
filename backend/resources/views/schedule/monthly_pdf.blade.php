@@ -20,17 +20,18 @@
         }
         .header {
             text-align: center;
-            margin-bottom: 3mm;
+            margin-bottom: 1.5mm;
+            line-height: 1;
         }
         .title {
-            font-size: 9pt;
+            font-size: 8pt;
             font-weight: bold;
             text-transform: uppercase;
         }
         .subtitle {
-            font-size: 7pt;
+            font-size: 6pt;
             font-weight: bold;
-            margin-top: 1mm;
+            margin-top: 0.5mm;
         }
         table {
             width: auto; /* Menggunakan auto agar sesuai dengan total lebar kolom */
@@ -50,7 +51,7 @@
         th {
             background-color: #fff;
             font-weight: bold;
-            height: 10mm; /* Tinggi baris header ditingkatkan */
+            height: 5mm;
         }
         .no-col { width: 5mm !important; font-size: 6pt; }
         .name-col { 
@@ -68,7 +69,7 @@
         
         /* Baris data diperbesar */
         tbody td {
-            height: 6mm;
+            height: 4.8mm;
         }
         
         /* Warna sesuai gambar */

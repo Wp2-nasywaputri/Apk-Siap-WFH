@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
     Route::get('schedule/monthly', [ScheduleMonthlyPageController::class, 'index'])->name('schedule.monthly.index');
     Route::post('schedule/monthly', [ScheduleMonthlyPageController::class, 'store'])->name('schedule.monthly.store');
     Route::get('schedule/monthly/pdf', [ScheduleMonthlyPageController::class, 'exportPdf'])->name('schedule.monthly.pdf');
+    Route::get('schedule/monthly/excel', [ScheduleMonthlyPageController::class, 'exportExcel'])->name('schedule.monthly.excel');
 
     Route::post('employees/{employee}/education-histories', [EmployeePageController::class, 'storeEducation'])->name('employees.education.store');
     Route::put('employees/education-histories/{history}', [EmployeePageController::class, 'updateEducation'])->name('employees.education.update');
@@ -100,6 +101,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('reports/attendance', [AttendanceReportController::class, 'index'])->name('reports.attendance');
     Route::get('reports/attendance/pdf', [AttendanceReportController::class, 'pdf'])->name('reports.attendance.pdf');
+    Route::get('reports/attendance/excel', [AttendanceReportController::class, 'excel'])->name('reports.attendance.excel');
     Route::get('reports/daily-recap/pdf', [AttendanceReportController::class, 'dailyRecapPdf'])->name('reports.daily_recap.pdf');
     Route::get('reports/daily-recap/excel', [AttendanceReportController::class, 'dailyRecapExcel'])->name('reports.daily_recap.excel');
     Route::get('reports/wfh-daily/pdf', [AttendanceReportController::class, 'wfhDailyPdf'])->name('reports.wfh_daily.pdf');

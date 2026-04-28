@@ -111,6 +111,9 @@
             <a href="{{ route('schedule.monthly.pdf', ['year' => $year, 'month' => $month]) }}" class="btn btn-outline-danger">
                 <i class="bi bi-file-earmark-pdf"></i> Cetak PDF
             </a>
+            <a href="{{ route('schedule.monthly.excel', ['year' => $year, 'month' => $month]) }}" class="btn btn-outline-success">
+                <i class="bi bi-file-earmark-excel"></i> Export Excel
+            </a>
         </div>
     </form>
 

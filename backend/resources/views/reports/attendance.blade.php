@@ -38,6 +38,7 @@
         </div>
         <div class="col-md-3 align-self-end text-end">
             <button type="button" id="downloadPdfBtn" class="btn btn-outline-primary">Unduh PDF Detail</button>
+            <button type="button" id="downloadExcelBtn" class="btn btn-outline-success">Unduh Excel Detail</button>
         </div>
 
         @if($isAdmin)
@@ -286,18 +287,19 @@
     <script>
         (function () {
             const form = document.getElementById('attendanceFilterForm');
-            const btn = document.getElementById('downloadPdfBtn');
+            const pdfBtn = document.getElementById('downloadPdfBtn');
+            const excelBtn = document.getElementById('downloadExcelBtn');
 
-            if (!form || !btn) {
+            if (!form || !pdfBtn || !excelBtn) {
                 return;
             }
 
-            btn.addEventListener('click', function () {
+            const triggerDetailDownload = function (baseUrl) {
                 const employeeSelect = form.querySelector('select[name="employee_id"]');
                 const yearInput = form.querySelector('input[name="year"]');
                 const monthInput = form.querySelector('input[name="month"]');
 
-                if (!employeeSelect || !employeeSelect.value) {
+                if (employeeSelect && !employeeSelect.value) {
                     alert('Silakan pilih pegawai terlebih dahulu.');
                     return;
                 }
@@ -307,14 +309,22 @@
                     return;
                 }
 
-                const baseUrl = "{{ route('reports.attendance.pdf') }}";
-                const params = new URLSearchParams({
-                    employee_id: employeeSelect.value,
-                    year: yearInput.value,
-                    month: monthInput.value,
-                });
+                const params = new URLSearchParams();
+                if (employeeSelect && employeeSelect.value) {
+                    params.append('employee_id', employeeSelect.value);
+                }
+                params.append('year', yearInput.value);
+                params.append('month', monthInput.value);
 
                 window.location.href = baseUrl + '?' + params.toString();
+            };
+
+            pdfBtn.addEventListener('click', function () {
+                triggerDetailDownload("{{ route('reports.attendance.pdf') }}");
+            });
+
+            excelBtn.addEventListener('click', function () {
+                triggerDetailDownload("{{ route('reports.attendance.excel') }}");
             });
         })();
 

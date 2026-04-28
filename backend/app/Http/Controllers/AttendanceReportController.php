@@ -181,6 +181,41 @@ class AttendanceReportController extends Controller
         return $pdf->download($fileName);
     }
 
+    public function excel(Request $request)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        $year = (int) $request->input('year');
+        $month = (int) $request->input('month');
+        $employeeId = (int) $request->input('employee_id');
+
+        if (! $isAdmin && $user) {
+            $selfEmployeeId = Employee::findIdForUser($user);
+
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+
+            $employeeId = (int) $selfEmployeeId;
+        }
+
+        [$employee, $rows] = $this->buildData($employeeId, $year, $month);
+        if ($employee->isKomisioner()) {
+            abort(404);
+        }
+
+        $xlsxPath = $this->buildAttendanceDetailXlsx($employee, $rows, $year, $month);
+        $fileName = 'daftar_hadir_' . $employee->name . '_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.xlsx';
+
+        return response()->streamDownload(function () use ($xlsxPath) {
+            readfile($xlsxPath);
+            @unlink($xlsxPath);
+        }, $fileName, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
     public function dailyRecapPdf(Request $request)
     {
         $this->ensureAdmin();
@@ -1473,6 +1508,380 @@ class AttendanceReportController extends Controller
         }
 
         return [$checkIn, $checkOut];
+    }
+
+    private function resolveAttendanceEffectiveStatus(Employee $employee, array $day): string
+    {
+        $effectiveStatus = (string) ($day['status'] ?? '');
+        if ($effectiveStatus === '' && ! empty($day['check_in'])) {
+            if ($employee->isSecurity()) {
+                return 'SECURITY_HADIR';
+            }
+            if ($employee->isPramubakti()) {
+                return 'PRAMUBAKTI_HADIR';
+            }
+        }
+
+        return $effectiveStatus;
+    }
+
+    private function buildAttendanceDetailXlsx(Employee $employee, array $rows, int $year, int $month): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'attendance_detail_');
+        $xlsxPath = $tmp . '.xlsx';
+        @unlink($tmp);
+
+        $zip = new \ZipArchive();
+        $ok = $zip->open($xlsxPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        if ($ok !== true) {
+            throw new \RuntimeException('Gagal membuat file Excel.');
+        }
+
+        $escape = function (string $value): string {
+            return htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+        };
+
+        $colLetter = function (int $index): string {
+            $letters = '';
+            while ($index > 0) {
+                $mod = ($index - 1) % 26;
+                $letters = chr(65 + $mod) . $letters;
+                $index = (int) (($index - 1) / 26);
+            }
+            return $letters;
+        };
+
+        $cellInline = function (string $ref, string $text, int $styleIndex): string {
+            $t = htmlspecialchars($text, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+            return '<c r="' . $ref . '" t="inlineStr" s="' . $styleIndex . '"><is><t xml:space="preserve">' . $t . '</t></is></c>';
+        };
+
+        $maxDays = 0;
+        foreach ($rows as $chunk) {
+            $maxDays = max($maxDays, count($chunk));
+        }
+        if ($maxDays < 1) {
+            $maxDays = 1;
+        }
+
+        $lastColIndex = 1 + ($maxDays * 2);
+        $lastCol = $colLetter($lastColIndex);
+
+        $typeName = strtoupper((string) optional($employee->type)->name);
+        $tipeAsn = strtoupper((string) ($employee->tipe_asn ?? ''));
+        $titleLabel = 'PEGAWAI';
+        if ($typeName === 'ASN') {
+            $titleLabel = $tipeAsn === 'PPPK'
+                ? 'PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA (PPPK)'
+                : 'PEGAWAI NEGERI SIPIL (PNS)';
+        }
+
+        $title1 = 'DAFTAR HADIR ' . $titleLabel;
+        $title2 = 'DI LINGKUNGAN SEKRETARIAT BAWASLU KABUPATEN MAJALENGKA';
+        $title3 = 'BULAN ' . strtoupper(Carbon::create($year, $month, 1)->translatedFormat('F Y'));
+
+        $statusDisplayMap = [
+            'IZIN MASUK TERLAMBAT' => 'IZIN MASUK TERLAMBAT',
+            'PULANG CEPAT' => 'IZIN PULANG CEPAT',
+        ];
+        $statusAsLabel = [
+            'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA',
+            'IZIN MASUK TERLAMBAT', 'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR',
+        ];
+        $statusStyleMap = [
+            'DL' => 9,
+            'SAKIT' => 10,
+            'IZIN' => 11,
+            'WFH' => 12,
+            'CUTI' => 13,
+            'PULANG CEPAT' => 14,
+            'IZIN MASUK TERLAMBAT' => 15,
+            'TIDAK ABSEN MASUK' => 16,
+            'TIDAK ABSEN PULANG' => 17,
+            'ALPA' => 18,
+            'TANPA KETERANGAN' => 18,
+            'LIBUR' => 19,
+            'LIBUR WEEKEND' => 20,
+            'SECURITY_HADIR' => 21,
+            'PRAMUBAKTI_HADIR' => 22,
+        ];
+
+        $rowXml = [];
+        $mergeCells = [];
+        $currentRow = 1;
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="22" customHeight="1">' . $cellInline('A' . $currentRow, $title1, 1) . '</row>';
+        $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+        $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">' . $cellInline('A' . $currentRow, $title2, 2) . '</row>';
+        $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+        $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">' . $cellInline('A' . $currentRow, $title3, 2) . '</row>';
+        $mergeCells[] = '<mergeCell ref="A' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+        $currentRow++;
+        $rowXml[] = '<row r="' . $currentRow . '" ht="8" customHeight="1"></row>';
+        $currentRow++;
+
+        $infoRows = [
+            ['NAMA', strtoupper((string) $employee->name)],
+        ];
+        if ($employee->isAsn()) {
+            $infoRows[] = ['NIP PNS', (string) ($employee->nip ?? '-')];
+            $infoRows[] = ['GOLONGAN', (string) ($employee->golongan ?? '-')];
+        }
+        $infoRows[] = ['JABATAN', strtoupper((string) $employee->position)];
+
+        foreach ($infoRows as [$label, $value]) {
+            $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">'
+                . $cellInline('A' . $currentRow, $label, 3)
+                . $cellInline('B' . $currentRow, ': ' . $value, 4)
+                . '</row>';
+            $mergeCells[] = '<mergeCell ref="B' . $currentRow . ':' . $lastCol . $currentRow . '"/>';
+            $currentRow++;
+        }
+
+        $rowXml[] = '<row r="' . $currentRow . '" ht="8" customHeight="1"></row>';
+        $currentRow++;
+
+        foreach ($rows as $chunk) {
+            $chunkDays = count($chunk);
+            $chunkLastColIndex = 1 + ($chunkDays * 2);
+            $chunkLastCol = $colLetter($chunkLastColIndex);
+
+            $dayMeta = [];
+            foreach ($chunk as $idx => $day) {
+                $effectiveStatus = $this->resolveAttendanceEffectiveStatus($employee, $day);
+                $showStatus = $effectiveStatus !== '' && in_array($effectiveStatus, $statusAsLabel, true);
+                $label = $statusDisplayMap[$effectiveStatus] ?? $effectiveStatus;
+                if (str_contains($effectiveStatus, 'HADIR')) {
+                    $label = 'HADIR';
+                }
+                $style = $statusStyleMap[$effectiveStatus] ?? 7;
+                $dayMeta[$idx] = [
+                    'effective_status' => $effectiveStatus,
+                    'show_status' => $showStatus,
+                    'label' => $label,
+                    'style' => $style,
+                ];
+            }
+
+            $rowTanggal = [];
+            $rowTanggal[] = $cellInline('A' . $currentRow, 'TANGGAL', 5);
+            foreach ($chunk as $idx => $day) {
+                $dateColIndex = 2 + ($idx * 2);
+                $parafColIndex = $dateColIndex + 1;
+                $dateCol = $colLetter($dateColIndex);
+                $parafCol = $colLetter($parafColIndex);
+                $rowTanggal[] = $cellInline($dateCol . $currentRow, (string) $day['date'], $dayMeta[$idx]['style']);
+                $rowTanggal[] = $cellInline($parafCol . $currentRow, 'PARAF', 6);
+            }
+            $rowXml[] = '<row r="' . $currentRow . '" ht="18" customHeight="1">' . implode('', $rowTanggal) . '</row>';
+            $currentRow++;
+
+            $rowHari = [];
+            $rowHari[] = $cellInline('A' . $currentRow, 'HARI', 5);
+            foreach ($chunk as $idx => $day) {
+                $dateColIndex = 2 + ($idx * 2);
+                $parafColIndex = $dateColIndex + 1;
+                $dateCol = $colLetter($dateColIndex);
+                $parafCol = $colLetter($parafColIndex);
+                $rowHari[] = $cellInline($dateCol . $currentRow, (string) ($day['day_name'] ?? ''), 6);
+                $rowHari[] = $cellInline($parafCol . $currentRow, '', 7);
+            }
+            $rowXml[] = '<row r="' . $currentRow . '" ht="16" customHeight="1">' . implode('', $rowHari) . '</row>';
+            $currentRow++;
+
+            $jamDatangRow = $currentRow;
+            $jamPulangRow = $currentRow + 1;
+
+            $rowDatang = [];
+            $rowDatang[] = $cellInline('A' . $jamDatangRow, 'JAM DATANG', 5);
+            foreach ($chunk as $idx => $day) {
+                $dateColIndex = 2 + ($idx * 2);
+                $parafColIndex = $dateColIndex + 1;
+                $dateCol = $colLetter($dateColIndex);
+                $parafCol = $colLetter($parafColIndex);
+                if ($dayMeta[$idx]['show_status']) {
+                    $rowDatang[] = $cellInline($dateCol . $jamDatangRow, (string) $dayMeta[$idx]['label'], $dayMeta[$idx]['style']);
+                    $mergeCells[] = '<mergeCell ref="' . $dateCol . $jamDatangRow . ':' . $dateCol . $jamPulangRow . '"/>';
+                } else {
+                    $rowDatang[] = $cellInline($dateCol . $jamDatangRow, (string) ($day['check_in'] ?? ''), 7);
+                }
+                $rowDatang[] = $cellInline($parafCol . $jamDatangRow, '', 7);
+            }
+            $rowXml[] = '<row r="' . $jamDatangRow . '" ht="18" customHeight="1">' . implode('', $rowDatang) . '</row>';
+
+            $rowPulang = [];
+            $rowPulang[] = $cellInline('A' . $jamPulangRow, 'JAM PULANG', 5);
+            foreach ($chunk as $idx => $day) {
+                $dateColIndex = 2 + ($idx * 2);
+                $parafColIndex = $dateColIndex + 1;
+                $dateCol = $colLetter($dateColIndex);
+                $parafCol = $colLetter($parafColIndex);
+                if (! $dayMeta[$idx]['show_status']) {
+                    $rowPulang[] = $cellInline($dateCol . $jamPulangRow, (string) ($day['check_out'] ?? ''), 7);
+                }
+                $rowPulang[] = $cellInline($parafCol . $jamPulangRow, '', 7);
+            }
+            $rowXml[] = '<row r="' . $jamPulangRow . '" ht="18" customHeight="1">' . implode('', $rowPulang) . '</row>';
+
+            $currentRow += 2;
+            $rowXml[] = '<row r="' . $currentRow . '" ht="8" customHeight="1"></row>';
+            $currentRow++;
+
+            if ($chunkDays > 0 && $chunkLastCol !== $lastCol) {
+                $mergeCells[] = '<mergeCell ref="' . $colLetter($chunkLastColIndex + 1) . ($currentRow - 5) . ':' . $lastCol . ($currentRow - 2) . '"/>';
+            }
+        }
+
+        $lastRow = $currentRow - 1;
+
+        $colsXml = '<col min="1" max="1" width="16" customWidth="1"/>';
+        for ($i = 0; $i < $maxDays; $i++) {
+            $dateColIndex = 2 + ($i * 2);
+            $parafColIndex = $dateColIndex + 1;
+            $colsXml .= '<col min="' . $dateColIndex . '" max="' . $dateColIndex . '" width="6.5" customWidth="1"/>';
+            $colsXml .= '<col min="' . $parafColIndex . '" max="' . $parafColIndex . '" width="5.5" customWidth="1"/>';
+        }
+
+        $sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<dimension ref="A1:' . $lastCol . $lastRow . '"/>'
+            . '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            . '<sheetFormatPr defaultRowHeight="15"/>'
+            . '<cols>' . $colsXml . '</cols>'
+            . '<sheetData>' . implode('', $rowXml) . '</sheetData>'
+            . '<mergeCells count="' . count($mergeCells) . '">' . implode('', $mergeCells) . '</mergeCells>'
+            . '</worksheet>';
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="4">'
+            . '<font><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="12"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><b/><sz val="10"/><color theme="1"/><name val="Calibri"/><family val="2"/></font>'
+            . '<font><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>'
+            . '</fonts>'
+            . '<fills count="17">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF008000"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFADD8E6"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF00008B"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFA500"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFFC0CB"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF800080"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF808080"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFFF0000"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFE0E0E0"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF0D6EFD"/><bgColor indexed="64"/></patternFill></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF6F42C1"/><bgColor indexed="64"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="2">'
+            . '<border><left/><right/><top/><bottom/><diagonal/></border>'
+            . '<border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border>'
+            . '</borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="26">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="8" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="10" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="11" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="12" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="13" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="14" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="15" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="3" fillId="16" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+            . '</cellXfs>'
+            . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+            . '</styleSheet>';
+
+        $contentTypesXml = implode('', [
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>',
+            '<Default Extension="xml" ContentType="application/xml"/>',
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>',
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>',
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+            '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>',
+            '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>',
+            '</Types>',
+        ]);
+
+        $relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+            . '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+            . '</Relationships>';
+
+        $workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets>'
+            . '<sheet name="' . $escape('Daftar Hadir') . '" sheetId="1" r:id="rId1"/>'
+            . '</sheets>'
+            . '</workbook>';
+
+        $workbookRelsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>';
+
+        $coreXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+            . 'xmlns:dc="http://purl.org/dc/elements/1.1/" '
+            . 'xmlns:dcterms="http://purl.org/dc/terms/" '
+            . 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+            . '<dc:title>' . $escape($title1) . '</dc:title>'
+            . '<dc:creator>Absensi</dc:creator>'
+            . '<cp:lastModifiedBy>Absensi</cp:lastModifiedBy>'
+            . '<dcterms:created xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:created>'
+            . '<dcterms:modified xsi:type="dcterms:W3CDTF">' . $escape(Carbon::now()->toIso8601String()) . '</dcterms:modified>'
+            . '</cp:coreProperties>';
+
+        $appXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" '
+            . 'xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">'
+            . '<Application>Absensi</Application>'
+            . '</Properties>';
+
+        $zip->addFromString('[Content_Types].xml', $contentTypesXml);
+        $zip->addFromString('_rels/.rels', $relsXml);
+        $zip->addFromString('docProps/core.xml', $coreXml);
+        $zip->addFromString('docProps/app.xml', $appXml);
+        $zip->addFromString('xl/workbook.xml', $workbookXml);
+        $zip->addFromString('xl/_rels/workbook.xml.rels', $workbookRelsXml);
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFromString('xl/worksheets/sheet1.xml', $sheetXml);
+
+        $zip->close();
+
+        return $xlsxPath;
     }
 
     protected function buildData(int $employeeId, int $year, int $month): array
