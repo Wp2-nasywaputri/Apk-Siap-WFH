@@ -15,6 +15,7 @@ class Employee extends Model
         'nip',
         'nik',
         'employee_type_id',
+        'sort_order',
         'tipe_asn',
         'schedule_template_id',
         'position',
@@ -60,6 +61,7 @@ class Employee extends Model
         'contract_end_date' => 'date',
         'date_of_birth' => 'date',
         'base_allowance' => 'float',
+        'sort_order' => 'int',
         'home_latitude' => 'float',
         'home_longitude' => 'float',
         'wfh_whitelist' => 'bool',
@@ -203,6 +205,12 @@ class Employee extends Model
                str_contains($position, 'security') || 
                str_contains($position, 'pengamanan') ||
                str_contains($position, 'penjaga');
+    }
+
+    public function isKomisioner(): bool
+    {
+        $typeName = strtoupper((string) optional($this->type)->name);
+        return $typeName === 'KOMISIONER';
     }
 
     public function isPramubakti(): bool

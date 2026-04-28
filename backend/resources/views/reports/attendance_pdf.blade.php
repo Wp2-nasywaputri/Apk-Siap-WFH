@@ -46,7 +46,7 @@
 <body>
     <table class="header-table" style="width: 100%;">
         <tr>
-            <td style="width: 50%; vertical-align: top;">
+            <td style="width: 30%; vertical-align: top;">
                 @php
                     $logoPath = public_path('assets/logo/logo-bawaslu.png');
                     if (!file_exists($logoPath)) {
@@ -62,8 +62,8 @@
                     Laman : <a href="https://www.majalengkakab.bawaslu.go.id" style="text-decoration: none; color: #000;">www.majalengkakab.bawaslu.go.id</a>
                 </div>
             </td>
-            <td style="width: 50%; vertical-align: middle; text-align: right;">
-                <div class="title" style="margin-bottom: 0; text-align: right;">
+            <td style="width: 40%; vertical-align: middle; text-align: center;">
+                <div class="title" style="margin-bottom: 0; text-align: center;">
                     @php
                         $typeName = strtoupper(optional($employee->type)->name ?? '');
                         $tipeAsn = strtoupper($employee->tipe_asn ?? '');
@@ -82,6 +82,7 @@
                     BULAN {{ strtoupper(\Carbon\Carbon::create($year, $month, 1)->translatedFormat('F Y')) }}
                 </div>
             </td>
+            <td style="width: 30%; vertical-align: top;"></td>
         </tr>
     </table>
 
@@ -225,6 +226,17 @@
         <div style="height: 6px;"></div>
     @endforeach
 
+    @php
+        $kepalaSekretariat = \App\Models\Employee::query()
+            ->with('type')
+            ->where('status', 'active')
+            ->whereNotNull('position')
+            ->whereRaw('upper(position) like ?', ['%KEPALA SEKRETARIAT%'])
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->first();
+    @endphp
+
     <table style="width: 100%; border: none; margin-top: 8px;" class="header-table">
         <tr>
             <td style="width: 65%; vertical-align: top; border: none;">
@@ -253,8 +265,9 @@
             </td>
             <td style="width: 35%; text-align: center; vertical-align: top; border: none; font-size: 10px;">
                 Majalengka, {{ \Carbon\Carbon::now()->translatedFormat('d F Y') }}<br>
-                Kepala Sekretariat,<br><br><br><br>
-                <strong>(................................................)</strong>
+                Kepala Sekretariat<br><br><br><br>
+                <strong>({{ $kepalaSekretariat?->name ?: '................................................' }})</strong><br>
+                NIP. {{ $kepalaSekretariat?->nip ?: '-' }}
             </td>
         </tr>
     </table>

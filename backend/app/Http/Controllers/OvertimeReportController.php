@@ -43,7 +43,13 @@ class OvertimeReportController extends Controller
         }
 
         $employees = $isAdmin
-            ? Employee::orderBy('name')->get()
+            ? Employee::query()
+                ->whereDoesntHave('type', function ($q) {
+                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                })
+                ->orderByRaw('COALESCE(sort_order, 999999)')
+                ->orderBy('name')
+                ->get()
             : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
         return view('reports.overtime', compact('employees', 'employee', 'rows', 'totalMinutes', 'year', 'month', 'employeeId'));
@@ -116,7 +122,14 @@ class OvertimeReportController extends Controller
             ->get()
             ->groupBy('employee_id');
 
-        $employees = Employee::whereIn('id', $logs->keys())->get()->keyBy('id');
+        $employees = Employee::whereIn('id', $logs->keys())
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
 
         $rows = [];
 

@@ -22,6 +22,7 @@ class ScheduleMonthlyPageController extends Controller
         $month = (int) $request->input('month', $now->month);
 
         $data = $this->buildMatrixData($year, $month);
+        $data['employees'] = $data['employees']->filter(fn ($emp) => ! $emp->isKomisioner())->values();
 
         return view('schedule.monthly', array_merge(['year' => $year, 'month' => $month], $data));
     }
@@ -35,9 +36,8 @@ class ScheduleMonthlyPageController extends Controller
 
         $data = $this->buildMatrixData($year, $month);
         
-        // Filter out Security and Pramubakti from PDF export
-        $data['employees'] = $data['employees']->filter(function($emp) {
-            return !$emp->isSecurity() && !$emp->isPramubakti();
+        $data['employees'] = $data['employees']->filter(function ($emp) {
+            return ! $emp->isSecurity() && ! $emp->isPramubakti();
         })->values();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('schedule.monthly_pdf', array_merge([
@@ -57,8 +57,9 @@ class ScheduleMonthlyPageController extends Controller
 
         $employees = Employee::with('type')
             ->where('status', 'active')
+            ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get(); // Get full model to use isSecurity/isPramubakti methods
+            ->get();
 
         $employeeIds = $employees->pluck('id')->all();
 

@@ -15,7 +15,13 @@ class LeavePageController extends Controller
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
 
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $types = LeaveType::orderBy('name')->get();
 
         $query = LeaveRequest::with(['employee', 'type']);

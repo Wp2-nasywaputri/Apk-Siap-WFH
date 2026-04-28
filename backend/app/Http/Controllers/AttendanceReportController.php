@@ -61,8 +61,13 @@ class AttendanceReportController extends Controller
             $employeeIdInt = (int) $employeeId;
 
             [$employee, $rows] = $this->buildData($employeeIdInt, $year, $month);
+            if ($employee->isKomisioner()) {
+                $employee = null;
+                $rows = [];
+                $employeeId = null;
+            }
 
-            $results = $this->performance->calculate($year, $month, [$employeeIdInt]);
+            $results = $employeeId ? $this->performance->calculate($year, $month, [$employeeIdInt]) : [];
             $totals = collect($results)->firstWhere('employee_id', $employeeIdInt);
 
             if ($totals) {
@@ -87,7 +92,13 @@ class AttendanceReportController extends Controller
         }
 
         $employees = $isAdmin
-            ? Employee::orderBy('name')->get()
+            ? Employee::query()
+                ->whereDoesntHave('type', function ($q) {
+                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                })
+                ->orderByRaw('COALESCE(sort_order, 999999)')
+                ->orderBy('name')
+                ->get()
             : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
         return view('reports.attendance', compact(
@@ -123,6 +134,9 @@ class AttendanceReportController extends Controller
         }
 
         [$employee, $rows] = $this->buildData($employeeId, $year, $month);
+        if ($employee->isKomisioner()) {
+            abort(404);
+        }
 
         $results = $this->performance->calculate($year, $month, [$employeeId]);
         $totals = collect($results)->firstWhere('employee_id', $employeeId);
@@ -174,7 +188,13 @@ class AttendanceReportController extends Controller
         $prevDate = Carbon::parse($date)->subDay()->toDateString();
         $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
         $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
         $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
@@ -251,7 +271,13 @@ class AttendanceReportController extends Controller
             
         $allWfhIds = array_unique(array_merge($wfhScheduleIds, $mobileAttendanceIds));
             
-        $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
+        $employees = Employee::whereIn('id', $allWfhIds)
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $attendances = Attendance::where('date', $date)
             ->whereIn('employee_id', $allWfhIds)
             ->get()
@@ -419,7 +445,13 @@ class AttendanceReportController extends Controller
         $start = Carbon::create($year, $m, 1)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         
         $data = $employees->map(function($emp) use ($start, $end) {
             // Semua jadwal di bulan tersebut
@@ -480,7 +512,13 @@ class AttendanceReportController extends Controller
         $prevDate = Carbon::parse($date)->subDay()->toDateString();
         $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
         $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
         $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
@@ -582,7 +620,13 @@ class AttendanceReportController extends Controller
             
         $allWfhIds = array_unique(array_merge($wfhScheduleIds, $mobileAttendanceIds));
             
-        $employees = Employee::whereIn('id', $allWfhIds)->orderBy('name')->get();
+        $employees = Employee::whereIn('id', $allWfhIds)
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $attendances = Attendance::where('date', $date)
             ->whereIn('employee_id', $allWfhIds)
             ->get()
@@ -1261,7 +1305,13 @@ class AttendanceReportController extends Controller
         $start = Carbon::create($year, $m, 1)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         
         $callback = function() use ($month, $employees, $start, $end) {
             $file = fopen('php://output', 'w');
@@ -1331,7 +1381,13 @@ class AttendanceReportController extends Controller
         $start = Carbon::create($year, $m, 1)->startOfMonth();
         $end = $start->copy()->endOfMonth();
         
-        $employees = Employee::with('type')->orderBy('name')->get();
+        $employees = Employee::with('type')
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         $mealAllowanceSettings = \App\Models\MealAllowanceSetting::all();
         
         $data = $employees->map(function($emp) use ($start, $end, $mealAllowanceSettings) {

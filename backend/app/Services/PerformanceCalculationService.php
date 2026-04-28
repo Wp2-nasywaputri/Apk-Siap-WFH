@@ -98,6 +98,9 @@ class PerformanceCalculationService
         if ($employeeIds !== null && $employeeIds !== []) {
             $employeesQuery->whereIn('id', $employeeIds);
         }
+        $employeesQuery->whereDoesntHave('type', function ($q) {
+            $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+        });
         $employees = $employeesQuery->with(['type', 'studyAssignments'])->get();
 
         foreach ($employees as $employee) {

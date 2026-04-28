@@ -31,7 +31,13 @@ class MonitoringPageController extends Controller
 
         $startDate = $request->input('start_date', Carbon::today()->toDateString());
         $endDate = $request->input('end_date', Carbon::today()->toDateString());
-        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik']);
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'nik']);
 
         return view('reports.wfh_monitoring', [
             'startDate' => $startDate,
@@ -306,7 +312,13 @@ class MonitoringPageController extends Controller
         $startDate = Carbon::create($year, $m, 1)->toDateString();
         $endDate = Carbon::create($year, $m, 1)->endOfMonth()->toDateString();
 
-        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik', 'home_latitude', 'home_longitude']);
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'nik', 'home_latitude', 'home_longitude']);
         $rows = [];
         $rows[] = ['Laporan Monitoring WFH Bulanan'];
         $rows[] = ['Periode', $startDate . ' s/d ' . $endDate];
@@ -369,7 +381,13 @@ class MonitoringPageController extends Controller
     {
         $this->ensureSuperAdmin();
 
-        $employees = Employee::orderBy('name')->get(['id', 'name', 'nip', 'nik', 'wfh_whitelist', 'home_latitude', 'home_longitude']);
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'nik', 'wfh_whitelist', 'home_latitude', 'home_longitude']);
 
         return view('reports.wfh_secret_tools', [
             'employees' => $employees,

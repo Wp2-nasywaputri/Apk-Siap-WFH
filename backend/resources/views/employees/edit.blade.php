@@ -97,6 +97,10 @@
                     <label class="form-check-label" for="is_ios_user">Pengguna iOS</label>
                 </div>
             </div>
+            <div class="col-md-4">
+                <label class="form-label">Nomor Urut</label>
+                <input type="number" name="sort_order" value="{{ old('sort_order', $employee->sort_order) }}" class="form-control" min="0">
+            </div>
         @endif
 
         <div class="col-md-4">

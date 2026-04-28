@@ -55,7 +55,11 @@ class EmployeePageController extends Controller
             $query->where('employee_type_id', $request->integer('employee_type_id'));
         }
 
-        $employees = $query->orderBy('name')->paginate(15)->withQueryString();
+        $employees = $query
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
         $types = EmployeeType::orderBy('name')->get();
 
         return view('employees.index', compact('employees', 'types'));
@@ -111,7 +115,10 @@ class EmployeePageController extends Controller
             abort(403);
         }
 
-        $employees = Employee::with('type')->orderBy('name')->get();
+        $employees = Employee::with('type')
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
 
         $pdf = Pdf::loadView('employees.report_master_pdf', [
             'employees' => $employees,
@@ -256,6 +263,7 @@ class EmployeePageController extends Controller
             'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip'],
             'nik' => ['required', 'string', 'max:50', 'unique:employees,nik'],
             'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
             'tipe_asn' => ['nullable', 'in:PNS,CPNS,PPPK'],
             'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
             'is_ios_user' => ['nullable', 'boolean'],
@@ -292,6 +300,11 @@ class EmployeePageController extends Controller
             $data['is_ios_user'] = $request->boolean('is_ios_user');
         } else {
             unset($data['is_ios_user']);
+        }
+        if (Schema::hasColumn('employees', 'sort_order') && (auth()->user() && auth()->user()->isAdmin())) {
+            $data['sort_order'] = $request->filled('sort_order') ? $request->integer('sort_order') : null;
+        } else {
+            unset($data['sort_order']);
         }
 
         if ($request->hasFile('photo')) {
@@ -407,6 +420,7 @@ class EmployeePageController extends Controller
             'nip' => ['nullable', 'string', 'max:50', 'unique:employees,nip,' . $employee->id],
             'nik' => ['required', 'string', 'max:50', 'unique:employees,nik,' . $employee->id],
             'employee_type_id' => ['required', 'integer', 'exists:employee_types,id'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
             'tipe_asn' => ['nullable', 'in:PNS,CPNS,PPPK'],
             'schedule_template_id' => ['nullable', 'integer', 'exists:schedule_templates,id'],
             'is_ios_user' => ['nullable', 'boolean'],
@@ -443,6 +457,11 @@ class EmployeePageController extends Controller
             $data['is_ios_user'] = $request->boolean('is_ios_user');
         } else {
             unset($data['is_ios_user']);
+        }
+        if ($isAdmin && Schema::hasColumn('employees', 'sort_order')) {
+            $data['sort_order'] = $request->filled('sort_order') ? $request->integer('sort_order') : null;
+        } else {
+            unset($data['sort_order']);
         }
 
         if ($isAdmin) {

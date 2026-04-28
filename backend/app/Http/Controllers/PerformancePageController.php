@@ -53,20 +53,40 @@ class PerformancePageController extends Controller
 
         if ($isAdmin) {
             $results = $this->service->calculate($year, $month, $employeeIds);
-            $employees = Employee::orderBy('name')->get()->keyBy('id');
+            $employees = Employee::query()
+                ->whereDoesntHave('type', function ($q) {
+                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                })
+                ->orderByRaw('COALESCE(sort_order, 999999)')
+                ->orderBy('name')
+                ->get()
+                ->keyBy('id');
 
-            $totalEmployees = Employee::count();
+            $totalEmployees = Employee::query()
+                ->whereDoesntHave('type', function ($q) {
+                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                })
+                ->count();
 
             $workdayCount = EmployeeSchedule::where('date', $today->toDateString())
                 ->where('status', 'workday')
+                ->whereHas('employee.type', function ($q) {
+                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                })
                 ->count();
 
             $presentToday = Attendance::whereDate('date', $today->toDateString())
                 ->whereNotNull('check_in')
+                ->whereHas('employee.type', function ($q) {
+                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                })
                 ->count();
 
             $lateToday = Attendance::whereDate('date', $today->toDateString())
                 ->where('status', 'late')
+                ->whereHas('employee.type', function ($q) {
+                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                })
                 ->count();
 
             $absentToday = max(0, $workdayCount - $presentToday);
@@ -308,7 +328,14 @@ class PerformancePageController extends Controller
 
         $results = $this->service->calculate($year, $month, $employeeIds);
 
-        $employees = Employee::orderBy('name')->get()->keyBy('id');
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
 
         $fileName = 'performance_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.csv';
 

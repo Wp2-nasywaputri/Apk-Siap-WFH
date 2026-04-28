@@ -50,7 +50,13 @@ class AttendancePageController extends Controller
         $attendances = $query->orderByDesc('date')->paginate(20)->withQueryString();
 
         $employees = $isAdmin
-            ? Employee::orderBy('name')->get()
+            ? Employee::query()
+                ->whereDoesntHave('type', function ($q) {
+                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                })
+                ->orderByRaw('COALESCE(sort_order, 999999)')
+                ->orderBy('name')
+                ->get()
             : ($selfEmployee ? collect([$selfEmployee]) : collect());
 
         return view('attendances.index', compact('attendances', 'employees', 'selfEmployee', 'isSuperAdmin'));
@@ -59,7 +65,13 @@ class AttendancePageController extends Controller
     public function create()
     {
         $this->ensureSuperAdmin();
-        $employees = Employee::orderBy('name')->get();
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
         return view('attendances.create', compact('employees'));
     }
 

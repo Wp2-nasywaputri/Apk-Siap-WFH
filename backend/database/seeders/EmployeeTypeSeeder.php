@@ -14,6 +14,7 @@ class EmployeeTypeSeeder extends Seeder
             'PPPK',
             'PRAMUBAKTI',
             'SECURITY',
+            'KOMISIONER',
         ];
 
         foreach ($types as $type) {
