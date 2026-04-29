@@ -96,6 +96,11 @@
                         <div class="col-md-1">
                             <button type="submit" class="btn btn-outline-secondary w-100">Go</button>
                         </div>
+                        <div class="col-md-12 text-end">
+                            <a href="{{ route('leaves.report.pdf', request()->query()) }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                Export PDF
+                            </a>
+                        </div>
                     </form>
 
                     <div class="table-responsive">
