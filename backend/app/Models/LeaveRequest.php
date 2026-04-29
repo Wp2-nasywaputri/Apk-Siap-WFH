@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class LeaveRequest extends Model
 {
@@ -15,10 +16,17 @@ class LeaveRequest extends Model
         'leave_type_id',
         'description',
         'status',
+        'proof_path',
+        'proof_mime',
+        'proof_original_name',
     ];
 
     protected $casts = [
         'date' => 'date',
+    ];
+
+    protected $appends = [
+        'proof_url',
     ];
 
     public function employee()
@@ -30,5 +38,13 @@ class LeaveRequest extends Model
     {
         return $this->belongsTo(LeaveType::class, 'leave_type_id');
     }
-}
 
+    public function getProofUrlAttribute(): ?string
+    {
+        if (! $this->proof_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->proof_path);
+    }
+}

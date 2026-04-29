@@ -7,6 +7,7 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Storage;
 
 class LeavePageController extends Controller
 {
@@ -64,6 +65,7 @@ class LeavePageController extends Controller
             'date' => ['required', 'date'],
             'leave_type_id' => ['required', 'string'],
             'description' => ['nullable', 'string', 'max:255'],
+            'proof_file' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
 
         if (! $isAdmin && $user) {
@@ -81,12 +83,54 @@ class LeavePageController extends Controller
             $data['leave_type_id'] = $tblType->id;
         }
 
-        LeaveRequest::create($data);
+        $proofFile = $request->file('proof_file');
+        unset($data['proof_file']);
+
+        $leave = LeaveRequest::create($data);
+
+        if ($proofFile) {
+            $leave->proof_path = $proofFile->store('leaves/proofs', 'public');
+            $leave->proof_mime = (string) ($proofFile->getMimeType() ?? '');
+            $leave->proof_original_name = (string) ($proofFile->getClientOriginalName() ?? '');
+            $leave->save();
+        }
 
         return redirect()
             ->route('leaves.index', [
                 'employee_id' => $data['employee_id'],
             ]);
+    }
+
+    public function proof(LeaveRequest $leave)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::findForUser($user);
+            if (! $employee || $employee->id !== $leave->employee_id) {
+                abort(403);
+            }
+        }
+
+        if (! $leave->proof_path) {
+            abort(404);
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($leave->proof_path)) {
+            abort(404);
+        }
+
+        $name = $leave->proof_original_name ?: basename($leave->proof_path);
+        $headers = [
+            'Content-Disposition' => 'inline; filename="' . addcslashes($name, '"\\') . '"',
+        ];
+        if ($leave->proof_mime) {
+            $headers['Content-Type'] = $leave->proof_mime;
+        }
+
+        return $disk->response($leave->proof_path, $name, $headers);
     }
 
     public function destroy(LeaveRequest $leave)
@@ -101,6 +145,9 @@ class LeavePageController extends Controller
             }
         }
 
+        if ($leave->proof_path) {
+            Storage::disk('public')->delete($leave->proof_path);
+        }
         $leave->delete();
 
         return redirect()->route('leaves.index');

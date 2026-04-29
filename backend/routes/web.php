@@ -90,6 +90,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('leaves', [LeavePageController::class, 'index'])->name('leaves.index');
     Route::post('leaves', [LeavePageController::class, 'store'])->name('leaves.store');
+    Route::get('leaves/{leave}/proof', [LeavePageController::class, 'proof'])->name('leaves.proof');
     Route::delete('leaves/{leave}', [LeavePageController::class, 'destroy'])->name('leaves.destroy');
 
     Route::resource('templates', ScheduleTemplatePageController::class)->except(['show']);

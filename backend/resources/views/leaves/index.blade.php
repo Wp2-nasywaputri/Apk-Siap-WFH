@@ -16,7 +16,7 @@
                         $excludedTypes = ['Lupa Absen Masuk', 'Lupa Absen Pulang'];
                     @endphp
 
-                    <form method="post" action="{{ route('leaves.store') }}" class="row g-2">
+                    <form method="post" action="{{ route('leaves.store') }}" class="row g-2" enctype="multipart/form-data">
                         @csrf
                         <div class="col-12">
                             <label class="form-label">Pegawai</label>
@@ -50,6 +50,11 @@
                         <div class="col-12">
                             <label class="form-label">Keterangan (opsional)</label>
                             <input type="text" name="description" class="form-control" maxlength="255">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Bukti (opsional)</label>
+                            <input type="file" name="proof_file" class="form-control" accept="image/*,application/pdf">
+                            <div class="form-text">Mendukung JPG/PNG/WEBP/PDF (maks. 10 MB).</div>
                         </div>
                         <div class="col-12 mt-2">
                             <button type="submit" class="btn btn-primary">Simpan</button>
@@ -101,6 +106,7 @@
                                 <th>Pegawai</th>
                                 <th>Jenis</th>
                                 <th>Keterangan</th>
+                                <th class="text-center" style="width: 110px;">Bukti</th>
                                 <th class="text-center" style="width: 80px;">Aksi</th>
                             </tr>
                             </thead>
@@ -114,6 +120,13 @@
                                     </td>
                                     <td>{{ $leave->description }}</td>
                                     <td class="text-center">
+                                        @if($leave->proof_path)
+                                            <a href="{{ route('leaves.proof', $leave) }}" target="_blank" class="btn btn-sm btn-outline-primary">Lihat</a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
                                         <form action="{{ route('leaves.destroy', $leave) }}" method="post" onsubmit="return confirm('Hapus data ini?');">
                                             @csrf
                                             @method('delete')
@@ -123,7 +136,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center">Belum ada data.</td>
+                                    <td colspan="6" class="text-center">Belum ada data.</td>
                                 </tr>
                             @endforelse
                             </tbody>
