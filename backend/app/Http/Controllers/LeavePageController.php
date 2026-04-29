@@ -48,7 +48,27 @@ class LeavePageController extends Controller
             $query->where('leave_type_id', $request->integer('leave_type_id'));
         }
 
-        if ($request->filled('date')) {
+        $monthParam = (string) $request->input('month', '');
+        $startDateParam = (string) $request->input('start_date', '');
+        $endDateParam = (string) $request->input('end_date', '');
+
+        if ($monthParam !== '') {
+            $monthDate = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
+            $query->whereBetween('date', [
+                $monthDate->copy()->startOfDay()->toDateString(),
+                $monthDate->copy()->endOfMonth()->startOfDay()->toDateString(),
+            ]);
+        } elseif ($startDateParam !== '' || $endDateParam !== '') {
+            $start = $startDateParam !== '' ? Carbon::parse($startDateParam) : Carbon::parse($endDateParam);
+            $end = $endDateParam !== '' ? Carbon::parse($endDateParam) : Carbon::parse($startDateParam);
+            if ($end->lt($start)) {
+                [$start, $end] = [$end, $start];
+            }
+            $query->whereBetween('date', [
+                $start->copy()->startOfDay()->toDateString(),
+                $end->copy()->startOfDay()->toDateString(),
+            ]);
+        } elseif ($request->filled('date')) {
             $query->where('date', $request->date('date'));
         }
 
@@ -167,9 +187,47 @@ class LeavePageController extends Controller
             $query->where('leave_type_id', (int) $leaveTypeId);
         }
 
-        $date = $request->input('date');
-        if ($date !== null && $date !== '') {
-            $query->whereDate('date', Carbon::parse($date)->toDateString());
+        $periodMonth = (string) $request->input('month', '');
+        $year = (int) $request->input('year', 0);
+        $month = (int) $request->input('month_num', 0);
+        $startDateParam = (string) $request->input('start_date', '');
+        $endDateParam = (string) $request->input('end_date', '');
+        $dateParam = (string) $request->input('date', '');
+
+        $periodStart = null;
+        $periodEnd = null;
+        $periodLabel = '-';
+
+        if ($periodMonth !== '') {
+            $periodStart = Carbon::createFromFormat('Y-m', $periodMonth)->startOfMonth();
+            $periodEnd = $periodStart->copy()->endOfMonth();
+            $periodLabel = 'Bulan ' . strtoupper($periodStart->translatedFormat('F Y'));
+        } elseif ($year > 0 && $month >= 1 && $month <= 12) {
+            $periodStart = Carbon::create($year, $month, 1)->startOfMonth();
+            $periodEnd = $periodStart->copy()->endOfMonth();
+            $periodLabel = 'Bulan ' . strtoupper($periodStart->translatedFormat('F Y'));
+        } elseif ($startDateParam !== '' || $endDateParam !== '') {
+            $periodStart = $startDateParam !== '' ? Carbon::parse($startDateParam) : Carbon::parse($endDateParam);
+            $periodEnd = $endDateParam !== '' ? Carbon::parse($endDateParam) : Carbon::parse($startDateParam);
+            if ($periodEnd->lt($periodStart)) {
+                [$periodStart, $periodEnd] = [$periodEnd, $periodStart];
+            }
+            if ($periodStart->isSameDay($periodEnd)) {
+                $periodLabel = $periodStart->translatedFormat('d F Y');
+            } else {
+                $periodLabel = $periodStart->translatedFormat('d F Y') . ' s/d ' . $periodEnd->translatedFormat('d F Y');
+            }
+        } elseif ($dateParam !== '') {
+            $periodStart = Carbon::parse($dateParam);
+            $periodEnd = $periodStart->copy();
+            $periodLabel = $periodStart->translatedFormat('d F Y');
+        }
+
+        if ($periodStart && $periodEnd) {
+            $query->whereBetween('date', [
+                $periodStart->copy()->startOfDay()->toDateString(),
+                $periodEnd->copy()->startOfDay()->toDateString(),
+            ]);
         }
 
         $leaves = $query->orderBy('date')->orderBy('employee_id')->get();
@@ -190,7 +248,7 @@ class LeavePageController extends Controller
             'leaves' => $leaves,
             'employee' => $employee,
             'type' => $type,
-            'date' => $date ? Carbon::parse($date) : null,
+            'periodLabel' => $periodLabel,
             'leaveLabelMap' => $leaveLabelMap,
         ])->setPaper('a4', 'landscape');
 
@@ -198,6 +256,114 @@ class LeavePageController extends Controller
         $fileName = 'izin_koreksi' . $suffix . '.pdf';
 
         return $pdf->download($fileName);
+    }
+
+    public function edit(Request $request, LeaveRequest $leave)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::findForUser($user);
+            if (! $employee || $employee->id !== $leave->employee_id) {
+                abort(403);
+            }
+        }
+
+        $employees = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get();
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::findForUser($user);
+            $employees = $employee ? collect([$employee]) : collect();
+        }
+
+        $types = LeaveType::orderBy('name')->get();
+
+        $leaveLabelMap = [
+            'Masuk Terlambat > 2 Jam' => 'Izin Masuk Terlambat > 2 Jam',
+            'Pulang Cepat' => 'Izin Pulang Cepat',
+        ];
+        $excludedTypes = ['Lupa Absen Masuk', 'Lupa Absen Pulang'];
+
+        return view('leaves.edit', compact('leave', 'employees', 'types', 'isAdmin', 'leaveLabelMap', 'excludedTypes'));
+    }
+
+    public function update(Request $request, LeaveRequest $leave)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && $user->isAdmin();
+
+        if (! $isAdmin && $user) {
+            $employee = Employee::findForUser($user);
+            if (! $employee || $employee->id !== $leave->employee_id) {
+                abort(403);
+            }
+        }
+
+        $data = $request->validate([
+            'employee_id' => ['nullable', 'exists:employees,id'],
+            'date' => ['required', 'date'],
+            'leave_type_id' => ['required', 'string'],
+            'description' => ['nullable', 'string', 'max:255'],
+            'proof_file' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf'],
+            'remove_proof' => ['nullable', 'boolean'],
+            'redirect' => ['nullable', 'string'],
+        ]);
+
+        if (! $isAdmin) {
+            unset($data['employee_id']);
+        }
+
+        $leaveTypeInput = (string) $data['leave_type_id'];
+        unset($data['leave_type_id']);
+
+        if ($leaveTypeInput === 'TBL') {
+            $tblType = LeaveType::firstOrCreate(['name' => 'TBL']);
+            $leave->leave_type_id = $tblType->id;
+        } else {
+            $leave->leave_type_id = (int) $leaveTypeInput;
+        }
+
+        if ($isAdmin && ! empty($data['employee_id'])) {
+            $leave->employee_id = (int) $data['employee_id'];
+        }
+
+        $leave->date = Carbon::parse($data['date'])->toDateString();
+        $leave->description = $data['description'] ?? null;
+
+        $proofFile = $request->file('proof_file');
+        $removeProof = $request->boolean('remove_proof');
+
+        if ($removeProof && $leave->proof_path) {
+            Storage::disk('public')->delete($leave->proof_path);
+            $leave->proof_path = null;
+            $leave->proof_mime = null;
+            $leave->proof_original_name = null;
+        }
+
+        if ($proofFile) {
+            if ($leave->proof_path) {
+                Storage::disk('public')->delete($leave->proof_path);
+            }
+            $leave->proof_path = $proofFile->store('leaves/proofs', 'public');
+            $leave->proof_mime = (string) ($proofFile->getMimeType() ?? '');
+            $leave->proof_original_name = (string) ($proofFile->getClientOriginalName() ?? '');
+        }
+
+        $leave->save();
+
+        $redirect = $data['redirect'] ?? null;
+        if (is_string($redirect) && $redirect !== '' && str_starts_with($redirect, url('/'))) {
+            return redirect()->to($redirect);
+        }
+
+        return redirect()->route('leaves.index');
     }
 
     public function destroy(LeaveRequest $leave)

@@ -44,8 +44,8 @@
         <tr>
             <td style="width: 120px;">Pegawai</td>
             <td>: {{ $employee ? strtoupper($employee->name) : 'SEMUA PEGAWAI' }}</td>
-            <td style="width: 120px;">Tanggal</td>
-            <td>: {{ $date ? $date->translatedFormat('d F Y') : '-' }}</td>
+            <td style="width: 120px;">Periode</td>
+            <td>: {{ $periodLabel ?? '-' }}</td>
         </tr>
         <tr>
             <td>Jenis</td>

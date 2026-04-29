@@ -91,7 +91,13 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <input type="date" name="date" value="{{ request('date') }}" class="form-control">
+                            <input type="month" name="month" value="{{ request('month') }}" class="form-control" placeholder="Bulan">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" name="start_date" value="{{ request('start_date') }}" class="form-control" placeholder="Dari">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="date" name="end_date" value="{{ request('end_date') }}" class="form-control" placeholder="Sampai">
                         </div>
                         <div class="col-md-1">
                             <button type="submit" class="btn btn-outline-secondary w-100">Go</button>
@@ -132,11 +138,16 @@
                                         @endif
                                     </td>
                                     <td class="text-center">
-                                        <form action="{{ route('leaves.destroy', $leave) }}" method="post" onsubmit="return confirm('Hapus data ini?');">
-                                            @csrf
-                                            @method('delete')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
-                                        </form>
+                                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                            <a href="{{ route('leaves.edit', $leave) }}?redirect={{ urlencode(request()->fullUrl()) }}" class="btn btn-sm btn-outline-secondary">
+                                                Edit
+                                            </a>
+                                            <form action="{{ route('leaves.destroy', $leave) }}" method="post" onsubmit="return confirm('Hapus data ini?');">
+                                                @csrf
+                                                @method('delete')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                            </form>
+                                        </div>
                                     </td>
                                 </tr>
                             @empty

@@ -91,6 +91,8 @@ Route::middleware('auth')->group(function () {
     Route::get('leaves', [LeavePageController::class, 'index'])->name('leaves.index');
     Route::post('leaves', [LeavePageController::class, 'store'])->name('leaves.store');
     Route::get('leaves/{leave}/proof', [LeavePageController::class, 'proof'])->name('leaves.proof');
+    Route::get('leaves/{leave}/edit', [LeavePageController::class, 'edit'])->name('leaves.edit');
+    Route::put('leaves/{leave}', [LeavePageController::class, 'update'])->name('leaves.update');
     Route::get('leaves/report/pdf', [LeavePageController::class, 'reportPdf'])->name('leaves.report.pdf');
     Route::delete('leaves/{leave}', [LeavePageController::class, 'destroy'])->name('leaves.destroy');
 
