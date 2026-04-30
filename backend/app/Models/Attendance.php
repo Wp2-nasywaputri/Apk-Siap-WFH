@@ -39,6 +39,7 @@ class Attendance extends Model
         'date' => 'date',
         'check_in' => 'datetime',
         'check_out' => 'datetime',
+        'corrected_at' => 'datetime',
         'latitude' => 'float',
         'longitude' => 'float',
     ];
