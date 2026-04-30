@@ -169,6 +169,11 @@ class FingerprintParserService
                     'date' => $data['date'],
                 ]);
 
+                $isEdited = $this->isEditedAttendance($attendance);
+                if ($isEdited && ($attendance->check_in !== null || $attendance->check_out !== null)) {
+                    continue;
+                }
+
                 if ($data['check_in'] !== null) {
                     if ($attendance->check_in === null || $data['check_in']->lt($attendance->check_in)) {
                         $attendance->check_in = $data['check_in'];
@@ -281,6 +286,43 @@ class FingerprintParserService
         $joined = strtolower(implode(',', $row));
 
         return str_contains($joined, 'employee') || str_contains($joined, 'datetime');
+    }
+
+    protected function isEditedAttendance(Attendance $attendance): bool
+    {
+        if (! $attendance->exists) {
+            return false;
+        }
+
+        if ($attendance->method === 'manual') {
+            return true;
+        }
+
+        if (! empty($attendance->admin_notes)) {
+            return true;
+        }
+
+        if (! empty($attendance->correction_status)) {
+            return true;
+        }
+
+        if (! empty($attendance->correction_reason)) {
+            return true;
+        }
+
+        if ((bool) ($attendance->correction_verified ?? false)) {
+            return true;
+        }
+
+        if (! empty($attendance->correction_flag) || ! empty($attendance->correction_note)) {
+            return true;
+        }
+
+        if (! empty($attendance->corrected_at) || ! empty($attendance->corrected_by_user_id)) {
+            return true;
+        }
+
+        return false;
     }
 
     protected function calculateStatus(Attendance $attendance): string
