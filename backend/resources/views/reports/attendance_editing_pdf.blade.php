@@ -67,14 +67,11 @@
             <th style="width: 80px; text-align: center;">Metode</th>
             <th style="width: 90px; text-align: center;">Status</th>
             <th style="width: 220px;">Alasan Koreksi</th>
-            <th style="width: 220px;">Catatan Admin</th>
-            <th style="width: 120px;">Diedit Oleh</th>
         </tr>
         </thead>
         <tbody>
         @forelse($rows as $i => $row)
             @php
-                $editor = $row->corrected_by_user_id ? ($editors->get($row->corrected_by_user_id) ?? null) : null;
                 $method = strtoupper((string) ($row->method ?? '-'));
                 if ($method === 'MOBILE') $method = 'Mobile';
                 if ($method === 'FINGERPRINT') $method = 'Fingerprint';
@@ -94,12 +91,10 @@
                 <td style="text-align: center;">{{ $method }}</td>
                 <td style="text-align: center;">{{ $status }}</td>
                 <td>{{ $row->correction_reason }}</td>
-                <td>{{ $row->admin_notes }}</td>
-                <td>{{ $editor?->name ?? '-' }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="11" style="text-align: center;">Tidak ada data editing pada periode ini.</td>
+                <td colspan="9" style="text-align: center;">Tidak ada data editing pada periode ini.</td>
             </tr>
         @endforelse
         </tbody>
