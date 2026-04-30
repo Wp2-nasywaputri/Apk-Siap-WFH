@@ -84,6 +84,33 @@
                         </div>
                     </div>
                 </div>
+
+                <div class="row g-2 mt-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Periode Laporan Editing</label>
+                        <input type="month" id="edit_month" class="form-control" value="{{ date('Y-m') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dari</label>
+                        <input type="date" id="edit_start_date" class="form-control" value="{{ date('Y-m-01') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Sampai</label>
+                        <input type="date" id="edit_end_date" class="form-control" value="{{ date('Y-m-d') }}">
+                    </div>
+                    <div class="col-md-2 align-self-end">
+                        <a href="#" id="btnEditingPdf" class="btn btn-outline-warning w-100">Export Editing (PDF)</a>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Pegawai (opsional)</label>
+                        <select id="edit_employee_id" class="form-select">
+                            <option value="">Semua Pegawai</option>
+                            @foreach($employees as $item)
+                                <option value="{{ $item->id }}">{{ $item->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
             </div>
         @endif
     </form>
@@ -354,5 +381,35 @@
                 window.location.href = url + '?' + params.toString();
             }
         }
+
+        (function () {
+            const btn = document.getElementById('btnEditingPdf');
+            if (!btn) {
+                return;
+            }
+
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                const params = new URLSearchParams();
+
+                const employeeId = document.getElementById('edit_employee_id')?.value;
+                const month = document.getElementById('edit_month')?.value;
+                const startDate = document.getElementById('edit_start_date')?.value;
+                const endDate = document.getElementById('edit_end_date')?.value;
+
+                if (employeeId) {
+                    params.append('employee_id', employeeId);
+                }
+
+                if (month) {
+                    params.append('month', month);
+                } else {
+                    if (startDate) params.append('start_date', startDate);
+                    if (endDate) params.append('end_date', endDate);
+                }
+
+                window.location.href = "{{ route('reports.attendance_editing.pdf') }}" + '?' + params.toString();
+            });
+        })();
     </script>
 @endsection

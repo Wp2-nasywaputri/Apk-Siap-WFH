@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\EmployeeSchedule;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
+use App\Models\User;
 use App\Services\PerformanceCalculationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -284,6 +285,81 @@ class AttendanceReportController extends Controller
         ])->setPaper('a4', 'portrait');
 
         return $pdf->download('rekap_harian_' . $date . '.pdf');
+    }
+
+    public function attendanceEditingPdf(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $employeeId = (int) $request->input('employee_id', 0);
+        $monthParam = (string) $request->input('month', '');
+        $startDateParam = (string) $request->input('start_date', '');
+        $endDateParam = (string) $request->input('end_date', '');
+        $dateParam = (string) $request->input('date', '');
+
+        $start = null;
+        $end = null;
+        $periodLabel = '-';
+
+        if ($monthParam !== '') {
+            $start = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+            $periodLabel = 'Bulan ' . strtoupper($start->translatedFormat('F Y'));
+        } elseif ($startDateParam !== '' || $endDateParam !== '') {
+            $start = $startDateParam !== '' ? Carbon::parse($startDateParam) : Carbon::parse($endDateParam);
+            $end = $endDateParam !== '' ? Carbon::parse($endDateParam) : Carbon::parse($startDateParam);
+            if ($end->lt($start)) {
+                [$start, $end] = [$end, $start];
+            }
+            $periodLabel = $start->isSameDay($end)
+                ? $start->translatedFormat('d F Y')
+                : ($start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
+        } elseif ($dateParam !== '') {
+            $start = Carbon::parse($dateParam)->startOfDay();
+            $end = $start->copy()->endOfDay();
+            $periodLabel = $start->translatedFormat('d F Y');
+        } else {
+            $start = Carbon::today()->startOfDay();
+            $end = Carbon::today()->endOfDay();
+            $periodLabel = $start->translatedFormat('d F Y');
+        }
+
+        $query = Attendance::query()
+            ->with(['employee.type'])
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->whereNotNull('correction_reason')
+            ->where('correction_reason', '!=', '')
+            ->whereHas('employee', function ($q) {
+                $q->whereDoesntHave('type', function ($qq) {
+                    $qq->whereRaw('upper(name) = ?', ['KOMISIONER']);
+                });
+            });
+
+        if ($employeeId > 0) {
+            $query->where('employee_id', $employeeId);
+        }
+
+        $rows = $query
+            ->orderBy('date')
+            ->orderBy('employee_id')
+            ->get();
+
+        $editorIds = $rows->pluck('corrected_by_user_id')->filter()->unique()->values()->all();
+        $editors = $editorIds
+            ? User::whereIn('id', $editorIds)->get()->keyBy('id')
+            : collect();
+
+        $pdf = Pdf::loadView('reports.attendance_editing_pdf', [
+            'periodLabel' => $periodLabel,
+            'employee' => $employeeId > 0 ? Employee::find($employeeId) : null,
+            'rows' => $rows,
+            'editors' => $editors,
+        ])->setPaper('a4', 'landscape');
+
+        $suffix = $employeeId > 0 ? ('_' . (($rows->first()?->employee?->name) ?? 'pegawai')) : '_semua_pegawai';
+        $fileName = 'laporan_editing_absensi' . $suffix . '.pdf';
+
+        return $pdf->download($fileName);
     }
 
     public function wfhDailyPdf(Request $request)
