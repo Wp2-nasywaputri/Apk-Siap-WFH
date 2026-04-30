@@ -385,6 +385,8 @@ class AttendanceReportController extends Controller
             $leave = $leaves->get($emp->id);
 
             $isIos = (bool) ($emp->is_ios_user ?? false);
+            $checkIn = null;
+            $checkOut = null;
 
             $status = 'absent';
             if ($leave) {
