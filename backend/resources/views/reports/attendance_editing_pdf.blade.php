@@ -69,7 +69,6 @@
             <th style="width: 220px;">Alasan Koreksi</th>
             <th style="width: 220px;">Catatan Admin</th>
             <th style="width: 120px;">Diedit Oleh</th>
-            <th style="width: 110px;">Waktu Edit</th>
         </tr>
         </thead>
         <tbody>
@@ -97,11 +96,10 @@
                 <td>{{ $row->correction_reason }}</td>
                 <td>{{ $row->admin_notes }}</td>
                 <td>{{ $editor?->name ?? '-' }}</td>
-                <td>{{ $row->corrected_at ? $row->corrected_at->format('Y-m-d H:i') : '-' }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="12" style="text-align: center;">Tidak ada data editing pada periode ini.</td>
+                <td colspan="11" style="text-align: center;">Tidak ada data editing pada periode ini.</td>
             </tr>
         @endforelse
         </tbody>
