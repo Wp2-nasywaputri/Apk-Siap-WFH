@@ -456,6 +456,9 @@ class AttendanceReportController extends Controller
             }
 
             $attendance = $attendances->get($key);
+            if ($attendance && trim((string) ($attendance->correction_reason ?? '')) !== '') {
+                continue;
+            }
 
             $issue = null;
             $checkIn = $attendance?->check_in;
