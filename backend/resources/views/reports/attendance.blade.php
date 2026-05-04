@@ -86,10 +86,6 @@
                 </div>
 
                 <div class="row g-2 mt-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Periode Laporan Editing</label>
-                        <input type="month" id="edit_month" class="form-control" value="{{ date('Y-m') }}">
-                    </div>
                     <div class="col-md-3">
                         <label class="form-label">Dari</label>
                         <input type="date" id="edit_start_date" class="form-control" value="{{ date('Y-m-01') }}">
@@ -113,10 +109,6 @@
                 </div>
 
                 <div class="row g-2 mt-2">
-                    <div class="col-md-4">
-                        <label class="form-label">Periode Absensi Bermasalah</label>
-                        <input type="month" id="issue_month" class="form-control" value="{{ date('Y-m') }}">
-                    </div>
                     <div class="col-md-3">
                         <label class="form-label">Dari</label>
                         <input type="date" id="issue_start_date" class="form-control" value="{{ date('Y-m-01') }}">
@@ -133,7 +125,9 @@
                         <select id="issue_employee_id" class="form-select">
                             <option value="">Semua Pegawai</option>
                             @foreach($employees as $item)
-                                <option value="{{ $item->id }}">{{ $item->name }}</option>
+                                @if($item->isAsn() || $item->isPppk())
+                                    <option value="{{ $item->id }}">{{ $item->name }}</option>
+                                @endif
                             @endforeach
                         </select>
                     </div>
@@ -420,7 +414,6 @@
                 const params = new URLSearchParams();
 
                 const employeeId = document.getElementById('edit_employee_id')?.value;
-                const month = document.getElementById('edit_month')?.value;
                 const startDate = document.getElementById('edit_start_date')?.value;
                 const endDate = document.getElementById('edit_end_date')?.value;
 
@@ -428,12 +421,8 @@
                     params.append('employee_id', employeeId);
                 }
 
-                if (month) {
-                    params.append('month', month);
-                } else {
-                    if (startDate) params.append('start_date', startDate);
-                    if (endDate) params.append('end_date', endDate);
-                }
+                if (startDate) params.append('start_date', startDate);
+                if (endDate) params.append('end_date', endDate);
 
                 window.location.href = "{{ route('reports.attendance_editing.pdf') }}" + '?' + params.toString();
             });
@@ -450,7 +439,6 @@
                 const params = new URLSearchParams();
 
                 const employeeId = document.getElementById('issue_employee_id')?.value;
-                const month = document.getElementById('issue_month')?.value;
                 const startDate = document.getElementById('issue_start_date')?.value;
                 const endDate = document.getElementById('issue_end_date')?.value;
 
@@ -458,12 +446,8 @@
                     params.append('employee_id', employeeId);
                 }
 
-                if (month) {
-                    params.append('month', month);
-                } else {
-                    if (startDate) params.append('start_date', startDate);
-                    if (endDate) params.append('end_date', endDate);
-                }
+                if (startDate) params.append('start_date', startDate);
+                if (endDate) params.append('end_date', endDate);
 
                 window.location.href = "{{ route('reports.attendance_issues.pdf') }}" + '?' + params.toString();
             });

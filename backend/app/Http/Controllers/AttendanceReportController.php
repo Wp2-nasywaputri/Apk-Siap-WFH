@@ -292,7 +292,6 @@ class AttendanceReportController extends Controller
         $this->ensureAdmin();
 
         $employeeId = (int) $request->input('employee_id', 0);
-        $monthParam = (string) $request->input('month', '');
         $startDateParam = (string) $request->input('start_date', '');
         $endDateParam = (string) $request->input('end_date', '');
         $dateParam = (string) $request->input('date', '');
@@ -301,11 +300,7 @@ class AttendanceReportController extends Controller
         $end = null;
         $periodLabel = '-';
 
-        if ($monthParam !== '') {
-            $start = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
-            $end = $start->copy()->endOfMonth();
-            $periodLabel = 'Bulan ' . strtoupper($start->translatedFormat('F Y'));
-        } elseif ($startDateParam !== '' || $endDateParam !== '') {
+        if ($startDateParam !== '' || $endDateParam !== '') {
             $start = $startDateParam !== '' ? Carbon::parse($startDateParam) : Carbon::parse($endDateParam);
             $end = $endDateParam !== '' ? Carbon::parse($endDateParam) : Carbon::parse($startDateParam);
             if ($end->lt($start)) {
@@ -367,7 +362,6 @@ class AttendanceReportController extends Controller
         $this->ensureAdmin();
 
         $employeeId = (int) $request->input('employee_id', 0);
-        $monthParam = (string) $request->input('month', '');
         $startDateParam = (string) $request->input('start_date', '');
         $endDateParam = (string) $request->input('end_date', '');
 
@@ -375,24 +369,18 @@ class AttendanceReportController extends Controller
         $end = null;
         $periodLabel = '-';
 
-        if ($monthParam !== '') {
-            $start = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
-            $end = $start->copy()->endOfMonth();
-            $periodLabel = 'Bulan ' . strtoupper($start->translatedFormat('F Y'));
-        } else {
-            $start = $startDateParam !== '' ? Carbon::parse($startDateParam)->startOfDay() : Carbon::today()->startOfMonth();
-            $end = $endDateParam !== '' ? Carbon::parse($endDateParam)->startOfDay() : $start->copy()->endOfMonth()->startOfDay();
-            if ($end->lt($start)) {
-                [$start, $end] = [$end, $start];
-            }
-            $periodLabel = $start->isSameDay($end)
-                ? $start->translatedFormat('d F Y')
-                : ($start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
+        $start = $startDateParam !== '' ? Carbon::parse($startDateParam)->startOfDay() : Carbon::today()->startOfMonth();
+        $end = $endDateParam !== '' ? Carbon::parse($endDateParam)->startOfDay() : $start->copy()->endOfMonth()->startOfDay();
+        if ($end->lt($start)) {
+            [$start, $end] = [$end, $start];
         }
+        $periodLabel = $start->isSameDay($end)
+            ? $start->translatedFormat('d F Y')
+            : ($start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
 
         $employeesQuery = Employee::query()
-            ->whereDoesntHave('type', function ($q) {
-                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            ->whereHas('type', function ($q) {
+                $q->whereRaw('upper(name) in (?, ?)', ['ASN', 'PPPK']);
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name');
@@ -456,7 +444,10 @@ class AttendanceReportController extends Controller
             }
 
             $attendance = $attendances->get($key);
-            if ($attendance && trim((string) ($attendance->correction_reason ?? '')) !== '') {
+            $hasCorrectionReason = $attendance && trim((string) ($attendance->correction_reason ?? '')) !== '';
+            $hasCorrectionStatus = $attendance && $attendance->correction_status !== null && trim((string) $attendance->correction_status) !== '';
+            $hasCorrectionVerified = $attendance && (bool) ($attendance->correction_verified ?? false);
+            if ($hasCorrectionReason || $hasCorrectionStatus || $hasCorrectionVerified) {
                 continue;
             }
 
