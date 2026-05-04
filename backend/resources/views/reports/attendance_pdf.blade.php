@@ -41,6 +41,11 @@
             display: inline-block;
             border: 1px solid #000000;
         }
+        .empty-cell {
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+        }
     </style>
 </head>
 <body>
@@ -161,8 +166,8 @@
                     <th style="text-align: center; width: {{ $dayColumnWidth }}%;">PARAF</th>
                 @endforeach
                 @for($i = 0; $i < $emptyCells; $i++)
-                    <th style="text-align: center; width: {{ $dayColumnWidth }}%;">&nbsp;</th>
-                    <th style="text-align: center; width: {{ $dayColumnWidth }}%;">&nbsp;</th>
+                    <th class="empty-cell" style="width: {{ $dayColumnWidth }}%;">&nbsp;</th>
+                    <th class="empty-cell" style="width: {{ $dayColumnWidth }}%;">&nbsp;</th>
                 @endfor
             </tr>
             <tr>
@@ -172,8 +177,8 @@
                     <th></th>
                 @endforeach
                 @for($i = 0; $i < $emptyCells; $i++)
-                    <th>&nbsp;</th>
-                    <th>&nbsp;</th>
+                    <th class="empty-cell" style="width: {{ $dayColumnWidth }}%;">&nbsp;</th>
+                    <th class="empty-cell" style="width: {{ $dayColumnWidth }}%;">&nbsp;</th>
                 @endfor
             </tr>
             </thead>
@@ -200,8 +205,8 @@
                     <td></td>
                 @endforeach
                 @for($i = 0; $i < $emptyCells; $i++)
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
+                    <td class="empty-cell">&nbsp;</td>
+                    <td class="empty-cell">&nbsp;</td>
                 @endfor
             </tr>
             <tr>
@@ -221,8 +226,8 @@
                     <td></td>
                 @endforeach
                 @for($i = 0; $i < $emptyCells; $i++)
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
+                    <td class="empty-cell">&nbsp;</td>
+                    <td class="empty-cell">&nbsp;</td>
                 @endfor
             </tr>
             </tbody>
