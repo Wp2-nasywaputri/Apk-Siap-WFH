@@ -444,16 +444,18 @@ class AttendanceReportController extends Controller
             }
 
             $attendance = $attendances->get($key);
-            $hasCorrectionReason = $attendance && trim((string) ($attendance->correction_reason ?? '')) !== '';
-            $hasCorrectionStatus = $attendance && $attendance->correction_status !== null && trim((string) $attendance->correction_status) !== '';
-            $hasCorrectionVerified = $attendance && (bool) ($attendance->correction_verified ?? false);
-            if ($hasCorrectionReason || $hasCorrectionStatus || $hasCorrectionVerified) {
-                continue;
-            }
-
             $issue = null;
             $checkIn = $attendance?->check_in;
             $checkOut = $attendance?->check_out;
+
+            $hasCorrectionReason = $attendance && trim((string) ($attendance->correction_reason ?? '')) !== '';
+            $hasCorrectionStatus = $attendance && $attendance->correction_status !== null && trim((string) $attendance->correction_status) !== '';
+            $hasCorrectionVerified = $attendance && (bool) ($attendance->correction_verified ?? false);
+            $hasAnyCorrection = $hasCorrectionReason || $hasCorrectionStatus || $hasCorrectionVerified;
+
+            if ($hasAnyCorrection && $checkIn !== null && $checkOut !== null) {
+                continue;
+            }
 
             if ($attendance === null || ($checkIn === null && $checkOut === null)) {
                 $issue = 'ALPA';
