@@ -362,6 +362,177 @@ class AttendanceReportController extends Controller
         return $pdf->download($fileName);
     }
 
+    public function attendanceIssuesPdf(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $employeeId = (int) $request->input('employee_id', 0);
+        $monthParam = (string) $request->input('month', '');
+        $startDateParam = (string) $request->input('start_date', '');
+        $endDateParam = (string) $request->input('end_date', '');
+
+        $start = null;
+        $end = null;
+        $periodLabel = '-';
+
+        if ($monthParam !== '') {
+            $start = Carbon::createFromFormat('Y-m', $monthParam)->startOfMonth();
+            $end = $start->copy()->endOfMonth();
+            $periodLabel = 'Bulan ' . strtoupper($start->translatedFormat('F Y'));
+        } else {
+            $start = $startDateParam !== '' ? Carbon::parse($startDateParam)->startOfDay() : Carbon::today()->startOfMonth();
+            $end = $endDateParam !== '' ? Carbon::parse($endDateParam)->startOfDay() : $start->copy()->endOfMonth()->startOfDay();
+            if ($end->lt($start)) {
+                [$start, $end] = [$end, $start];
+            }
+            $periodLabel = $start->isSameDay($end)
+                ? $start->translatedFormat('d F Y')
+                : ($start->translatedFormat('d F Y') . ' s/d ' . $end->translatedFormat('d F Y'));
+        }
+
+        $employeesQuery = Employee::query()
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name');
+
+        if ($employeeId > 0) {
+            $employeesQuery->whereKey($employeeId);
+        }
+
+        $employees = $employeesQuery->get()->keyBy('id');
+        $employeeIds = $employees->keys()->map(fn ($v) => (int) $v)->values()->all();
+
+        if ($employeeIds === []) {
+            $pdf = Pdf::loadView('reports.attendance_issues_pdf', [
+                'periodLabel' => $periodLabel,
+                'employee' => null,
+                'summary' => collect(),
+                'rows' => collect(),
+            ])->setPaper('a4', 'landscape');
+
+            return $pdf->download('laporan_absensi_bermasalah.pdf');
+        }
+
+        $schedules = EmployeeSchedule::query()
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->whereIn('employee_id', $employeeIds)
+            ->where('status', '!=', 'off')
+            ->get();
+
+        $attendances = Attendance::query()
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->whereIn('employee_id', $employeeIds)
+            ->get()
+            ->keyBy(fn (Attendance $a) => $a->employee_id . '|' . $a->date->toDateString());
+
+        $leaveRequests = LeaveRequest::query()
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->where('status', 'approved')
+            ->whereIn('employee_id', $employeeIds)
+            ->with('type')
+            ->get()
+            ->keyBy(fn (LeaveRequest $l) => $l->employee_id . '|' . $l->date->toDateString());
+
+        $dayNamesId = [
+            1 => 'SENIN',
+            2 => 'SELASA',
+            3 => 'RABU',
+            4 => 'KAMIS',
+            5 => 'JUMAT',
+            6 => 'SABTU',
+            7 => 'MINGGU',
+        ];
+
+        $rows = collect();
+
+        foreach ($schedules as $schedule) {
+            $dateStr = $schedule->date instanceof Carbon ? $schedule->date->toDateString() : (string) $schedule->date;
+            $key = $schedule->employee_id . '|' . $dateStr;
+
+            if ($leaveRequests->has($key)) {
+                continue;
+            }
+
+            $attendance = $attendances->get($key);
+
+            $issue = null;
+            $checkIn = $attendance?->check_in;
+            $checkOut = $attendance?->check_out;
+
+            if ($attendance === null || ($checkIn === null && $checkOut === null)) {
+                $issue = 'ALPA';
+            } elseif ($checkIn !== null && $checkOut === null) {
+                $issue = 'HANYA ABSEN MASUK';
+            } elseif ($checkIn === null && $checkOut !== null) {
+                $issue = 'HANYA ABSEN KELUAR';
+            }
+
+            if ($issue === null) {
+                continue;
+            }
+
+            $emp = $employees->get($schedule->employee_id);
+            if (! $emp) {
+                continue;
+            }
+
+            $date = Carbon::parse($dateStr);
+            $dayName = $dayNamesId[$date->dayOfWeekIso] ?? strtoupper($date->translatedFormat('l'));
+
+            $method = strtoupper((string) ($attendance?->method ?? '-'));
+            if ($method === 'MOBILE') $method = 'Mobile';
+            elseif ($method === 'FINGERPRINT') $method = 'Fingerprint';
+            elseif ($method === 'MANUAL') $method = 'Manual';
+
+            $rows->push([
+                'employee_id' => $emp->id,
+                'employee_name' => $emp->name,
+                'position' => (string) ($emp->position ?? ''),
+                'date' => $dateStr,
+                'day_name' => $dayName,
+                'issue' => $issue,
+                'check_in' => $checkIn ? $checkIn->format('H:i') : '-',
+                'check_out' => $checkOut ? $checkOut->format('H:i') : '-',
+                'method' => $method,
+                'notes' => $attendance?->admin_notes ?: ($attendance?->notes && !str_contains($attendance->notes, '/') ? $attendance->notes : ''),
+            ]);
+        }
+
+        $summary = $rows
+            ->groupBy('employee_id')
+            ->map(function ($items) {
+                $first = $items->first();
+                $counts = $items->groupBy('issue')->map(fn ($v) => $v->count());
+                return [
+                    'employee_id' => $first['employee_id'],
+                    'employee_name' => $first['employee_name'],
+                    'position' => $first['position'],
+                    'total' => $items->count(),
+                    'alpa' => (int) ($counts['ALPA'] ?? 0),
+                    'only_in' => (int) ($counts['HANYA ABSEN MASUK'] ?? 0),
+                    'only_out' => (int) ($counts['HANYA ABSEN KELUAR'] ?? 0),
+                ];
+            })
+            ->sortByDesc('total')
+            ->values();
+
+        $employee = $employeeId > 0 ? Employee::find($employeeId) : null;
+
+        $pdf = Pdf::loadView('reports.attendance_issues_pdf', [
+            'periodLabel' => $periodLabel,
+            'employee' => $employee,
+            'summary' => $summary,
+            'rows' => $rows->sortBy(['date', 'employee_name'])->values(),
+        ])->setPaper('a4', 'landscape');
+
+        $suffix = $employee ? ('_' . $employee->name) : '_semua_pegawai';
+        $fileName = 'laporan_absensi_bermasalah' . $suffix . '.pdf';
+
+        return $pdf->download($fileName);
+    }
+
     public function wfhDailyPdf(Request $request)
     {
         $this->ensureAdmin();

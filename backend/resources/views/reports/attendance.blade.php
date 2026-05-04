@@ -111,6 +111,33 @@
                         </select>
                     </div>
                 </div>
+
+                <div class="row g-2 mt-2">
+                    <div class="col-md-4">
+                        <label class="form-label">Periode Absensi Bermasalah</label>
+                        <input type="month" id="issue_month" class="form-control" value="{{ date('Y-m') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dari</label>
+                        <input type="date" id="issue_start_date" class="form-control" value="{{ date('Y-m-01') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Sampai</label>
+                        <input type="date" id="issue_end_date" class="form-control" value="{{ date('Y-m-d') }}">
+                    </div>
+                    <div class="col-md-2 align-self-end">
+                        <a href="#" id="btnIssuesPdf" class="btn btn-outline-danger w-100">Export Bermasalah (PDF)</a>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Pegawai (opsional)</label>
+                        <select id="issue_employee_id" class="form-select">
+                            <option value="">Semua Pegawai</option>
+                            @foreach($employees as $item)
+                                <option value="{{ $item->id }}">{{ $item->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
             </div>
         @endif
     </form>
@@ -409,6 +436,36 @@
                 }
 
                 window.location.href = "{{ route('reports.attendance_editing.pdf') }}" + '?' + params.toString();
+            });
+        })();
+
+        (function () {
+            const btn = document.getElementById('btnIssuesPdf');
+            if (!btn) {
+                return;
+            }
+
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                const params = new URLSearchParams();
+
+                const employeeId = document.getElementById('issue_employee_id')?.value;
+                const month = document.getElementById('issue_month')?.value;
+                const startDate = document.getElementById('issue_start_date')?.value;
+                const endDate = document.getElementById('issue_end_date')?.value;
+
+                if (employeeId) {
+                    params.append('employee_id', employeeId);
+                }
+
+                if (month) {
+                    params.append('month', month);
+                } else {
+                    if (startDate) params.append('start_date', startDate);
+                    if (endDate) params.append('end_date', endDate);
+                }
+
+                window.location.href = "{{ route('reports.attendance_issues.pdf') }}" + '?' + params.toString();
             });
         })();
     </script>
