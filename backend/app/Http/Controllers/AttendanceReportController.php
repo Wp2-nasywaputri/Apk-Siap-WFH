@@ -417,7 +417,7 @@ class AttendanceReportController extends Controller
 
         $leaveRequests = LeaveRequest::query()
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->where('status', 'approved')
+            ->whereIn('status', ['pending', 'approved'])
             ->whereIn('employee_id', $employeeIds)
             ->with('type')
             ->get()
@@ -438,6 +438,15 @@ class AttendanceReportController extends Controller
         foreach ($schedules as $schedule) {
             $dateStr = $schedule->date instanceof Carbon ? $schedule->date->toDateString() : (string) $schedule->date;
             $key = $schedule->employee_id . '|' . $dateStr;
+
+            $scheduleDate = Carbon::parse($dateStr);
+            if (
+                (bool) ($schedule->is_wfh ?? false) &&
+                $scheduleDate->year === 2026 &&
+                $scheduleDate->month === 4
+            ) {
+                continue;
+            }
 
             if ($leaveRequests->has($key)) {
                 continue;
