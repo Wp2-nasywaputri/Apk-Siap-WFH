@@ -2070,7 +2070,7 @@ class AttendanceReportController extends Controller
             [['CUTI', 'Cuti'], ['PULANG CEPAT', 'Izin Pulang Cepat']],
             [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TERLAMBAT', 'Terlambat']],
             [['TIDAK ABSEN MASUK', 'Tidak Absen Masuk'], ['TIDAK ABSEN PULANG', 'Tidak Absen Pulang']],
-            [['ALPA', 'Alpa'], ['ALPA', 'Alpa']],
+            [['ALPA', 'Alpa'], [null, '']],
         ];
 
         $legendStyleMap = [
@@ -2111,11 +2111,13 @@ class AttendanceReportController extends Controller
 
                 if ($legendRightLabelEndIndex >= $legendRightLabelStartIndex) {
                     [$rightKey, $rightLabel] = $legendPairs[$i][1];
-                    $rightStyle = $legendStyleMap[$rightKey] ?? 7;
-                    $cells[] = $cellInline($legendRightColorCol . $currentRow, '', $rightStyle);
-                    $cells[] = $cellInline($colLetter($legendRightLabelStartIndex) . $currentRow, $rightLabel, 4);
-                    if ($legendRightLabelEndIndex > $legendRightLabelStartIndex) {
-                        $mergeCells[] = '<mergeCell ref="' . $colLetter($legendRightLabelStartIndex) . $currentRow . ':' . $colLetter($legendRightLabelEndIndex) . $currentRow . '"/>';
+                    if ($rightKey !== null && $rightKey !== '') {
+                        $rightStyle = $legendStyleMap[$rightKey] ?? 7;
+                        $cells[] = $cellInline($legendRightColorCol . $currentRow, '', $rightStyle);
+                        $cells[] = $cellInline($colLetter($legendRightLabelStartIndex) . $currentRow, $rightLabel, 4);
+                        if ($legendRightLabelEndIndex > $legendRightLabelStartIndex) {
+                            $mergeCells[] = '<mergeCell ref="' . $colLetter($legendRightLabelStartIndex) . $currentRow . ':' . $colLetter($legendRightLabelEndIndex) . $currentRow . '"/>';
+                        }
                     }
                 }
             }
@@ -2487,8 +2489,6 @@ class AttendanceReportController extends Controller
 
                 if (! $hasLatePermission && $lateMinutes > $alpaLateLimitMinutes) {
                     $status = 'ALPA';
-                } elseif (! $hasLatePermission && $lateMinutes > 0) {
-                    $status = 'TERLAMBAT';
                 }
             }
 
@@ -2502,6 +2502,18 @@ class AttendanceReportController extends Controller
                         $status = 'TIDAK ABSEN MASUK';
                     } elseif ($checkIn !== null && $checkOut === null) {
                         $status = 'TIDAK ABSEN PULANG';
+                    } elseif ($schedule && $schedule->shift && $checkIn !== null && $checkOut !== null && $status === '') {
+                        $shiftInTime = Carbon::parse($dateKey.' '.$schedule->shift->check_in_time);
+                        $shiftOutTime = Carbon::parse($dateKey.' '.$schedule->shift->check_out_time);
+                        if ($shiftOutTime->lte($shiftInTime)) {
+                            $shiftOutTime->addDay();
+                        }
+
+                        $scheduledMinutes = max(0, $shiftOutTime->diffInMinutes($shiftInTime));
+                        $workMinutes = max(0, $checkOut->diffInMinutes($checkIn));
+                        if (! $hasLatePermission && $workMinutes < $scheduledMinutes) {
+                            $status = 'TERLAMBAT';
+                        }
                     }
                 } elseif ($attendance === null && ($isWeekend || $isHoliday) && ($schedule === null || $schedule->status === 'off')) {
                     $status = $isHoliday ? 'LIBUR' : 'LIBUR WEEKEND';
