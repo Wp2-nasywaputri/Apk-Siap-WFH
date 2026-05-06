@@ -569,15 +569,15 @@ class PerformancePageController extends Controller
                 $missingAttendance = true;
                 $status = 'missing_attendance';
             } else {
-                $workedMinutes = max(0, $checkOut->diffInMinutes($checkIn));
-
-                if ($checkIn->gt($shiftIn)) {
-                    $lateMinutes = $checkIn->diffInMinutes($shiftIn);
-                } else {
-                    $lateMinutes = 0;
+                $inAt = Carbon::parse($dateKey . ' ' . $checkIn->format('H:i:s'));
+                $outAt = Carbon::parse($dateKey . ' ' . $checkOut->format('H:i:s'));
+                if ($outAt->lte($inAt)) {
+                    $outAt->addDay();
                 }
+                $workedMinutes = max(0, $outAt->diffInMinutes($inAt));
+                $lateMinutes = max(0, $shiftOut->diffInMinutes($shiftIn) - $workedMinutes);
 
-                if ($checkOut->lt($shiftOut) && $workedMinutes < $shiftOut->diffInMinutes($shiftIn)) {
+                if ($outAt->lt($shiftOut) && $workedMinutes < $shiftOut->diffInMinutes($shiftIn)) {
                     $earlyLeave = true;
                 }
             }

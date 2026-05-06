@@ -13,58 +13,58 @@
 
                     <div class="row g-3">
                         <div class="col-md-2">
-                            <label class="form-label">TL1 Mulai</label>
-                            <input type="time" name="asn_tl1_start"
-                                   value="{{ old('asn_tl1_start', $settings['asn_tl1_start']->value ?? '08:31') }}"
-                                   class="form-control" required>
+                            <label class="form-label">TL1 Mulai (menit)</label>
+                            <input type="number" name="tl1_start_minutes"
+                                   value="{{ old('tl1_start_minutes', $settings['tl1_start_minutes']->value ?? 1) }}"
+                                   class="form-control" min="1" required>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">TL1 Selesai</label>
-                            <input type="time" name="asn_tl1_end"
-                                   value="{{ old('asn_tl1_end', $settings['asn_tl1_end']->value ?? '09:00') }}"
-                                   class="form-control" required>
+                            <label class="form-label">TL1 Selesai (menit)</label>
+                            <input type="number" name="tl1_end_minutes"
+                                   value="{{ old('tl1_end_minutes', $settings['tl1_end_minutes']->value ?? 30) }}"
+                                   class="form-control" min="1" required>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Potongan TL1 (%)</label>
-                            <input type="number" name="asn_tl1_percent"
-                                   value="{{ old('asn_tl1_percent', $settings['asn_tl1_percent']->value ?? 0.5) }}"
+                            <input type="number" name="tl1_penalty_percent"
+                                   value="{{ old('tl1_penalty_percent', $settings['tl1_penalty_percent']->value ?? 0.5) }}"
                                    class="form-control" step="0.01" min="0" max="100" required>
                         </div>
 
                         <div class="col-md-2">
-                            <label class="form-label">TL2 Mulai</label>
-                            <input type="time" name="asn_tl2_start"
-                                   value="{{ old('asn_tl2_start', $settings['asn_tl2_start']->value ?? '09:01') }}"
-                                   class="form-control" required>
+                            <label class="form-label">TL2 Mulai (menit)</label>
+                            <input type="number" name="tl2_start_minutes"
+                                   value="{{ old('tl2_start_minutes', $settings['tl2_start_minutes']->value ?? 31) }}"
+                                   class="form-control" min="1" required>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">TL2 Selesai</label>
-                            <input type="time" name="asn_tl2_end"
-                                   value="{{ old('asn_tl2_end', $settings['asn_tl2_end']->value ?? '09:30') }}"
-                                   class="form-control" required>
+                            <label class="form-label">TL2 Selesai (menit)</label>
+                            <input type="number" name="tl2_end_minutes"
+                                   value="{{ old('tl2_end_minutes', $settings['tl2_end_minutes']->value ?? 120) }}"
+                                   class="form-control" min="1" required>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Potongan TL2 (%)</label>
-                            <input type="number" name="asn_tl2_percent"
-                                   value="{{ old('asn_tl2_percent', $settings['asn_tl2_percent']->value ?? 1.25) }}"
+                            <input type="number" name="tl2_penalty_percent"
+                                   value="{{ old('tl2_penalty_percent', $settings['tl2_penalty_percent']->value ?? 1.25) }}"
                                    class="form-control" step="0.01" min="0" max="100" required>
                         </div>
 
                         <div class="col-md-2">
-                            <label class="form-label">TL3 Mulai</label>
-                            <input type="time" name="asn_tl3_start"
-                                   value="{{ old('asn_tl3_start', $settings['asn_tl3_start']->value ?? '09:31') }}"
-                                   class="form-control" required>
+                            <label class="form-label">TL3 Mulai (menit)</label>
+                            <input type="number" name="tl3_start_minutes"
+                                   value="{{ old('tl3_start_minutes', $settings['tl3_start_minutes']->value ?? 121) }}"
+                                   class="form-control" min="1" required>
                         </div>
                         <div class="col-md-2">
                             <label class="form-label">Potongan TL3 (%)</label>
-                            <input type="number" name="asn_tl3_percent"
-                                   value="{{ old('asn_tl3_percent', $settings['asn_tl3_percent']->value ?? 2.5) }}"
+                            <input type="number" name="tl3_penalty_percent"
+                                   value="{{ old('tl3_penalty_percent', $settings['tl3_penalty_percent']->value ?? 2.5) }}"
                                    class="form-control" step="0.01" min="0" max="100" required>
                         </div>
                         <div class="col-md-8 d-flex align-items-end">
                             <div class="text-muted" style="font-size: 0.9rem;">
-                                TL1/TL2 dapat diganti dengan penambahan jam kerja (kuota jam kerja terpenuhi). TL3 tidak bisa diganti.
+                                Klasifikasi berbasis kekurangan durasi menit kerja terhadap Shift: TL1 1-30 menit, TL2 31-120 menit, TL3 >=121 menit.
                             </div>
                         </div>
                     </div>

@@ -25,11 +25,11 @@ class PerformanceCalculationService
         $settings = Setting::all()->keyBy('key');
         $mealAllowanceSettings = MealAllowanceSetting::all();
 
-        $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 61);
-        $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 90);
+        $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 1);
+        $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 30);
         $tl1Penalty = (float) ($settings->get('tl1_penalty_percent')?->value ?: 0.5);
 
-        $tl2Start = (int) ($settings->get('tl2_start_minutes')?->value ?: 91);
+        $tl2Start = (int) ($settings->get('tl2_start_minutes')?->value ?: 31);
         $tl2End = (int) ($settings->get('tl2_end_minutes')?->value ?: 120);
         $tl2Penalty = (float) ($settings->get('tl2_penalty_percent')?->value ?: 1.25);
 
@@ -294,10 +294,16 @@ class PerformanceCalculationService
 
                 $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
 
-                // Late Penalty Logic for ASN
+                // Late Penalty Logic for ASN (durasi-based)
                 if ($rawLateMinutes > 0) {
                     if ($rawLateMinutes >= $tl3Start) {
                         $tl3_total_penalty += $tl3Penalty;
+                        $lateCount++;
+                    } elseif ($rawLateMinutes >= $tl2Start && $rawLateMinutes <= $tl2End) {
+                        $tl2_total_penalty += $tl2Penalty;
+                        $lateCount++;
+                    } elseif ($rawLateMinutes >= $tl1Start && $rawLateMinutes <= $tl1End) {
+                        $tl1_total_penalty += $tl1Penalty;
                         $lateCount++;
                     } elseif ($rawLateMinutes >= $tl2Start) {
                         $tl2_total_penalty += $tl2Penalty;
