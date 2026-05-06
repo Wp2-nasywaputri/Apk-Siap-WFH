@@ -11,7 +11,6 @@ use App\Models\PerformanceLog;
 use App\Models\Setting;
 use App\Models\EmployeeSchedule;
 use App\Models\MealAllowanceSetting;
-use App\Models\WorkShift;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -93,14 +92,6 @@ class PerformanceCalculationService
             ->get()
             ->groupBy('employee_id');
 
-        $holidays = Holiday::whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->get()
-            ->keyBy(function (Holiday $holiday) {
-                return $holiday->date->toDateString();
-            });
-
-        $workShifts = WorkShift::orderBy('shift_name')->get(['id', 'shift_name', 'check_in_time', 'check_out_time']);
-
         $results = [];
 
         // Fetch all employees in the period if we want to calculate everyone
@@ -111,7 +102,7 @@ class PerformanceCalculationService
         $employeesQuery->whereDoesntHave('type', function ($q) {
             $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
         });
-        $employees = $employeesQuery->with(['type', 'studyAssignments', 'scheduleTemplate.details.shift'])->get();
+        $employees = $employeesQuery->with(['type', 'studyAssignments'])->get();
 
         foreach ($employees as $employee) {
             $employeeId = $employee->id;
@@ -159,8 +150,6 @@ class PerformanceCalculationService
             $sickDaysInMonth = 0;
             $isMiscarriage = false;
 
-            $templateDetailsByDay = $employee->scheduleTemplate?->details?->keyBy('day_of_week') ?? collect();
-            
             // Determine meal allowance setting for this employee
             $empType = $employee->tipe_asn ?: ($employee->type?->name); // PNS, PPPK, NON ASN
             $empGol = $employee->getNormalizedGolongan();
@@ -209,58 +198,12 @@ class PerformanceCalculationService
                 $leave = $byDateLeave->get($dateKey);
                 $schedule = $schedules->get($dateKey);
                 $shift = $schedule?->shift;
-                $effectiveStatus = $schedule?->status;
 
-                if ($schedule === null) {
-                    $isWeekend = in_array((int) $date->dayOfWeekIso, [6, 7], true);
-                    $isHoliday = $holidays->has($dateKey);
-                    $dayName = $date->format('l');
-                    $detail = $templateDetailsByDay->get($dayName);
-
-                    if ($isWeekend || $isHoliday) {
-                        $effectiveStatus = 'off';
-                        $shift = null;
-                    } elseif ($detail !== null) {
-                        if ((bool) ($detail->is_off ?? false)) {
-                            $effectiveStatus = 'off';
-                            $shift = null;
-                        } else {
-                            $effectiveStatus = 'workday';
-                            $shift = $detail->shift ?? $workShifts->firstWhere('id', $detail->shift_id);
-                        }
-                    } else {
-                        $effectiveStatus = 'workday';
-                        $dow = (int) $date->dayOfWeekIso;
-
-                        $find = function (callable $predicate) use ($workShifts): ?WorkShift {
-                            foreach ($workShifts as $s) {
-                                if ($predicate($s)) {
-                                    return $s;
-                                }
-                            }
-                            return null;
-                        };
-                        $nameOf = function (WorkShift $s): string {
-                            return strtolower(trim((string) $s->shift_name));
-                        };
-
-                        if ($dow === 5) {
-                            $shift = $find(fn (WorkShift $s) => str_contains($nameOf($s), 'jumat'))
-                                ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), "jum'at"))
-                                ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'normal') && str_contains($nameOf($s), 'asn'))
-                                ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'asn') && ! str_contains($nameOf($s), 'non'));
-                        } else {
-                            $shift = $find(fn (WorkShift $s) => str_contains($nameOf($s), 'normal') && str_contains($nameOf($s), 'asn'))
-                                ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'asn') && ! str_contains($nameOf($s), 'non') && ! str_contains($nameOf($s), 'jumat') && ! str_contains($nameOf($s), "jum'at"));
-                        }
-                    }
-                }
-
-                if ($effectiveStatus === null || $effectiveStatus === 'off') {
+                if ($schedule === null || $schedule->status === 'off') {
                     continue;
                 }
 
-                if ($effectiveStatus === 'study_assignment') {
+                if ($schedule->status === 'study_assignment') {
                     continue;
                 }
 

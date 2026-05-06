@@ -192,6 +192,86 @@ class ScheduleMonthlyPageController extends Controller
             $dateKeys[] = $dateKey;
         }
 
+        $employeesForSchedule = $employees->filter(fn (Employee $e) => ! $e->isKomisioner())->values();
+        $nowTs = Carbon::now();
+        $upsertRows = [];
+        foreach ($employeesForSchedule as $employee) {
+            foreach ($dateKeys as $dateKey) {
+                $existing = $scheduleMap[$employee->id][$dateKey] ?? null;
+                if ($existing) {
+                    if ($existing->status === 'workday' && $existing->shift_id === null) {
+                        $date = Carbon::parse($dateKey);
+                        $defShiftId = $this->defaultShiftIdFor($employee, $date, $shifts);
+                        if ($defShiftId !== null) {
+                            $upsertRows[] = [
+                                'employee_id' => (int) $employee->id,
+                                'date' => $dateKey,
+                                'shift_id' => (int) $defShiftId,
+                                'is_wfh' => (bool) $existing->is_wfh,
+                                'status' => (string) $existing->status,
+                                'created_at' => $existing->created_at ?? $nowTs,
+                                'updated_at' => $nowTs,
+                            ];
+                        }
+                    }
+                    continue;
+                }
+
+                $date = Carbon::parse($dateKey);
+                $defaultType = $this->defaultScheduleTypeFor($employee, $date, $holidays);
+
+                if ($defaultType === 'LIBUR') {
+                    $upsertRows[] = [
+                        'employee_id' => (int) $employee->id,
+                        'date' => $dateKey,
+                        'shift_id' => null,
+                        'is_wfh' => false,
+                        'status' => 'off',
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
+                } elseif ($defaultType === 'TBL') {
+                    $upsertRows[] = [
+                        'employee_id' => (int) $employee->id,
+                        'date' => $dateKey,
+                        'shift_id' => null,
+                        'is_wfh' => false,
+                        'status' => 'study_assignment',
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
+                } else {
+                    $defShiftId = $this->defaultShiftIdFor($employee, $date, $shifts);
+                    $upsertRows[] = [
+                        'employee_id' => (int) $employee->id,
+                        'date' => $dateKey,
+                        'shift_id' => $defShiftId !== null ? (int) $defShiftId : null,
+                        'is_wfh' => $defaultType === 'WFH',
+                        'status' => 'workday',
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
+                }
+            }
+        }
+
+        if ($upsertRows !== []) {
+            DB::table('employee_schedules')->upsert(
+                $upsertRows,
+                ['employee_id', 'date'],
+                ['shift_id', 'is_wfh', 'status', 'updated_at']
+            );
+
+            $schedules = EmployeeSchedule::with('shift')->whereIn('employee_id', $employeeIds)
+                ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                ->get();
+
+            $scheduleMap = [];
+            foreach ($schedules as $schedule) {
+                $scheduleMap[$schedule->employee_id][$schedule->date->toDateString()] = $schedule;
+            }
+        }
+
         $matrixType = [];
         $matrixShiftId = [];
         $matrixShiftLabel = [];

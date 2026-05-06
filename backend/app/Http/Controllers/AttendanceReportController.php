@@ -7,7 +7,6 @@ use App\Models\Employee;
 use App\Models\EmployeeSchedule;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
-use App\Models\WorkShift;
 use App\Models\User;
 use App\Services\PerformanceCalculationService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -2366,7 +2365,7 @@ class AttendanceReportController extends Controller
 
     protected function buildData(int $employeeId, int $year, int $month): array
     {
-        $employee = Employee::with(['type', 'scheduleTemplate.details.shift'])->findOrFail($employeeId);
+        $employee = Employee::with(['type'])->findOrFail($employeeId);
 
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
@@ -2391,46 +2390,6 @@ class AttendanceReportController extends Controller
         $holidays = Holiday::whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get()
             ->keyBy(fn (Holiday $holiday) => $holiday->date->toDateString());
-
-        $workShifts = WorkShift::orderBy('shift_name')->get(['id', 'shift_name', 'check_in_time', 'check_out_time']);
-        $templateDetailsByDay = $employee->scheduleTemplate?->details?->keyBy('day_of_week') ?? collect();
-
-        $pickDefaultShift = function (Employee $employee, Carbon $date) use ($workShifts): ?WorkShift {
-            $typeName = strtoupper((string) optional($employee->type)->name);
-            if ($workShifts->isEmpty()) {
-                return null;
-            }
-
-            $dow = (int) $date->dayOfWeekIso;
-
-            $find = function (callable $predicate) use ($workShifts): ?WorkShift {
-                foreach ($workShifts as $shift) {
-                    if ($predicate($shift)) {
-                        return $shift;
-                    }
-                }
-                return null;
-            };
-
-            $nameOf = function (WorkShift $shift): string {
-                return strtolower(trim((string) $shift->shift_name));
-            };
-
-            if ($typeName === 'ASN') {
-                if ($dow === 5) {
-                    return $find(fn (WorkShift $s) => str_contains($nameOf($s), 'jumat'))
-                        ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), "jum'at"))
-                        ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'normal') && str_contains($nameOf($s), 'asn'))
-                        ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'asn') && ! str_contains($nameOf($s), 'non'));
-                }
-
-                return $find(fn (WorkShift $s) => str_contains($nameOf($s), 'normal') && str_contains($nameOf($s), 'asn'))
-                    ?? $find(fn (WorkShift $s) => str_contains($nameOf($s), 'asn') && ! str_contains($nameOf($s), 'non') && ! str_contains($nameOf($s), 'jumat') && ! str_contains($nameOf($s), "jum'at"));
-            }
-
-            return $find(fn (WorkShift $s) => str_contains($nameOf($s), 'non asn'))
-                ?? $workShifts->first();
-        };
 
         $period = CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay());
 
@@ -2480,31 +2439,6 @@ class AttendanceReportController extends Controller
             $effectiveIsWfh = (bool) ($schedule?->is_wfh ?? false);
             $effectiveShift = $schedule?->shift;
 
-            if ($schedule === null && $isAsn) {
-                $dayName = $date->format('l');
-                $detail = $templateDetailsByDay->get($dayName);
-
-                if ($isHoliday || $isWeekend) {
-                    $effectiveScheduleStatus = 'off';
-                    $effectiveIsWfh = false;
-                    $effectiveShift = null;
-                } elseif ($detail !== null) {
-                    if ((bool) ($detail->is_off ?? false)) {
-                        $effectiveScheduleStatus = 'off';
-                        $effectiveIsWfh = false;
-                        $effectiveShift = null;
-                    } else {
-                        $effectiveScheduleStatus = 'workday';
-                        $effectiveIsWfh = (bool) ($detail->is_wfh ?? false);
-                        $effectiveShift = $detail->shift ?? $workShifts->firstWhere('id', $detail->shift_id);
-                    }
-                } else {
-                    $effectiveScheduleStatus = 'workday';
-                    $effectiveIsWfh = $date->dayOfWeekIso === 5;
-                    $effectiveShift = $pickDefaultShift($employee, $date);
-                }
-            }
-
             $checkIn = $attendance?->check_in;
             $checkOut = $attendance?->check_out;
 
@@ -2542,8 +2476,6 @@ class AttendanceReportController extends Controller
                 }
             }
 
-            // Aturan khusus: ASN telat lebih dari 2 jam dari jam kerja pagi standar (07:30)
-            // tanpa ada izin "terlambat" dianggap ALPA, walaupun pulangnya melebihi jam kerja.
             if ($isAsn && $effectiveShift && $checkIn && ! $hasLatePermission && ! $isWeekend && ! $isHoliday) {
                 $shiftInTime = Carbon::parse($dateKey.' '.$effectiveShift->check_in_time);
                 $limitTime = $shiftInTime->copy()->addMinutes($alpaLateLimitMinutes);
