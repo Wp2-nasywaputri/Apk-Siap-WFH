@@ -11,8 +11,10 @@ use App\Models\PerformanceLog;
 use App\Models\Setting;
 use App\Models\EmployeeSchedule;
 use App\Models\MealAllowanceSetting;
+use App\Models\WorkShift;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Support\Facades\DB;
 
 class PerformanceCalculationService
 {
@@ -92,6 +94,17 @@ class PerformanceCalculationService
             ->get()
             ->groupBy('employee_id');
 
+        $holidays = Holiday::whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->keyBy(function (Holiday $holiday) {
+                return $holiday->date->toDateString();
+            });
+
+        $workShifts = WorkShift::orderBy('shift_name')->get(['id', 'shift_name', 'check_in_time', 'check_out_time']);
+        $shiftNameMap = $workShifts->mapWithKeys(function (WorkShift $s) {
+            return [$s->id => strtolower(trim((string) $s->shift_name))];
+        });
+
         $results = [];
 
         // Fetch all employees in the period if we want to calculate everyone
@@ -146,6 +159,118 @@ class PerformanceCalculationService
                 ->keyBy('date');
 
             $period = CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay());
+
+            $pickShiftId = function (Employee $employee, Carbon $date) use ($workShifts, $shiftNameMap): ?int {
+                if ($workShifts->isEmpty()) {
+                    return null;
+                }
+                $dow = (int) $date->dayOfWeekIso;
+                $findId = function (callable $predicate) use ($workShifts, $shiftNameMap): ?int {
+                    foreach ($workShifts as $s) {
+                        $name = $shiftNameMap[$s->id] ?? '';
+                        if ($predicate($name)) {
+                            return (int) $s->id;
+                        }
+                    }
+                    return null;
+                };
+
+                if ($employee->isSecurity()) {
+                    return $findId(fn (string $name) => str_contains($name, 'pengamanan') || str_contains($name, 'satuan pengamanan') || str_contains($name, 'security'))
+                        ?? (int) $workShifts->first()->id;
+                }
+                if ($employee->isPramubakti()) {
+                    return $findId(fn (string $name) => str_contains($name, 'pramubakti'))
+                        ?? (int) $workShifts->first()->id;
+                }
+
+                $typeName = strtoupper((string) optional($employee->type)->name);
+                if ($typeName === 'ASN') {
+                    if ($dow === 5) {
+                        return $findId(fn (string $name) => str_contains($name, 'jumat') || str_contains($name, "jum'at"))
+                            ?? $findId(fn (string $name) => str_contains($name, 'normal') && str_contains($name, 'asn'))
+                            ?? $findId(fn (string $name) => str_contains($name, 'asn') && ! str_contains($name, 'non'));
+                    }
+                    return $findId(fn (string $name) => str_contains($name, 'normal') && str_contains($name, 'asn'))
+                        ?? $findId(fn (string $name) => str_contains($name, 'asn') && ! str_contains($name, 'non') && ! str_contains($name, 'jumat') && ! str_contains($name, "jum'at"));
+                }
+
+                return $findId(fn (string $name) => str_contains($name, 'non asn')) ?? (int) $workShifts->first()->id;
+            };
+
+            $existingScheduleKeys = $schedules->keys()->map(fn ($d) => (string) $d)->flip();
+            $nowTs = Carbon::now();
+            $upsertRows = [];
+
+            foreach ($period as $date) {
+                $dateKey = $date->toDateString();
+                if ($existingScheduleKeys->has($dateKey)) {
+                    $sch = $schedules->get($dateKey);
+                    if ($sch && $sch->status === 'workday' && $sch->shift_id === null) {
+                        $upsertRows[] = [
+                            'employee_id' => $employeeId,
+                            'date' => $dateKey,
+                            'shift_id' => $pickShiftId($employee, $date),
+                            'is_wfh' => (bool) $sch->is_wfh,
+                            'status' => (string) $sch->status,
+                            'created_at' => $sch->created_at ?? $nowTs,
+                            'updated_at' => $nowTs,
+                        ];
+                    }
+                    continue;
+                }
+
+                $isWeekend = in_array((int) $date->dayOfWeekIso, [6, 7], true);
+                $isHoliday = $holidays->has($dateKey);
+                $typeName = strtoupper((string) optional($employee->type)->name);
+
+                if ($employee->isSecurity()) {
+                    $defaultType = in_array((int) $date->dayOfWeekIso, [6, 7], true) ? 'LIBUR' : 'WFO';
+                } elseif ($employee->isPramubakti()) {
+                    $defaultType = (int) $date->dayOfWeekIso === 7 ? 'LIBUR' : 'WFO';
+                } elseif ($isWeekend || $isHoliday) {
+                    $defaultType = 'LIBUR';
+                } elseif ($typeName === 'ASN') {
+                    $defaultType = (int) $date->dayOfWeekIso === 5 ? 'WFH' : 'WFO';
+                } else {
+                    $defaultType = 'WFO';
+                }
+
+                if ($defaultType === 'LIBUR') {
+                    $upsertRows[] = [
+                        'employee_id' => $employeeId,
+                        'date' => $dateKey,
+                        'shift_id' => null,
+                        'is_wfh' => false,
+                        'status' => 'off',
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
+                } else {
+                    $upsertRows[] = [
+                        'employee_id' => $employeeId,
+                        'date' => $dateKey,
+                        'shift_id' => $pickShiftId($employee, $date),
+                        'is_wfh' => $defaultType === 'WFH',
+                        'status' => 'workday',
+                        'created_at' => $nowTs,
+                        'updated_at' => $nowTs,
+                    ];
+                }
+            }
+
+            if ($upsertRows !== []) {
+                DB::table('employee_schedules')->upsert(
+                    $upsertRows,
+                    ['employee_id', 'date'],
+                    ['shift_id', 'is_wfh', 'status', 'updated_at']
+                );
+                $schedules = EmployeeSchedule::with('shift')
+                    ->where('employee_id', $employeeId)
+                    ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+                    ->get()
+                    ->keyBy('date');
+            }
 
             $sickDaysInMonth = 0;
             $isMiscarriage = false;
