@@ -282,17 +282,10 @@ class PerformanceCalculationService
                 $workMinutes = max(0, $checkOut->diffInMinutes($checkIn));
                 $rawLateMinutes = 0;
 
-                $expectedShiftIn = $shiftIn;
                 $requiredWorkMinutes = $scheduledMinutes;
 
-                $typeName = strtoupper((string) ($employee->type?->name ?? ''));
-                if ($typeName === 'ASN') {
-                    $expectedShiftIn = Carbon::parse($dateKey . ' 07:30');
-                    $requiredWorkMinutes = max(0, Carbon::parse($dateKey . ' 14:00')->diffInMinutes($expectedShiftIn));
-                }
-
-                if ($checkIn->gt($expectedShiftIn)) {
-                    $rawLateMinutes = $checkIn->diffInMinutes($expectedShiftIn);
+                if ($checkIn->gt($shiftIn)) {
+                    $rawLateMinutes = $checkIn->diffInMinutes($shiftIn);
                 }
 
                 $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
