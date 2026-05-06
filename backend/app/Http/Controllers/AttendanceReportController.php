@@ -2644,7 +2644,11 @@ class AttendanceReportController extends Controller
                         if ($outAt->lte($inAt)) {
                             $outAt->addDay();
                         }
-                        $workMinutes = max(0, $outAt->diffInMinutes($inAt));
+                        $scheduledSeconds = $shiftOutTime->getTimestamp() - $shiftInTime->getTimestamp();
+                        $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
+
+                        $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+                        $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
                         if (! $hasLatePermission && $workMinutes < $scheduledMinutes) {
                             $status = 'TERLAMBAT';
                         }

@@ -401,7 +401,8 @@ class PerformanceCalculationService
                     $shiftOut->addDay();
                 }
 
-                $scheduledMinutes = max(0, $shiftOut->diffInMinutes($shiftIn));
+                $scheduledSeconds = $shiftOut->getTimestamp() - $shiftIn->getTimestamp();
+                $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
 
                 // Handle missing check-in or check-out
                 if ($attendance->check_in === null || $attendance->check_out === null) {
@@ -427,7 +428,8 @@ class PerformanceCalculationService
                 if ($outAt->lte($inAt)) {
                     $outAt->addDay();
                 }
-                $workMinutes = max(0, $outAt->diffInMinutes($inAt));
+                $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+                $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
                 $requiredWorkMinutes = $scheduledMinutes;
                 $rawLateMinutes = max(0, $requiredWorkMinutes - $workMinutes);
 
@@ -455,7 +457,8 @@ class PerformanceCalculationService
 
                 // Early Leave Penalty Logic
                 if ($outAt->lt($shiftOut)) {
-                    $earlyMinutes = $shiftOut->diffInMinutes($outAt);
+                    $earlySeconds = $shiftOut->getTimestamp() - $outAt->getTimestamp();
+                    $earlyMinutes = $earlySeconds > 0 ? intdiv($earlySeconds, 60) : 0;
                     if ($earlyMinutes > 60) {
                         $early_leave_over_60_total_penalty += $earlyLeaveOver60_Penalty;
                         $earlyLeaveCount++;
@@ -647,7 +650,8 @@ class PerformanceCalculationService
             if ($shiftOut->lte($shiftIn)) {
                 $shiftOut->addDay();
             }
-            $scheduledMinutes = max(0, $shiftOut->diffInMinutes($shiftIn));
+            $scheduledSeconds = $shiftOut->getTimestamp() - $shiftIn->getTimestamp();
+            $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
         }
 
         $checkIn = $attendance?->check_in;
@@ -664,7 +668,8 @@ class PerformanceCalculationService
             if ($outAt->lte($inAt)) {
                 $outAt->addDay();
             }
-            $workMinutes = max(0, $outAt->diffInMinutes($inAt));
+            $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+            $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
         }
 
         if ($scheduledMinutes !== null && $workMinutes !== null) {
@@ -699,6 +704,10 @@ class PerformanceCalculationService
         );
 
         return [
+            'runtime' => [
+                'php_version' => PHP_VERSION,
+                'carbon_class' => Carbon::class,
+            ],
             'employee' => [
                 'id' => $employee->id,
                 'name' => $employee->name,
@@ -731,9 +740,15 @@ class PerformanceCalculationService
                 'shift_in' => $shiftIn?->toDateTimeString(),
                 'shift_out' => $shiftOut?->toDateTimeString(),
                 'scheduled_minutes' => $scheduledMinutes,
+                'scheduled_seconds' => isset($scheduledSeconds) ? $scheduledSeconds : null,
+                'shift_in_ts' => $shiftIn?->getTimestamp(),
+                'shift_out_ts' => $shiftOut?->getTimestamp(),
                 'in_at' => $inAt?->toDateTimeString(),
                 'out_at' => $outAt?->toDateTimeString(),
                 'work_minutes' => $workMinutes,
+                'work_seconds' => isset($workSeconds) ? $workSeconds : null,
+                'in_at_ts' => $inAt?->getTimestamp(),
+                'out_at_ts' => $outAt?->getTimestamp(),
                 'raw_late_minutes' => $rawLateMinutes,
                 'tier' => $tier,
             ],

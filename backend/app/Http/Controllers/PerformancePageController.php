@@ -574,8 +574,13 @@ class PerformancePageController extends Controller
                 if ($outAt->lte($inAt)) {
                     $outAt->addDay();
                 }
-                $workedMinutes = max(0, $outAt->diffInMinutes($inAt));
-                $lateMinutes = max(0, $shiftOut->diffInMinutes($shiftIn) - $workedMinutes);
+                $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+                $workedMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
+
+                $scheduledSeconds = $shiftOut->getTimestamp() - $shiftIn->getTimestamp();
+                $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
+
+                $lateMinutes = max(0, $scheduledMinutes - $workedMinutes);
 
                 if ($outAt->lt($shiftOut) && $workedMinutes < $shiftOut->diffInMinutes($shiftIn)) {
                     $earlyLeave = true;
