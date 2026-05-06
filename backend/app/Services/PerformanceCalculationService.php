@@ -336,34 +336,48 @@ class PerformanceCalculationService
                     continue;
                 }
 
-                // Handle Leave first
+                // Handle Leave first (hanya leave yang benar-benar menggantikan kehadiran)
                 if ($leave) {
-                    $leaveTypeName = $leave->type?->name;
-                    if ($leaveTypeName === 'Cuti di Luar Tanggungan Negara') {
-                        $unpaid_total_penalty += $unpaidLeavePenalty;
-                    } elseif ($leaveTypeName === 'Sakit' && !$isMiscarriage) {
-                        // Sick leave penalty is calculated based on total days in month
-                        // We will handle this after the loop
-                    } elseif ($leaveTypeName === 'Tanpa Keterangan' || $leaveTypeName === 'Mangkir Absen') {
-                        $alpaCount++;
-                        $alpa_total_penalty += $alpaPenalty;
+                    $leaveTypeName = trim((string) ($leave->type?->name ?? ''));
+                    $leaveTypeUpper = strtoupper($leaveTypeName);
+
+                    $isRealLeave = false;
+                    if ($leaveTypeUpper !== '') {
+                        $isRealLeave = str_contains($leaveTypeUpper, 'DINAS')
+                            || str_contains($leaveTypeUpper, 'IZIN')
+                            || str_contains($leaveTypeUpper, 'SAKIT')
+                            || str_contains($leaveTypeUpper, 'CUTI')
+                            || str_contains($leaveTypeUpper, 'TANPA')
+                            || str_contains($leaveTypeUpper, 'MANGKIR')
+                            || str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')
+                            || str_contains($leaveTypeUpper, 'PULANG CEPAT');
                     }
 
-                    // Meal Allowance Deduction for Leave
-                    $leaveStatusMap = [
-                        'Dinas Luar' => 'DL',
-                        'Sakit' => 'SAKIT',
-                        'Izin' => 'IZIN',
-                        'Cuti' => 'CUTI',
-                        'Tanpa Keterangan' => 'ALPA',
-                        'Mangkir Absen' => 'ALPA'
-                    ];
-                    $statusKey = $leaveStatusMap[$leaveTypeName] ?? null;
-                    if ($statusKey && in_array($statusKey, $deductibleStatuses)) {
-                        $totalMealDeduction += $mealDeductionAmount;
-                    }
+                    if ($isRealLeave) {
+                        if ($leaveTypeName === 'Cuti di Luar Tanggungan Negara') {
+                            $unpaid_total_penalty += $unpaidLeavePenalty;
+                        } elseif ($leaveTypeName === 'Sakit' && !$isMiscarriage) {
+                            // handled after loop
+                        } elseif ($leaveTypeName === 'Tanpa Keterangan' || $leaveTypeName === 'Mangkir Absen') {
+                            $alpaCount++;
+                            $alpa_total_penalty += $alpaPenalty;
+                        }
 
-                    continue;
+                        $leaveStatusMap = [
+                            'Dinas Luar' => 'DL',
+                            'Sakit' => 'SAKIT',
+                            'Izin' => 'IZIN',
+                            'Cuti' => 'CUTI',
+                            'Tanpa Keterangan' => 'ALPA',
+                            'Mangkir Absen' => 'ALPA',
+                        ];
+                        $statusKey = $leaveStatusMap[$leaveTypeName] ?? null;
+                        if ($statusKey && in_array($statusKey, $deductibleStatuses)) {
+                            $totalMealDeduction += $mealDeductionAmount;
+                        }
+
+                        continue;
+                    }
                 }
 
                 // If no leave and no attendance, it's ALPA
@@ -591,5 +605,145 @@ class PerformanceCalculationService
         }
 
         return $results;
+    }
+
+    public function debugDay(int $employeeId, string $dateKey): array
+    {
+        $employee = Employee::with('type')->findOrFail($employeeId);
+
+        $settings = Setting::all()->keyBy('key');
+
+        $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 1);
+        $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 30);
+        $tl2Start = (int) ($settings->get('tl2_start_minutes')?->value ?: 31);
+        $tl2End = (int) ($settings->get('tl2_end_minutes')?->value ?: 120);
+        $tl3Start = (int) ($settings->get('tl3_start_minutes')?->value ?: 121);
+
+        $schedule = EmployeeSchedule::with('shift')
+            ->where('employee_id', $employeeId)
+            ->where('date', $dateKey)
+            ->first();
+
+        $attendance = Attendance::where('employee_id', $employeeId)
+            ->where('date', $dateKey)
+            ->first();
+
+        $leave = LeaveRequest::with('type')
+            ->where('employee_id', $employeeId)
+            ->where('date', $dateKey)
+            ->where('status', 'approved')
+            ->first();
+
+        $holiday = Holiday::where('date', $dateKey)->first();
+
+        $shift = $schedule?->shift;
+        $shiftIn = null;
+        $shiftOut = null;
+        $scheduledMinutes = null;
+
+        if ($shift) {
+            $shiftIn = Carbon::parse($dateKey . ' ' . $shift->check_in_time);
+            $shiftOut = Carbon::parse($dateKey . ' ' . $shift->check_out_time);
+            if ($shiftOut->lte($shiftIn)) {
+                $shiftOut->addDay();
+            }
+            $scheduledMinutes = max(0, $shiftOut->diffInMinutes($shiftIn));
+        }
+
+        $checkIn = $attendance?->check_in;
+        $checkOut = $attendance?->check_out;
+
+        $inAt = null;
+        $outAt = null;
+        $workMinutes = null;
+        $rawLateMinutes = null;
+
+        if ($checkIn && $checkOut) {
+            $inAt = Carbon::parse($dateKey . ' ' . $checkIn->format('H:i:s'));
+            $outAt = Carbon::parse($dateKey . ' ' . $checkOut->format('H:i:s'));
+            if ($outAt->lte($inAt)) {
+                $outAt->addDay();
+            }
+            $workMinutes = max(0, $outAt->diffInMinutes($inAt));
+        }
+
+        if ($scheduledMinutes !== null && $workMinutes !== null) {
+            $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
+        }
+
+        $tier = null;
+        if ($rawLateMinutes !== null && $rawLateMinutes > 0) {
+            if ($rawLateMinutes >= $tl3Start) {
+                $tier = 'TL3';
+            } elseif ($rawLateMinutes >= $tl2Start && $rawLateMinutes <= $tl2End) {
+                $tier = 'TL2';
+            } elseif ($rawLateMinutes >= $tl1Start && $rawLateMinutes <= $tl1End) {
+                $tier = 'TL1';
+            } elseif ($rawLateMinutes >= $tl2Start) {
+                $tier = 'TL2';
+            } else {
+                $tier = 'TL1';
+            }
+        }
+
+        $leaveTypeUpper = strtoupper(trim((string) ($leave?->type?->name ?? '')));
+        $isRealLeave = $leave !== null && (
+            str_contains($leaveTypeUpper, 'DINAS')
+            || str_contains($leaveTypeUpper, 'IZIN')
+            || str_contains($leaveTypeUpper, 'SAKIT')
+            || str_contains($leaveTypeUpper, 'CUTI')
+            || str_contains($leaveTypeUpper, 'TANPA')
+            || str_contains($leaveTypeUpper, 'MANGKIR')
+            || str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')
+            || str_contains($leaveTypeUpper, 'PULANG CEPAT')
+        );
+
+        return [
+            'employee' => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'type' => $employee->type?->name,
+            ],
+            'date' => $dateKey,
+            'holiday' => $holiday ? ['id' => $holiday->id, 'description' => $holiday->description] : null,
+            'schedule' => $schedule ? [
+                'id' => $schedule->id,
+                'status' => $schedule->status,
+                'is_wfh' => (bool) $schedule->is_wfh,
+                'shift_id' => $schedule->shift_id,
+                'shift_name' => $shift?->shift_name,
+            ] : null,
+            'attendance' => $attendance ? [
+                'id' => $attendance->id,
+                'check_in' => $checkIn?->toDateTimeString(),
+                'check_out' => $checkOut?->toDateTimeString(),
+                'check_in_time' => $checkIn?->format('H:i:s'),
+                'check_out_time' => $checkOut?->format('H:i:s'),
+                'method' => $attendance->method,
+            ] : null,
+            'leave' => $leave ? [
+                'id' => $leave->id,
+                'type' => $leave->type?->name,
+                'status' => $leave->status,
+                'is_real_leave' => $isRealLeave,
+            ] : null,
+            'computed' => [
+                'shift_in' => $shiftIn?->toDateTimeString(),
+                'shift_out' => $shiftOut?->toDateTimeString(),
+                'scheduled_minutes' => $scheduledMinutes,
+                'in_at' => $inAt?->toDateTimeString(),
+                'out_at' => $outAt?->toDateTimeString(),
+                'work_minutes' => $workMinutes,
+                'raw_late_minutes' => $rawLateMinutes,
+                'tier' => $tier,
+            ],
+            'settings' => [
+                'tl1_start' => $tl1Start,
+                'tl1_end' => $tl1End,
+                'tl2_start' => $tl2Start,
+                'tl2_end' => $tl2End,
+                'tl3_start' => $tl3Start,
+            ],
+        ];
     }
 }

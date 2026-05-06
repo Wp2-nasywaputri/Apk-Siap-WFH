@@ -2517,6 +2517,7 @@ class AttendanceReportController extends Controller
         $leaves = LeaveRequest::with('type')
             ->where('employee_id', $employeeId)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->where('status', 'approved')
             ->get()
             ->keyBy(fn (LeaveRequest $leave) => $leave->date->toDateString());
 
@@ -2600,9 +2601,6 @@ class AttendanceReportController extends Controller
                     $status = 'DL';
                 }
 
-                if (! $hasLatePermission && str_contains($leaveName, 'TERLAMBAT')) {
-                    $hasLatePermission = true;
-                }
             }
 
             if ($isAsn && $effectiveShift && $checkIn && ! $hasLatePermission && ! $isWeekend && ! $isHoliday) {

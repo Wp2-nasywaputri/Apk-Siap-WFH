@@ -604,4 +604,21 @@ class PerformancePageController extends Controller
             'month' => $month,
         ]);
     }
+
+    public function debugDay(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user || ! $user->isSuperAdmin()) {
+            abort(403);
+        }
+
+        $employeeId = (int) $request->input('employee_id', 0);
+        $date = (string) $request->input('date', '');
+
+        if ($employeeId < 1 || $date === '') {
+            return response()->json(['message' => 'employee_id dan date wajib diisi.'], 422);
+        }
+
+        return response()->json($this->service->debugDay($employeeId, $date));
+    }
 }
