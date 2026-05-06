@@ -156,7 +156,9 @@ class PerformanceCalculationService
                 ->where('employee_id', $employeeId)
                 ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                 ->get()
-                ->keyBy('date');
+                ->keyBy(function (EmployeeSchedule $s) {
+                    return $s->date->toDateString();
+                });
 
             $period = CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay());
 
@@ -198,15 +200,14 @@ class PerformanceCalculationService
                 return $findId(fn (string $name) => str_contains($name, 'non asn')) ?? (int) $workShifts->first()->id;
             };
 
-            $existingScheduleKeys = $schedules->keys()->map(fn ($d) => (string) $d)->flip();
             $nowTs = Carbon::now();
             $upsertRows = [];
 
             foreach ($period as $date) {
                 $dateKey = $date->toDateString();
-                if ($existingScheduleKeys->has($dateKey)) {
-                    $sch = $schedules->get($dateKey);
-                    if ($sch && $sch->status === 'workday' && $sch->shift_id === null) {
+                $sch = $schedules->get($dateKey);
+                if ($sch) {
+                    if ($sch->status === 'workday' && $sch->shift_id === null) {
                         $upsertRows[] = [
                             'employee_id' => $employeeId,
                             'date' => $dateKey,
@@ -269,7 +270,9 @@ class PerformanceCalculationService
                     ->where('employee_id', $employeeId)
                     ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
                     ->get()
-                    ->keyBy('date');
+                        ->keyBy(function (EmployeeSchedule $s) {
+                            return $s->date->toDateString();
+                        });
             }
 
             $sickDaysInMonth = 0;
@@ -610,155 +613,4 @@ class PerformanceCalculationService
         return $results;
     }
 
-    public function debugDay(int $employeeId, string $dateKey): array
-    {
-        $employee = Employee::with('type')->findOrFail($employeeId);
-
-        $settings = Setting::all()->keyBy('key');
-
-        $tl1Start = (int) ($settings->get('tl1_start_minutes')?->value ?: 1);
-        $tl1End = (int) ($settings->get('tl1_end_minutes')?->value ?: 30);
-        $tl2Start = (int) ($settings->get('tl2_start_minutes')?->value ?: 31);
-        $tl2End = (int) ($settings->get('tl2_end_minutes')?->value ?: 120);
-        $tl3Start = (int) ($settings->get('tl3_start_minutes')?->value ?: 121);
-
-        $schedule = EmployeeSchedule::with('shift')
-            ->where('employee_id', $employeeId)
-            ->where('date', $dateKey)
-            ->first();
-
-        $attendance = Attendance::where('employee_id', $employeeId)
-            ->where('date', $dateKey)
-            ->first();
-
-        $leave = LeaveRequest::with('type')
-            ->where('employee_id', $employeeId)
-            ->where('date', $dateKey)
-            ->where('status', 'approved')
-            ->first();
-
-        $holiday = Holiday::where('date', $dateKey)->first();
-
-        $shift = $schedule?->shift;
-        $shiftIn = null;
-        $shiftOut = null;
-        $scheduledMinutes = null;
-
-        if ($shift) {
-            $shiftIn = Carbon::parse($dateKey . ' ' . $shift->check_in_time);
-            $shiftOut = Carbon::parse($dateKey . ' ' . $shift->check_out_time);
-            if ($shiftOut->lte($shiftIn)) {
-                $shiftOut->addDay();
-            }
-            $scheduledSeconds = $shiftOut->getTimestamp() - $shiftIn->getTimestamp();
-            $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
-        }
-
-        $checkIn = $attendance?->check_in;
-        $checkOut = $attendance?->check_out;
-
-        $inAt = null;
-        $outAt = null;
-        $workMinutes = null;
-        $rawLateMinutes = null;
-
-        if ($checkIn && $checkOut) {
-            $inAt = Carbon::parse($dateKey . ' ' . $checkIn->format('H:i:s'));
-            $outAt = Carbon::parse($dateKey . ' ' . $checkOut->format('H:i:s'));
-            if ($outAt->lte($inAt)) {
-                $outAt->addDay();
-            }
-            $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
-            $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
-        }
-
-        if ($scheduledMinutes !== null && $workMinutes !== null) {
-            $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
-        }
-
-        $tier = null;
-        if ($rawLateMinutes !== null && $rawLateMinutes > 0) {
-            if ($rawLateMinutes >= $tl3Start) {
-                $tier = 'TL3';
-            } elseif ($rawLateMinutes >= $tl2Start && $rawLateMinutes <= $tl2End) {
-                $tier = 'TL2';
-            } elseif ($rawLateMinutes >= $tl1Start && $rawLateMinutes <= $tl1End) {
-                $tier = 'TL1';
-            } elseif ($rawLateMinutes >= $tl2Start) {
-                $tier = 'TL2';
-            } else {
-                $tier = 'TL1';
-            }
-        }
-
-        $leaveTypeUpper = strtoupper(trim((string) ($leave?->type?->name ?? '')));
-        $isRealLeave = $leave !== null && (
-            str_contains($leaveTypeUpper, 'DINAS')
-            || str_contains($leaveTypeUpper, 'IZIN')
-            || str_contains($leaveTypeUpper, 'SAKIT')
-            || str_contains($leaveTypeUpper, 'CUTI')
-            || str_contains($leaveTypeUpper, 'TANPA')
-            || str_contains($leaveTypeUpper, 'MANGKIR')
-            || str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')
-            || str_contains($leaveTypeUpper, 'PULANG CEPAT')
-        );
-
-        return [
-            'runtime' => [
-                'php_version' => PHP_VERSION,
-                'carbon_class' => Carbon::class,
-            ],
-            'employee' => [
-                'id' => $employee->id,
-                'name' => $employee->name,
-                'type' => $employee->type?->name,
-            ],
-            'date' => $dateKey,
-            'holiday' => $holiday ? ['id' => $holiday->id, 'description' => $holiday->description] : null,
-            'schedule' => $schedule ? [
-                'id' => $schedule->id,
-                'status' => $schedule->status,
-                'is_wfh' => (bool) $schedule->is_wfh,
-                'shift_id' => $schedule->shift_id,
-                'shift_name' => $shift?->shift_name,
-            ] : null,
-            'attendance' => $attendance ? [
-                'id' => $attendance->id,
-                'check_in' => $checkIn?->toDateTimeString(),
-                'check_out' => $checkOut?->toDateTimeString(),
-                'check_in_time' => $checkIn?->format('H:i:s'),
-                'check_out_time' => $checkOut?->format('H:i:s'),
-                'method' => $attendance->method,
-            ] : null,
-            'leave' => $leave ? [
-                'id' => $leave->id,
-                'type' => $leave->type?->name,
-                'status' => $leave->status,
-                'is_real_leave' => $isRealLeave,
-            ] : null,
-            'computed' => [
-                'shift_in' => $shiftIn?->toDateTimeString(),
-                'shift_out' => $shiftOut?->toDateTimeString(),
-                'scheduled_minutes' => $scheduledMinutes,
-                'scheduled_seconds' => isset($scheduledSeconds) ? $scheduledSeconds : null,
-                'shift_in_ts' => $shiftIn?->getTimestamp(),
-                'shift_out_ts' => $shiftOut?->getTimestamp(),
-                'in_at' => $inAt?->toDateTimeString(),
-                'out_at' => $outAt?->toDateTimeString(),
-                'work_minutes' => $workMinutes,
-                'work_seconds' => isset($workSeconds) ? $workSeconds : null,
-                'in_at_ts' => $inAt?->getTimestamp(),
-                'out_at_ts' => $outAt?->getTimestamp(),
-                'raw_late_minutes' => $rawLateMinutes,
-                'tier' => $tier,
-            ],
-            'settings' => [
-                'tl1_start' => $tl1Start,
-                'tl1_end' => $tl1End,
-                'tl2_start' => $tl2Start,
-                'tl2_end' => $tl2End,
-                'tl3_start' => $tl3Start,
-            ],
-        ];
-    }
 }

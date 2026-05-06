@@ -104,7 +104,6 @@ Route::middleware('auth')->group(function () {
     Route::get('performance', [PerformancePageController::class, 'index'])->name('performance.index');
     Route::get('performance/export', [PerformancePageController::class, 'export'])->name('performance.export');
     Route::get('performance/pdf', [PerformancePageController::class, 'pdf'])->name('performance.pdf');
-    Route::get('performance/debug-day', [PerformancePageController::class, 'debugDay'])->name('performance.debug_day');
     Route::get('performance/{employee}', [PerformancePageController::class, 'detail'])->name('performance.detail');
 
     Route::get('reports/attendance', [AttendanceReportController::class, 'index'])->name('reports.attendance');
