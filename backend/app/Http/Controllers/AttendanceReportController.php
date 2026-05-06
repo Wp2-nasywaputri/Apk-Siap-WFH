@@ -2512,7 +2512,12 @@ class AttendanceReportController extends Controller
                         }
 
                         $scheduledMinutes = max(0, $shiftOutTime->diffInMinutes($shiftInTime));
-                        $workMinutes = max(0, $checkOut->diffInMinutes($checkIn));
+                        $inAt = Carbon::parse($dateKey.' '.$checkIn->format('H:i:s'));
+                        $outAt = Carbon::parse($dateKey.' '.$checkOut->format('H:i:s'));
+                        if ($outAt->lte($inAt)) {
+                            $outAt->addDay();
+                        }
+                        $workMinutes = max(0, $outAt->diffInMinutes($inAt));
                         if (! $hasLatePermission && $workMinutes < $scheduledMinutes) {
                             $status = 'TERLAMBAT';
                         }

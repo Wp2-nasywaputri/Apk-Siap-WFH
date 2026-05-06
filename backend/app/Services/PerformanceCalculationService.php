@@ -283,7 +283,12 @@ class PerformanceCalculationService
                 $checkIn = $attendance->check_in->copy();
                 $checkOut = $attendance->check_out->copy();
 
-                $workMinutes = max(0, $checkOut->diffInMinutes($checkIn));
+                $inAt = Carbon::parse($dateKey . ' ' . $checkIn->format('H:i:s'));
+                $outAt = Carbon::parse($dateKey . ' ' . $checkOut->format('H:i:s'));
+                if ($outAt->lte($inAt)) {
+                    $outAt->addDay();
+                }
+                $workMinutes = max(0, $outAt->diffInMinutes($inAt));
                 $requiredWorkMinutes = $scheduledMinutes;
                 $rawLateMinutes = max(0, $requiredWorkMinutes - $workMinutes);
 
@@ -304,8 +309,8 @@ class PerformanceCalculationService
                 }
 
                 // Early Leave Penalty Logic
-                if ($checkOut->lt($shiftOut)) {
-                    $earlyMinutes = $shiftOut->diffInMinutes($checkOut);
+                if ($outAt->lt($shiftOut)) {
+                    $earlyMinutes = $shiftOut->diffInMinutes($outAt);
                     if ($earlyMinutes > 60) {
                         $early_leave_over_60_total_penalty += $earlyLeaveOver60_Penalty;
                         $earlyLeaveCount++;
