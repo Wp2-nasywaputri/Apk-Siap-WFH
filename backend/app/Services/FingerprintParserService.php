@@ -108,7 +108,7 @@ class FingerprintParserService
                 $type = $log['eventType'];
 
                 // Special logic for Security: check-out in early morning belongs to yesterday
-                if ($isSecurity && $dt->hour < 10 && ($type === null || in_array($type, [1, 5], true))) {
+                if ($isSecurity && $dt->hour < 10 && ($type === null || $type === 1)) {
                     $yesterdayStr = $dt->copy()->subDay()->toDateString();
                     
                     // Logic: If it's early morning, assume it belongs to yesterday's shift
@@ -130,7 +130,7 @@ class FingerprintParserService
                         // we should be careful about creating a new row for today just for a "check-out"
                         // If it's only a check-out and no check-in, and it's early morning, 
                         // it's almost certainly a late check-out from an unrecorded check-in yesterday.
-                        if ($type === 1 || $type === 5 || $type === null) {
+                        if ($type === 1 || $type === null) {
                             $dateStr = $yesterdayStr;
                         }
                     }
@@ -152,11 +152,11 @@ class FingerprintParserService
                     if ($aggregated[$dateStr]['check_out'] === null || $dt->gt($aggregated[$dateStr]['check_out'])) {
                         $aggregated[$dateStr]['check_out'] = $dt;
                     }
-                } elseif (in_array($type, [0, 4], true)) {
+                } elseif ($type === 0) {
                     if ($aggregated[$dateStr]['check_in'] === null || $dt->lt($aggregated[$dateStr]['check_in'])) {
                         $aggregated[$dateStr]['check_in'] = $dt;
                     }
-                } elseif (in_array($type, [1, 5], true)) {
+                } elseif ($type === 1) {
                     if ($aggregated[$dateStr]['check_out'] === null || $dt->gt($aggregated[$dateStr]['check_out'])) {
                         $aggregated[$dateStr]['check_out'] = $dt;
                     }

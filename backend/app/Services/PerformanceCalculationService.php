@@ -355,7 +355,8 @@ class PerformanceCalculationService
                         $from = $overtimeIn->datetime->copy();
                         $to = $overtimeOut->datetime->copy();
                         if ($to->gt($from)) {
-                            $rawOvertime = $to->diffInMinutes($from);
+                            $seconds = $to->getTimestamp() - $from->getTimestamp();
+                            $rawOvertime = $seconds > 0 ? intdiv($seconds, 60) : 0;
                             if ($maxOvertimeMinutesPerDay > 0) {
                                 $rawOvertime = min($rawOvertime, $maxOvertimeMinutesPerDay);
                             }

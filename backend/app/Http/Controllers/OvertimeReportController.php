@@ -12,6 +12,17 @@ use Illuminate\Routing\Controller;
 
 class OvertimeReportController extends Controller
 {
+    protected function diffMinutes(Carbon $from, Carbon $to): int
+    {
+        $seconds = $to->getTimestamp() - $from->getTimestamp();
+
+        if ($seconds <= 0) {
+            return 0;
+        }
+
+        return intdiv($seconds, 60);
+    }
+
     public function index(Request $request)
     {
         $now = Carbon::now();
@@ -155,7 +166,7 @@ class OvertimeReportController extends Controller
                     continue;
                 }
 
-                $totalMinutes += $to->diffInMinutes($from);
+                $totalMinutes += $this->diffMinutes($from, $to);
             }
 
             $rows[] = [
@@ -228,7 +239,7 @@ class OvertimeReportController extends Controller
                     continue;
                 }
 
-                $totalMinutes += $to->diffInMinutes($from);
+                $totalMinutes += $this->diffMinutes($from, $to);
             }
 
             $rows[] = [
@@ -289,7 +300,7 @@ class OvertimeReportController extends Controller
                 continue;
             }
 
-            $minutes = max(0, $to->diffInMinutes($from));
+            $minutes = $this->diffMinutes($from, $to);
             $totalMinutes += $minutes;
 
             $date = Carbon::parse($dateKey);

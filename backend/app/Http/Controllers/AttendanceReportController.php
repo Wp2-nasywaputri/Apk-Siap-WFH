@@ -124,6 +124,14 @@ class AttendanceReportController extends Controller
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
 
+        if ($year < 2000 || $year > 2100 || $month < 1 || $month > 12) {
+            $message = 'Parameter bulan/tahun tidak valid.';
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+            abort(422, $message);
+        }
+
         if (! $isAdmin && $user) {
             $selfEmployeeId = Employee::findIdForUser($user);
 
@@ -136,6 +144,10 @@ class AttendanceReportController extends Controller
 
         [$employee, $rows] = $this->buildData($employeeId, $year, $month);
         if ($employee->isKomisioner()) {
+            $message = 'Akun Komisioner tidak memiliki akses Daftar Hadir.';
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
             abort(404);
         }
 
@@ -191,6 +203,14 @@ class AttendanceReportController extends Controller
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
 
+        if ($year < 2000 || $year > 2100 || $month < 1 || $month > 12) {
+            $message = 'Parameter bulan/tahun tidak valid.';
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+            abort(422, $message);
+        }
+
         if (! $isAdmin && $user) {
             $selfEmployeeId = Employee::findIdForUser($user);
 
@@ -203,6 +223,10 @@ class AttendanceReportController extends Controller
 
         [$employee, $rows] = $this->buildData($employeeId, $year, $month);
         if ($employee->isKomisioner()) {
+            $message = 'Akun Komisioner tidak memiliki akses Daftar Hadir.';
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
             abort(404);
         }
 
