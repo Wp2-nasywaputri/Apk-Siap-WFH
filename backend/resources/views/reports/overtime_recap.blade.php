@@ -15,7 +15,9 @@
         <div class="col-md-2 align-self-end">
             <button type="submit" class="btn btn-outline-secondary w-100">Tampilkan</button>
         </div>
-        <div class="col-md-3 align-self-end text-end">
+        <div class="col-md-6 align-self-end text-end">
+            <a href="{{ route('reports.overtime.detail_all', ['year' => $year, 'month' => $month]) }}"
+               class="btn btn-outline-secondary">Lihat Detail</a>
             <a href="{{ route('reports.overtime.recap_pdf', ['year' => $year, 'month' => $month]) }}"
                class="btn btn-outline-primary">Unduh PDF</a>
         </div>
@@ -56,4 +58,3 @@
         </div>
     </div>
 @endsection
-

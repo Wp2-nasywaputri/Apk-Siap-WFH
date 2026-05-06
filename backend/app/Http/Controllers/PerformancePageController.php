@@ -6,6 +6,7 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\EmployeeSchedule;
 use App\Services\PerformanceCalculationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -20,6 +21,26 @@ class PerformancePageController extends Controller
     public function __construct(PerformanceCalculationService $service)
     {
         $this->service = $service;
+    }
+
+    private function asnEmployeesQuery()
+    {
+        return Employee::query()
+            ->whereHas('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            })
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            });
+    }
+
+    private function filterToAsnEmployeeIds(?array $employeeIds): array
+    {
+        if ($employeeIds !== null && $employeeIds !== []) {
+            return $this->asnEmployeesQuery()->whereIn('id', $employeeIds)->pluck('id')->all();
+        }
+
+        return $this->asnEmployeesQuery()->pluck('id')->all();
     }
 
     public function index(Request $request)
@@ -52,40 +73,40 @@ class PerformancePageController extends Controller
         $dashboard = null;
 
         if ($isAdmin) {
-            $results = $this->service->calculate($year, $month, $employeeIds);
-            $employees = Employee::query()
-                ->whereDoesntHave('type', function ($q) {
-                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
-                })
-                ->orderByRaw('COALESCE(sort_order, 999999)')
-                ->orderBy('name')
-                ->get()
-                ->keyBy('id');
+            $asnEmployeeIds = $this->filterToAsnEmployeeIds($employeeIds);
 
-            $totalEmployees = Employee::query()
-                ->whereDoesntHave('type', function ($q) {
-                    $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
-                })
-                ->count();
+            if ($employeeIds !== null && $employeeIds !== [] && $asnEmployeeIds === []) {
+                $results = [];
+                $employees = collect();
+            } else {
+                $results = $this->service->calculate($year, $month, $asnEmployeeIds);
+                $employees = $this->asnEmployeesQuery()
+                    ->orderByRaw('COALESCE(sort_order, 999999)')
+                    ->orderBy('name')
+                    ->get()
+                    ->keyBy('id');
+            }
+
+            $totalEmployees = $this->asnEmployeesQuery()->count();
 
             $workdayCount = EmployeeSchedule::where('date', $today->toDateString())
                 ->where('status', 'workday')
                 ->whereHas('employee.type', function ($q) {
-                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                    $q->whereRaw('upper(name) = ?', ['ASN']);
                 })
                 ->count();
 
             $presentToday = Attendance::whereDate('date', $today->toDateString())
                 ->whereNotNull('check_in')
                 ->whereHas('employee.type', function ($q) {
-                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                    $q->whereRaw('upper(name) = ?', ['ASN']);
                 })
                 ->count();
 
             $lateToday = Attendance::whereDate('date', $today->toDateString())
                 ->where('status', 'late')
                 ->whereHas('employee.type', function ($q) {
-                    $q->whereRaw('upper(name) != ?', ['KOMISIONER']);
+                    $q->whereRaw('upper(name) = ?', ['ASN']);
                 })
                 ->count();
 
@@ -106,12 +127,16 @@ class PerformancePageController extends Controller
                 $rangeDays = 31;
             }
 
-            $dashboard = $this->buildAdminDashboard($today, $rangeDays, $results, $employeeIds);
+            $dashboard = $this->buildAdminDashboard($today, $rangeDays, $results, $asnEmployeeIds);
             $dashboard['is_super_admin'] = $isSuperAdmin;
         } else {
             $selfEmployee = null;
             if ($user) {
                 $selfEmployee = Employee::findForUser($user);
+            }
+
+            if ($selfEmployee && ! $selfEmployee->isAsn()) {
+                abort(403);
             }
 
             if ($selfEmployee) {
@@ -161,10 +186,16 @@ class PerformancePageController extends Controller
         $end = $today->toDateString();
 
         $scheduleQuery = EmployeeSchedule::query()
-            ->whereBetween('date', [$start, $end]);
+            ->whereBetween('date', [$start, $end])
+            ->whereHas('employee.type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            });
 
         $attendanceQuery = Attendance::query()
-            ->whereBetween('date', [$start, $end]);
+            ->whereBetween('date', [$start, $end])
+            ->whereHas('employee.type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            });
 
         if ($employeeIds !== null) {
             $scheduleQuery->whereIn('employee_id', $employeeIds);
@@ -245,6 +276,9 @@ class PerformancePageController extends Controller
 
         $todayAttendanceQuery = Attendance::query()
             ->whereDate('date', $today->toDateString())
+            ->whereHas('employee.type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            })
             ->with('employee');
 
         if ($employeeIds !== null) {
@@ -256,6 +290,9 @@ class PerformancePageController extends Controller
         $pendingCorrectionsCount = Attendance::query()
             ->when($employeeIds !== null, fn ($q) => $q->whereIn('employee_id', $employeeIds))
             ->where('correction_status', 'pending')
+            ->whereHas('employee.type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            })
             ->count();
 
         $missingCheckout = $todayAttendances
@@ -314,6 +351,11 @@ class PerformancePageController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
         $now = Carbon::now();
 
         $year = (int) $request->input('year', $now->year);
@@ -322,16 +364,20 @@ class PerformancePageController extends Controller
 
         $employeeIds = null;
 
-        if ($employeeId) {
+        if ($user->isEmployee()) {
+            $selfEmployee = Employee::findForUser($user);
+            if (! $selfEmployee || ! $selfEmployee->isAsn()) {
+                abort(403);
+            }
+            $employeeIds = [$selfEmployee->id];
+        } elseif ($employeeId) {
             $employeeIds = [(int) $employeeId];
         }
 
-        $results = $this->service->calculate($year, $month, $employeeIds);
+        $asnEmployeeIds = $this->filterToAsnEmployeeIds($employeeIds);
+        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds);
 
-        $employees = Employee::query()
-            ->whereDoesntHave('type', function ($q) {
-                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
-            })
+        $employees = $this->asnEmployeesQuery()
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
             ->get()
@@ -390,6 +436,54 @@ class PerformancePageController extends Controller
         return response()->streamDownload($callback, $fileName, [
             'Content-Type' => 'text/csv',
         ]);
+    }
+
+    public function pdf(Request $request)
+    {
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $now = Carbon::now();
+
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
+        $employeeId = $request->input('employee_id');
+
+        $employeeIds = null;
+
+        if ($user->isEmployee()) {
+            $selfEmployee = Employee::findForUser($user);
+            if (! $selfEmployee || ! $selfEmployee->isAsn()) {
+                abort(403);
+            }
+            $employeeIds = [$selfEmployee->id];
+            $employeeId = (string) $selfEmployee->id;
+        } elseif ($employeeId) {
+            $employeeIds = [(int) $employeeId];
+        }
+
+        $asnEmployeeIds = $this->filterToAsnEmployeeIds($employeeIds);
+        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds);
+
+        $employees = $this->asnEmployeesQuery()
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
+
+        $pdf = Pdf::loadView('performance.performance_pdf', [
+            'results' => $results,
+            'employees' => $employees,
+            'year' => $year,
+            'month' => $month,
+            'employeeId' => $employeeId,
+        ])->setPaper('a4', 'landscape');
+
+        $fileName = 'performance_tukin_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
     }
 
     public function detail(Request $request, int $employeeId)

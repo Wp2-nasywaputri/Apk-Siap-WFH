@@ -609,11 +609,12 @@
         </div>
     @endif
 
-    <div class="card border-0 shadow-sm">
+    <div id="performance-tukin" class="card border-0 shadow-sm">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="fw-semibold">Rekap Performance & Tukin</div>
                 <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ route('performance.pdf', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId]) }}" class="btn btn-sm btn-outline-danger">Export PDF</a>
                     <a href="{{ route('performance.export', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId]) }}" class="btn btn-sm btn-outline-success">Export CSV</a>
                 </div>
             </div>

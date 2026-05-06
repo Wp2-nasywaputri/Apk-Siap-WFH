@@ -282,8 +282,17 @@ class PerformanceCalculationService
                 $workMinutes = max(0, $checkOut->diffInMinutes($checkIn));
                 $rawLateMinutes = 0;
 
-                if ($checkIn->gt($shiftIn)) {
-                    $rawLateMinutes = $checkIn->diffInMinutes($shiftIn);
+                $expectedShiftIn = $shiftIn;
+                $requiredWorkMinutes = $scheduledMinutes;
+
+                $typeName = strtoupper((string) ($employee->type?->name ?? ''));
+                if ($typeName === 'ASN') {
+                    $expectedShiftIn = Carbon::parse($dateKey . ' 07:30');
+                    $requiredWorkMinutes = max(0, Carbon::parse($dateKey . ' 14:00')->diffInMinutes($expectedShiftIn));
+                }
+
+                if ($checkIn->gt($expectedShiftIn)) {
+                    $rawLateMinutes = $checkIn->diffInMinutes($expectedShiftIn);
                 }
 
                 $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
@@ -295,13 +304,13 @@ class PerformanceCalculationService
                         $lateCount++;
                     } elseif ($rawLateMinutes >= $tl2Start) {
                         // Compensation possible for TL2
-                        if ($workMinutes < $scheduledMinutes) {
+                        if ($workMinutes < $requiredWorkMinutes) {
                             $tl2_total_penalty += $tl2Penalty;
                             $lateCount++;
                         }
                     } elseif ($rawLateMinutes >= $tl1Start) {
                         // Compensation possible for TL1
-                        if ($workMinutes < $scheduledMinutes) {
+                        if ($workMinutes < $requiredWorkMinutes) {
                             $tl1_total_penalty += $tl1Penalty;
                             $lateCount++;
                         }

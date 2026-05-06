@@ -150,7 +150,7 @@
                 </a>
 
                 <div class="nav-group-title">Monitoring</div>
-                <a href="{{ route('performance.index') }}" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
+                <a href="{{ route('performance.index') }}#performance-tukin" class="nav-link {{ request()->routeIs('performance.*') ? 'active' : '' }}">
                     <span class="icon">📊</span> Performance & Tukin
                 </a>
                 <a href="{{ route('monitoring.wfh.index') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.*') ? 'active' : '' }}">

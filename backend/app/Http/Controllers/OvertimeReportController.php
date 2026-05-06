@@ -23,6 +23,158 @@ class OvertimeReportController extends Controller
         return intdiv($seconds, 60);
     }
 
+    protected function monthPeriod(int $year, int $month): array
+    {
+        $start = Carbon::create($year, $month, 1)->startOfDay();
+        $end = $start->copy()->endOfMonth()->endOfDay();
+
+        return [$start, $end];
+    }
+
+    protected function buildAllDetailData(int $year, int $month): array
+    {
+        [$start, $end] = $this->monthPeriod($year, $month);
+
+        $logs = FingerprintLog::whereBetween('datetime', [$start, $end])
+            ->whereIn('event_type', [4, 5])
+            ->orderBy('datetime')
+            ->get()
+            ->groupBy(function (FingerprintLog $log) {
+                $dateKey = $log->datetime->toDateString();
+                return $log->employee_id . '|' . $dateKey;
+            });
+
+        $manualOvertimes = EmployeeOvertime::whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get()
+            ->groupBy(function (EmployeeOvertime $overtime) {
+                $dateKey = $overtime->date?->toDateString() ?? (string) $overtime->date;
+                return $overtime->employee_id . '|' . $dateKey;
+            });
+
+        $employeeIds = $logs->keys()
+            ->merge($manualOvertimes->keys())
+            ->map(function (string $key) {
+                return (int) explode('|', $key, 2)[0];
+            })
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->values();
+
+        if ($employeeIds->isEmpty()) {
+            return [[], 0];
+        }
+
+        $employees = Employee::whereIn('id', $employeeIds)
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get()
+            ->keyBy('id');
+
+        $rows = [];
+        $totalMinutes = 0;
+
+        $datesByEmployee = [];
+        foreach ($logs as $key => $_items) {
+            [$empIdStr, $dateKey] = explode('|', (string) $key, 2);
+            $empId = (int) $empIdStr;
+            $datesByEmployee[$empId][$dateKey] = true;
+        }
+        foreach ($manualOvertimes as $key => $_items) {
+            [$empIdStr, $dateKey] = explode('|', (string) $key, 2);
+            $empId = (int) $empIdStr;
+            $datesByEmployee[$empId][$dateKey] = true;
+        }
+
+        foreach ($employees as $employeeId => $employee) {
+            $employeeTotal = 0;
+
+            $dateKeys = array_keys($datesByEmployee[$employeeId] ?? []);
+            sort($dateKeys);
+
+            foreach ($dateKeys as $dateKey) {
+                $date = Carbon::parse($dateKey);
+                $key = $employeeId . '|' . $dateKey;
+
+                $dayLogs = $logs->get($key);
+                $manual = $manualOvertimes->get($key)?->sortByDesc('id')->first();
+
+                $from = null;
+                $to = null;
+                $minutes = null;
+
+                if ($dayLogs && $dayLogs->isNotEmpty()) {
+                    $overtimeIn = $dayLogs->where('event_type', 4)->sortBy('datetime')->first();
+                    $overtimeOut = $dayLogs->where('event_type', 5)->sortByDesc('datetime')->first();
+
+                    if ($overtimeIn && $overtimeOut) {
+                        $from = $overtimeIn->datetime->copy();
+                        $to = $overtimeOut->datetime->copy();
+                        if ($to->gt($from)) {
+                            $minutes = $this->diffMinutes($from, $to);
+                        }
+                    }
+                }
+
+                if ($minutes === null && $manual) {
+                    if ($manual->duration_minutes !== null) {
+                        $minutes = max(0, (int) $manual->duration_minutes);
+                    } elseif ($manual->start_time && $manual->end_time) {
+                        $manualFrom = Carbon::parse($dateKey . ' ' . $manual->start_time);
+                        $manualTo = Carbon::parse($dateKey . ' ' . $manual->end_time);
+                        if ($manualTo->gt($manualFrom)) {
+                            $minutes = $this->diffMinutes($manualFrom, $manualTo);
+                        }
+                    }
+
+                    if ($from === null && $manual->start_time) {
+                        $from = Carbon::parse($dateKey . ' ' . $manual->start_time);
+                    }
+                    if ($to === null && $manual->end_time) {
+                        $to = Carbon::parse($dateKey . ' ' . $manual->end_time);
+                    }
+                }
+
+                if ($minutes === null || $minutes <= 0 || $from === null || $to === null) {
+                    continue;
+                }
+
+                $employeeTotal += $minutes;
+                $totalMinutes += $minutes;
+
+                $rows[] = [
+                    'employee_id' => $employeeId,
+                    'employee_name' => $employee->name,
+                    'date' => $date->format('d-m-Y'),
+                    'day_name' => $date->translatedFormat('l'),
+                    'start' => $from->format('H:i'),
+                    'end' => $to->format('H:i'),
+                    'minutes' => $minutes,
+                    'hours' => round($minutes / 60, 2),
+                    'letter_number' => $manual?->letter_number ?? '-',
+                ];
+            }
+
+            if ($employeeTotal > 0) {
+                $rows[] = [
+                    'employee_id' => $employeeId,
+                    'employee_name' => $employee->name,
+                    'date' => '',
+                    'day_name' => '',
+                    'start' => '',
+                    'end' => '',
+                    'minutes' => $employeeTotal,
+                    'hours' => round($employeeTotal / 60, 2),
+                    'letter_number' => 'TOTAL',
+                ];
+            }
+        }
+
+        return [$rows, $totalMinutes];
+    }
+
     public function index(Request $request)
     {
         $now = Carbon::now();
@@ -318,5 +470,40 @@ class OvertimeReportController extends Controller
         }
 
         return [$employee, $rows, max(0, $totalMinutes)];
+    }
+
+    public function detailAll(Request $request)
+    {
+        $now = Carbon::now();
+        $year = (int) $request->input('year', $now->year);
+        $month = (int) $request->input('month', $now->month);
+
+        [$rows, $totalMinutes] = $this->buildAllDetailData($year, $month);
+
+        return view('reports.overtime_detail_all', [
+            'rows' => $rows,
+            'totalMinutes' => $totalMinutes,
+            'year' => $year,
+            'month' => $month,
+        ]);
+    }
+
+    public function detailAllPdf(Request $request)
+    {
+        $year = (int) $request->input('year');
+        $month = (int) $request->input('month');
+
+        [$rows, $totalMinutes] = $this->buildAllDetailData($year, $month);
+
+        $pdf = Pdf::loadView('reports.overtime_detail_all_pdf', [
+            'rows' => $rows,
+            'totalMinutes' => $totalMinutes,
+            'year' => $year,
+            'month' => $month,
+        ])->setPaper('a4', 'landscape');
+
+        $fileName = 'laporan_lembur_semua_pegawai_detail_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';
+
+        return $pdf->download($fileName);
     }
 }

@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('performance', [PerformancePageController::class, 'index'])->name('performance.index');
     Route::get('performance/export', [PerformancePageController::class, 'export'])->name('performance.export');
+    Route::get('performance/pdf', [PerformancePageController::class, 'pdf'])->name('performance.pdf');
     Route::get('performance/{employee}', [PerformancePageController::class, 'detail'])->name('performance.detail');
 
     Route::get('reports/attendance', [AttendanceReportController::class, 'index'])->name('reports.attendance');
@@ -122,6 +123,8 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/overtime/pdf', [OvertimeReportController::class, 'pdf'])->name('reports.overtime.pdf');
     Route::get('reports/overtime/recap', [OvertimeReportController::class, 'recap'])->name('reports.overtime.recap');
     Route::get('reports/overtime/recap/pdf', [OvertimeReportController::class, 'recapPdf'])->name('reports.overtime.recap_pdf');
+    Route::get('reports/overtime/detail-all', [OvertimeReportController::class, 'detailAll'])->name('reports.overtime.detail_all');
+    Route::get('reports/overtime/detail-all/pdf', [OvertimeReportController::class, 'detailAllPdf'])->name('reports.overtime.detail_all_pdf');
 
     Route::get('fingerprint/import', [FingerprintImportPageController::class, 'index'])->name('fingerprint.import');
     Route::post('fingerprint/import', [FingerprintImportPageController::class, 'upload'])->name('fingerprint.import.upload');
