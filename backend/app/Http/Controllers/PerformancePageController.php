@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\EmployeeSchedule;
+use App\Models\LeaveRequest;
 use App\Services\PerformanceCalculationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -525,6 +526,15 @@ class PerformancePageController extends Controller
                 return $a->date->toDateString();
             });
 
+        $leaves = LeaveRequest::with('type')
+            ->where('employee_id', $employeeId)
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->where('status', 'approved')
+            ->get()
+            ->keyBy(function (LeaveRequest $l) {
+                return $l->date->toDateString();
+            });
+
         $rows = [];
 
         $period = new \DatePeriod(
@@ -549,6 +559,7 @@ class PerformancePageController extends Controller
             }
 
             $attendance = $attendances->get($dateKey);
+            $leave = $leaves->get($dateKey);
 
             $shiftIn = Carbon::parse($dateKey . ' ' . $shift->check_in_time);
             $shiftOut = Carbon::parse($dateKey . ' ' . $shift->check_out_time);
@@ -566,9 +577,29 @@ class PerformancePageController extends Controller
             $missingAttendance = false;
             $alpa = false;
 
-            if ($attendance === null) {
-                $alpa = true;
-                $status = 'alpa';
+            $leaveTypeUpper = strtoupper(trim((string) ($leave?->type?->name ?? '')));
+            $isRealLeave = $leave !== null && (
+                str_contains($leaveTypeUpper, 'DINAS')
+                || str_contains($leaveTypeUpper, 'IZIN')
+                || str_contains($leaveTypeUpper, 'SAKIT')
+                || str_contains($leaveTypeUpper, 'CUTI')
+                || str_contains($leaveTypeUpper, 'TANPA')
+                || str_contains($leaveTypeUpper, 'MANGKIR')
+                || str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')
+                || str_contains($leaveTypeUpper, 'PULANG CEPAT')
+            );
+
+            if ($isRealLeave) {
+                $lateMinutes = 0;
+                $workedMinutes = null;
+            } elseif ($attendance === null) {
+                if ($schedule->is_wfh) {
+                    $lateMinutes = 0;
+                    $workedMinutes = null;
+                } else {
+                    $alpa = true;
+                    $status = 'alpa';
+                }
             } elseif ($checkIn === null || $checkOut === null) {
                 $missingAttendance = true;
                 $status = 'missing_attendance';

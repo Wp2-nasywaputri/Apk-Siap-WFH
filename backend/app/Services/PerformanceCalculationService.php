@@ -385,6 +385,9 @@ class PerformanceCalculationService
 
                 // If no leave and no attendance, it's ALPA
                 if ($attendance === null) {
+                    if ((bool) $schedule->is_wfh) {
+                        continue;
+                    }
                     $alpaCount++;
                     $alpa_total_penalty += $alpaPenalty;
                     $totalAbsentDays++;
