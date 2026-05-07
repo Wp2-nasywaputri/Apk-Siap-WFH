@@ -47,18 +47,19 @@
 <table style="margin-top: 8px;">
     <thead>
     <tr>
-        <th style="width: 22%;">Pegawai</th>
-        <th style="width: 8%;">Telat (x)</th>
-        <th style="width: 10%;">Pulang Cepat (x)</th>
-        <th style="width: 10%;">Tidak Absen (x)</th>
-        <th style="width: 8%;">Alpa (hari)</th>
-        <th style="width: 10%;">Telat (menit)</th>
-        <th style="width: 8%;">Absen (hari)</th>
-        <th style="width: 10%;">Lembur (menit)</th>
-        <th style="width: 7%;">Potongan (%)</th>
-        <th style="width: 10%;">Dasar Tukin</th>
-        <th style="width: 12%;">Potongan (Rp)</th>
-        <th style="width: 13%;">Diterima</th>
+        <th style="width: 20%;">Pegawai</th>
+        <th style="width: 6%;">Telat</th>
+        <th style="width: 8%;">Jml Telat</th>
+        <th style="width: 8%;">Pot. (%)</th>
+        <th style="width: 6%;">Izin</th>
+        <th style="width: 8%;">Izin MT</th>
+        <th style="width: 8%;">Izin PC</th>
+        <th style="width: 6%;">Sakit</th>
+        <th style="width: 6%;">Alpa</th>
+        <th style="width: 8%;">Lembur</th>
+        <th style="width: 10%;">Tukin</th>
+        <th style="width: 10%;">Potongan</th>
+        <th style="width: 10%;">Diterima</th>
     </tr>
     </thead>
     <tbody>
@@ -66,18 +67,19 @@
         @php $employee = $employees[$row['employee_id']] ?? null; @endphp
         <tr>
             <td>{{ $employee?->name ?? ($row['employee_name'] ?? '-') }}</td>
-            <td class="text-right">{{ $row['late_count'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['early_leave_count'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['missing_attendance_count'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['alpa_count'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_late_minutes'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_absent_days'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
             <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
-            <td class="text-right">{{ $row['base_amount'] ?? ($row['base_allowance'] ?? 0) }}</td>
+            <td class="text-right">{{ $row['izin_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['izin_masuk_terlambat_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['izin_pulang_cepat_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['sakit_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['alpa_count'] ?? 0 }}</td>
+            <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
             <td class="text-right">{{ $row['deduction'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_allowance'] ?? 0 }}</td>
         </tr>
+    @empty
     @empty
         <tr>
             <td colspan="12" class="text-center">Tidak ada data.</td>

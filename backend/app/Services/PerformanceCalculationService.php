@@ -143,6 +143,10 @@ class PerformanceCalculationService
             $earlyLeaveCount = 0;
             $missingAttendanceCount = 0;
             $alpaCount = 0;
+            $izinDays = 0;
+            $izinMasukTerlambatDays = 0;
+            $izinPulangCepatDays = 0;
+            $sakitDays = 0;
 
             $byDateAttendance = $employeeAttendances->keyBy(function (Attendance $attendance) {
                 return $attendance->date->toDateString();
@@ -357,6 +361,16 @@ class PerformanceCalculationService
                     }
 
                     if ($isRealLeave) {
+                        if (str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')) {
+                            $izinMasukTerlambatDays++;
+                        } elseif (str_contains($leaveTypeUpper, 'PULANG CEPAT')) {
+                            $izinPulangCepatDays++;
+                        } elseif (str_contains($leaveTypeUpper, 'SAKIT')) {
+                            $sakitDays++;
+                        } else {
+                            $izinDays++;
+                        }
+
                         if ($leaveTypeName === 'Cuti di Luar Tanggungan Negara') {
                             $unpaid_total_penalty += $unpaidLeavePenalty;
                         } elseif ($leaveTypeName === 'Sakit' && !$isMiscarriage) {
@@ -409,6 +423,10 @@ class PerformanceCalculationService
 
                 $scheduledSeconds = $shiftOut->getTimestamp() - $shiftIn->getTimestamp();
                 $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
+
+                if ((bool) $schedule->is_wfh) {
+                    continue;
+                }
 
                 // Handle missing check-in or check-out
                 if ($attendance->check_in === null || $attendance->check_out === null) {
@@ -589,6 +607,10 @@ class PerformanceCalculationService
                 'early_leave_count' => $earlyLeaveCount,
                 'missing_attendance_count' => $missingAttendanceCount,
                 'alpa_count' => $alpaCount,
+                'izin_days' => $izinDays,
+                'izin_masuk_terlambat_days' => $izinMasukTerlambatDays,
+                'izin_pulang_cepat_days' => $izinPulangCepatDays,
+                'sakit_days' => $sakitDays,
                 'total_late_minutes' => $totalLateMinutes,
                 'total_absent_days' => $totalAbsentDays,
                 'total_overtime_minutes' => $totalOvertimeMinutes,

@@ -651,16 +651,17 @@
                     <tr>
                         <th>Pegawai</th>
                         <th>Jenis Pegawai</th>
-                        <th>Telat (x)</th>
-                        <th>Pulang Cepat (x)</th>
-                        <th>Tidak Absen (x)</th>
-                        <th>Alpa (hari)</th>
-                        <th>Total Telat (menit)</th>
-                        <th>Absen (hari)</th>
-                        <th>Lembur (menit)</th>
-                        <th>Potongan (%)</th>
-                        <th>Dasar Potong Tukin</th>
-                        <th>Potongan (Rp)</th>
+                        <th>Telat</th>
+                        <th>Jumlah Telat</th>
+                        <th>Persen Potongan</th>
+                        <th>Izin</th>
+                        <th>Izin Masuk Terlambat</th>
+                        <th>Izin Pulang Cepat</th>
+                        <th>Sakit</th>
+                        <th>Alpa</th>
+                        <th>Lembur</th>
+                        <th>Tukin</th>
+                        <th>Potongan</th>
                         <th>Diterima</th>
                     </tr>
                     </thead>
@@ -678,22 +679,23 @@
                                 @endif
                             </td>
                             <td>{{ $row['employee_type_name'] ?? $employee?->type?->name }}</td>
-                            <td class="text-end">{{ $row['late_count'] }}</td>
-                            <td class="text-end">{{ $row['early_leave_count'] }}</td>
-                            <td class="text-end">{{ $row['missing_attendance_count'] }}</td>
-                            <td class="text-end">{{ $row['alpa_count'] }}</td>
-                            <td class="text-end">{{ $row['total_late_minutes'] }}</td>
-                            <td class="text-end">{{ $row['total_absent_days'] }}</td>
-                            <td class="text-end">{{ $row['total_overtime_minutes'] }}</td>
+                            <td class="text-end">{{ $row['late_count'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['total_late_minutes'] ?? 0 }}</td>
                             <td class="text-end">
                                 <span class="badge bg-danger" data-bs-toggle="tooltip" data-bs-html="true"
                                       title="TL1: {{ $row['penalty_breakdown']['tl1'] }}%<br>TL2: {{ $row['penalty_breakdown']['tl2'] }}%<br>TL3: {{ $row['penalty_breakdown']['tl3'] }}%<br>Pulang Cepat: {{ $row['penalty_breakdown']['early_leave'] }}%<br>Lupa Absen: {{ $row['penalty_breakdown']['forget'] }}%<br>Alpa: {{ $row['penalty_breakdown']['alpa'] }}%<br>Sakit: {{ $row['penalty_breakdown']['sick'] }}%<br>CLTN: {{ $row['penalty_breakdown']['unpaid'] }}%<br>Tugas Belajar: {{ $row['penalty_breakdown']['study_assignment'] }}%">
                                     {{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}%
                                 </span>
                             </td>
+                            <td class="text-end">{{ $row['izin_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['izin_masuk_terlambat_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['izin_pulang_cepat_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['sakit_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['alpa_count'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
                             <td class="text-end">{{ number_format($row['base_amount'] ?? ($row['base_allowance'] ?? 0), 0, ',', '.') }}</td>
-                            <td class="text-end">{{ number_format($row['deduction'], 0, ',', '.') }}</td>
-                            <td class="text-end">{{ number_format($row['total_allowance'], 0, ',', '.') }}</td>
+                            <td class="text-end">{{ number_format($row['deduction'] ?? 0, 0, ',', '.') }}</td>
+                            <td class="text-end">{{ number_format($row['total_allowance'] ?? 0, 0, ',', '.') }}</td>
                         </tr>
                     @empty
                         <tr>
