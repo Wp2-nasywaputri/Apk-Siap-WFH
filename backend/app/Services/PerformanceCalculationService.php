@@ -608,7 +608,6 @@ class PerformanceCalculationService
                     'sick' => $sick_total_penalty,
                     'unpaid' => $unpaid_total_penalty,
                     'study_assignment' => $study_assignment_total_penalty,
-                    'meal_deduction' => $totalMealDeduction,
                 ]
             ];
         }

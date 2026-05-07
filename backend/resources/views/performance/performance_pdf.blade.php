@@ -73,7 +73,7 @@
             <td class="text-right">{{ $row['total_late_minutes'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_absent_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['penalty_percent_total'] ?? 0 }}</td>
+            <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
             <td class="text-right">{{ $row['base_amount'] ?? ($row['base_allowance'] ?? 0) }}</td>
             <td class="text-right">{{ $row['deduction'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_allowance'] ?? 0 }}</td>
