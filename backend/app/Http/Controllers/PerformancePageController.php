@@ -468,6 +468,7 @@ class PerformancePageController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
 
         $employeeIds = null;
 
