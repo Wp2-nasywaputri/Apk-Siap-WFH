@@ -57,6 +57,7 @@ class PerformancePageController extends Controller
         $employeeId = $request->input('employee_id');
         $lateRule = $request->input('late_rule');
         $lateRule = $request->input('late_rule');
+        $lateRule = $request->input('late_rule');
 
         $employeeIds = null;
         $employees = collect();
