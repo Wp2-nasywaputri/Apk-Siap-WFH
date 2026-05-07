@@ -33,6 +33,14 @@
             <label class="form-label">Bulan</label>
             <input type="number" name="month" id="month" value="{{ $month }}" class="form-control" min="1" max="12" required>
         </div>
+        <div class="col-md-3">
+            <label class="form-label">Aturan Telat</label>
+            @php $selectedLateRule = $lateRule ?? 'legacy'; @endphp
+            <select name="late_rule" class="form-select">
+                <option value="legacy" @selected($selectedLateRule === 'legacy')>Aturan Lama</option>
+                <option value="new_0930" @selected(in_array($selectedLateRule, ['new', 'new_0930', '0930', 'cutoff_0930'], true))>Aturan Baru (Cutoff 09:30)</option>
+            </select>
+        </div>
         <div class="col-md-2 align-self-end">
             <button type="submit" class="btn btn-outline-secondary w-100">Tampilkan Detail</button>
         </div>
@@ -309,7 +317,7 @@
                         </div>
                         <div class="me-3 mb-1">
                             <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #FF8C00; border: 1px solid #ccc;"></span>
-                            <span class="ms-1">Terlambat</span>
+                            <span class="ms-1">TL-1 / TL-2 / Terlambat (TL3)</span>
                         </div>
                         <div class="me-3 mb-1">
                             <span class="d-inline-block rounded" style="width: 18px; height: 10px; background-color: #000000; border: 1px solid #ccc;"></span>
@@ -352,6 +360,7 @@
                 const employeeSelect = form.querySelector('select[name="employee_id"]');
                 const yearInput = form.querySelector('input[name="year"]');
                 const monthInput = form.querySelector('input[name="month"]');
+                const lateRuleSelect = form.querySelector('select[name="late_rule"]');
 
                 if (employeeSelect && !employeeSelect.value) {
                     alert('Silakan pilih pegawai terlebih dahulu.');
@@ -369,6 +378,9 @@
                 }
                 params.append('year', yearInput.value);
                 params.append('month', monthInput.value);
+                if (lateRuleSelect && lateRuleSelect.value) {
+                    params.append('late_rule', lateRuleSelect.value);
+                }
 
                 window.location.href = baseUrl + '?' + params.toString();
             };

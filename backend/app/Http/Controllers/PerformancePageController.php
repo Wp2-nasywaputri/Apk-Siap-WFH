@@ -55,6 +55,8 @@ class PerformancePageController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
+        $lateRule = $request->input('late_rule');
 
         $employeeIds = null;
         $employees = collect();
@@ -80,7 +82,7 @@ class PerformancePageController extends Controller
                 $results = [];
                 $employees = collect();
             } else {
-                $results = $this->service->calculate($year, $month, $asnEmployeeIds);
+                $results = $this->service->calculate($year, $month, $asnEmployeeIds, $lateRule);
                 $employees = $this->asnEmployeesQuery()
                     ->orderByRaw('COALESCE(sort_order, 999999)')
                     ->orderBy('name')
@@ -144,7 +146,7 @@ class PerformancePageController extends Controller
                 $employeeIds = [$selfEmployee->id];
                 $employees = collect([$selfEmployee])->keyBy('id');
 
-                $results = $this->service->calculate($year, $month, $employeeIds);
+                $results = $this->service->calculate($year, $month, $employeeIds, $lateRule);
 
                 $scheduleTodayExists = EmployeeSchedule::where('employee_id', $selfEmployee->id)
                     ->where('date', $today->toDateString())
@@ -176,6 +178,7 @@ class PerformancePageController extends Controller
             'year' => $year,
             'month' => $month,
             'employeeId' => $employeeId,
+            'lateRule' => $lateRule,
             'summary' => $summary,
             'dashboard' => $dashboard,
         ]);
@@ -362,6 +365,7 @@ class PerformancePageController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
 
         $employeeIds = null;
 
@@ -376,7 +380,7 @@ class PerformancePageController extends Controller
         }
 
         $asnEmployeeIds = $this->filterToAsnEmployeeIds($employeeIds);
-        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds);
+        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds, $lateRule);
 
         $employees = $this->asnEmployeesQuery()
             ->orderByRaw('COALESCE(sort_order, 999999)')
@@ -395,6 +399,8 @@ class PerformancePageController extends Controller
                 'Tahun',
                 'Bulan',
                 'Telat_kali',
+                'TL1_kali',
+                'TL2_kali',
                 'Pulang_cepat_kali',
                 'Tidak_absen_kali',
                 'Alpa_hari',
@@ -417,6 +423,8 @@ class PerformancePageController extends Controller
                     $row['year'],
                     $row['month'],
                     $row['late_count'],
+                    $row['tl1_count'] ?? 0,
+                    $row['tl2_count'] ?? 0,
                     $row['early_leave_count'],
                     $row['missing_attendance_count'],
                     $row['alpa_count'],
@@ -466,7 +474,7 @@ class PerformancePageController extends Controller
         }
 
         $asnEmployeeIds = $this->filterToAsnEmployeeIds($employeeIds);
-        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds);
+        $results = $asnEmployeeIds === [] ? [] : $this->service->calculate($year, $month, $asnEmployeeIds, $lateRule);
 
         $employees = $this->asnEmployeesQuery()
             ->orderByRaw('COALESCE(sort_order, 999999)')
@@ -480,6 +488,7 @@ class PerformancePageController extends Controller
             'year' => $year,
             'month' => $month,
             'employeeId' => $employeeId,
+            'lateRule' => $lateRule,
         ])->setPaper('a4', 'landscape');
 
         $fileName = 'performance_tukin_' . $year . '_' . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '.pdf';

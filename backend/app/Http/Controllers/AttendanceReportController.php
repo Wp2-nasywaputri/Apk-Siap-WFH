@@ -33,6 +33,7 @@ class AttendanceReportController extends Controller
         $year = (int) $request->input('year', $now->year);
         $month = (int) $request->input('month', $now->month);
         $employeeId = $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
 
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
@@ -63,14 +64,14 @@ class AttendanceReportController extends Controller
         if ($employeeId) {
             $employeeIdInt = (int) $employeeId;
 
-            [$employee, $rows] = $this->buildData($employeeIdInt, $year, $month);
+            [$employee, $rows] = $this->buildData($employeeIdInt, $year, $month, $lateRule);
             if ($employee->isKomisioner()) {
                 $employee = null;
                 $rows = [];
                 $employeeId = null;
             }
 
-            $results = $employeeId ? $this->performance->calculate($year, $month, [$employeeIdInt]) : [];
+            $results = $employeeId ? $this->performance->calculate($year, $month, [$employeeIdInt], $lateRule) : [];
             $totals = collect($results)->firstWhere('employee_id', $employeeIdInt);
 
             if ($totals) {
@@ -111,6 +112,7 @@ class AttendanceReportController extends Controller
             'year',
             'month',
             'employeeId',
+            'lateRule',
             'summaryLateMinutes',
             'summaryOvertimeMinutes',
             'summaryLeave'
@@ -125,6 +127,7 @@ class AttendanceReportController extends Controller
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
 
         if ($year < 2000 || $year > 2100 || $month < 1 || $month > 12) {
             $message = 'Parameter bulan/tahun tidak valid.';
@@ -144,7 +147,7 @@ class AttendanceReportController extends Controller
             $employeeId = (int) $selfEmployeeId;
         }
 
-        [$employee, $rows] = $this->buildData($employeeId, $year, $month);
+        [$employee, $rows] = $this->buildData($employeeId, $year, $month, $lateRule);
         if ($employee->isKomisioner()) {
             $message = 'Akun Komisioner tidak memiliki akses Daftar Hadir.';
             if ($request->is('api/*') || $request->expectsJson()) {
@@ -153,7 +156,7 @@ class AttendanceReportController extends Controller
             abort(404);
         }
 
-        $results = $this->performance->calculate($year, $month, [$employeeId]);
+        $results = $this->performance->calculate($year, $month, [$employeeId], $lateRule);
         $totals = collect($results)->firstWhere('employee_id', $employeeId);
 
         $summaryLateMinutes = $totals ? (int) ($totals['total_late_minutes'] ?? 0) : 0;
@@ -204,6 +207,7 @@ class AttendanceReportController extends Controller
         $year = (int) $request->input('year');
         $month = (int) $request->input('month');
         $employeeId = (int) $request->input('employee_id');
+        $lateRule = $request->input('late_rule');
 
         if ($year < 2000 || $year > 2100 || $month < 1 || $month > 12) {
             $message = 'Parameter bulan/tahun tidak valid.';
@@ -223,7 +227,7 @@ class AttendanceReportController extends Controller
             $employeeId = (int) $selfEmployeeId;
         }
 
-        [$employee, $rows] = $this->buildData($employeeId, $year, $month);
+        [$employee, $rows] = $this->buildData($employeeId, $year, $month, $lateRule);
         if ($employee->isKomisioner()) {
             $message = 'Akun Komisioner tidak memiliki akses Daftar Hadir.';
             if ($request->is('api/*') || $request->expectsJson()) {
@@ -1876,7 +1880,8 @@ class AttendanceReportController extends Controller
         ];
         $statusAsLabel = [
             'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA',
-            'IZIN MASUK TERLAMBAT', 'TERLAMBAT', 'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR',
+            'IZIN MASUK TERLAMBAT', 'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR',
+            'TL-1', 'TL-2', 'TERLAMBAT',
         ];
         $statusStyleMap = [
             'DL' => 9,
@@ -1894,6 +1899,8 @@ class AttendanceReportController extends Controller
             'LIBUR WEEKEND' => 20,
             'SECURITY_HADIR' => 21,
             'PRAMUBAKTI_HADIR' => 22,
+            'TL-1' => 38,
+            'TL-2' => 38,
             'TERLAMBAT' => 38,
         ];
 
@@ -2070,7 +2077,7 @@ class AttendanceReportController extends Controller
             [['DL', 'Dinas Luar'], ['SAKIT', 'Sakit']],
             [['IZIN', 'Izin'], ['WFH', 'WFH']],
             [['CUTI', 'Cuti'], ['PULANG CEPAT', 'Izin Pulang Cepat']],
-            [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TERLAMBAT', 'Terlambat']],
+            [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TL-1', 'TL-1 / TL-2 / Terlambat (TL3)']],
             [['TIDAK ABSEN MASUK', 'Tidak Absen Masuk'], ['TIDAK ABSEN PULANG', 'Tidak Absen Pulang']],
             [['ALPA', 'Alpa'], [null, '']],
         ];
@@ -2086,6 +2093,8 @@ class AttendanceReportController extends Controller
             'TIDAK ABSEN MASUK' => 35,
             'TIDAK ABSEN PULANG' => 36,
             'ALPA' => 37,
+            'TL-1' => 39,
+            'TL-2' => 39,
             'TERLAMBAT' => 39,
         ];
 
@@ -2365,7 +2374,7 @@ class AttendanceReportController extends Controller
         return $xlsxPath;
     }
 
-    protected function buildData(int $employeeId, int $year, int $month): array
+    protected function buildData(int $employeeId, int $year, int $month, ?string $lateRule = null): array
     {
         $employee = Employee::with(['type'])->findOrFail($employeeId);
 
@@ -2536,6 +2545,13 @@ class AttendanceReportController extends Controller
         $typeName = strtoupper(optional($employee->type)->name ?? '');
         $isAsn = $typeName === 'ASN';
 
+        $lateRuleMode = strtolower(trim((string) $lateRule));
+        if (in_array($lateRuleMode, ['new', 'new_0930', '0930', 'cutoff_0930'], true)) {
+            $lateRuleMode = 'new_0930';
+        } else {
+            $lateRuleMode = 'legacy';
+        }
+
         $alpaLateLimitMinutes = 120;
 
         $days = [];
@@ -2591,6 +2607,7 @@ class AttendanceReportController extends Controller
                     $hasLatePermission = true;
                 } elseif (str_contains($leaveName, 'PULANG CEPAT')) {
                     $status = 'PULANG CEPAT';
+                    $hasLatePermission = true;
                 } elseif (str_contains($leaveName, 'IZIN')) {
                     $status = 'IZIN';
                 } elseif (str_contains($leaveName, 'CUTI')) {
@@ -2649,8 +2666,18 @@ class AttendanceReportController extends Controller
 
                         $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
                         $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
-                        if (! $hasLatePermission && $workMinutes < $scheduledMinutes) {
-                            $status = 'TERLAMBAT';
+                        $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
+                        if (! $hasLatePermission && $rawLateMinutes > 0) {
+                            if ($isAsn && $lateRuleMode === 'new_0930') {
+                                $cutoffAt = Carbon::parse($dateKey . ' 09:30:00');
+                                if ($inAt->gt($cutoffAt)) {
+                                    $status = 'TERLAMBAT';
+                                } else {
+                                    $status = $rawLateMinutes <= 30 ? 'TL-1' : 'TL-2';
+                                }
+                            } else {
+                                $status = 'TERLAMBAT';
+                            }
                         }
                     }
                 } elseif ($attendance === null && ($isWeekend || $isHoliday) && ($schedule === null || $schedule->status === 'off')) {

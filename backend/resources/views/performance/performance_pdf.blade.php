@@ -47,8 +47,10 @@
 <table style="margin-top: 8px;">
     <thead>
     <tr>
-        <th style="width: 26%;">Pegawai</th>
-        <th style="width: 6%;">Telat</th>
+        <th style="width: 24%;">Pegawai</th>
+        <th style="width: 6%;">TL1</th>
+        <th style="width: 6%;">TL2</th>
+        <th style="width: 6%;">TL3</th>
         <th style="width: 9%;">Jml Telat</th>
         <th style="width: 9%;">Pot. (%)</th>
         <th style="width: 7%;">Izin</th>
@@ -64,7 +66,9 @@
         @php $employee = $employees[$row['employee_id']] ?? null; @endphp
         <tr>
             <td>{{ $employee?->name ?? ($row['employee_name'] ?? '-') }}</td>
-            <td class="text-right">{{ $row['late_count'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['tl1_count'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['tl2_count'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['tl3_count'] ?? ($row['late_count'] ?? 0) }}</td>
             <td class="text-right">{{ $row['total_late_minutes'] ?? 0 }}</td>
             <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
             <td class="text-right">{{ $row['izin_days'] ?? 0 }}</td>
@@ -76,7 +80,7 @@
         </tr>
     @empty
         <tr>
-            <td colspan="10" class="text-center">Tidak ada data.</td>
+            <td colspan="12" class="text-center">Tidak ada data.</td>
         </tr>
     @endforelse
     </tbody>

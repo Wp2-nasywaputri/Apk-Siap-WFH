@@ -121,6 +121,8 @@
             'CUTI' => '#FFA500', // Orange
             'PULANG CEPAT' => '#FFC0CB', // Pink
             'IZIN MASUK TERLAMBAT' => '#800080', // Ungu
+            'TL-1' => '#FF8C00', // DarkOrange
+            'TL-2' => '#FF8C00', // DarkOrange
             'TERLAMBAT' => '#FF8C00', // DarkOrange
             'TIDAK ABSEN MASUK' => '#000000', // Hitam
             'TIDAK ABSEN PULANG' => '#808080', // Abu-Abu
@@ -139,7 +141,7 @@
 
         $statusAsLabel = [
             'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA', 
-            'IZIN MASUK TERLAMBAT', 'TERLAMBAT',
+            'IZIN MASUK TERLAMBAT', 'TL-1', 'TL-2', 'TERLAMBAT',
             'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR'
         ];
     @endphp
@@ -163,7 +165,7 @@
                         }
                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                     @endphp
-                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: {{ $dayColumnWidth }}%;">{{ $day['date'] }}</th>
+                    <th style="text-align: center; background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TL-1', 'TL-2', 'TERLAMBAT', 'SAKIT'])) ? '#fff' : '#000' }}; width: {{ $dayColumnWidth }}%;">{{ $day['date'] }}</th>
                     <th style="text-align: center; width: {{ $dayColumnWidth }}%;">PARAF</th>
                 @endforeach
                 @for($i = 0; $i < $emptyCells; $i++)
@@ -199,7 +201,7 @@
                         if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                     @endphp
                     @if($showStatus)
-                        <td style="text-align: center; background-color: {{ $bg }}; color: {{ in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TERLAMBAT', 'SAKIT', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR']) ? '#fff' : '#000' }}; font-size: 8px;" rowspan="2">{{ $label }}</td>
+                        <td style="text-align: center; background-color: {{ $bg }}; color: {{ in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TL-1', 'TL-2', 'TERLAMBAT', 'SAKIT', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR']) ? '#fff' : '#000' }}; font-size: 8px;" rowspan="2">{{ $label }}</td>
                     @else
                         <td style="text-align: center;">{{ $day['check_in'] }}</td>
                     @endif
@@ -274,7 +276,7 @@
                         <td><span class="legend-color" style="background-color: #000000;"></span> Tidak Absen Masuk</td>
                     </tr>
                     <tr>
-                        <td><span class="legend-color" style="background-color: #FF8C00;"></span> Terlambat</td>
+                        <td><span class="legend-color" style="background-color: #FF8C00;"></span> TL-1 / TL-2 / Terlambat (TL3)</td>
                         <td><span class="legend-color" style="background-color: #808080;"></span> Tidak Absen Pulang</td>
                     </tr>
                     <tr>

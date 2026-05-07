@@ -18,10 +18,12 @@ use Illuminate\Support\Facades\DB;
 
 class PerformanceCalculationService
 {
-    public function calculate(int $year, int $month, ?array $employeeIds = null): array
+    public function calculate(int $year, int $month, ?array $employeeIds = null, ?string $lateRule = null): array
     {
         $start = Carbon::create($year, $month, 1)->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
+
+        $lateRuleMode = $this->resolveAsnLateRuleMode($lateRule);
 
         // Fetch all relevant settings
         $settings = Setting::all()->keyBy('key');
@@ -140,6 +142,9 @@ class PerformanceCalculationService
             $totalMealDeduction = 0;
 
             $lateCount = 0;
+            $tl1Count = 0;
+            $tl2Count = 0;
+            $tl3Count = 0;
             $earlyLeaveCount = 0;
             $missingAttendanceCount = 0;
             $alpaCount = 0;
@@ -459,23 +464,48 @@ class PerformanceCalculationService
 
                 $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
 
-                // Late Penalty Logic for ASN (durasi-based)
-                if ($rawLateMinutes > 0) {
-                    if ($rawLateMinutes >= $tl3Start) {
-                        $tl3_total_penalty += $tl3Penalty;
-                        $lateCount++;
-                    } elseif ($rawLateMinutes >= $tl2Start && $rawLateMinutes <= $tl2End) {
-                        $tl2_total_penalty += $tl2Penalty;
-                        $lateCount++;
-                    } elseif ($rawLateMinutes >= $tl1Start && $rawLateMinutes <= $tl1End) {
-                        $tl1_total_penalty += $tl1Penalty;
-                        $lateCount++;
-                    } elseif ($rawLateMinutes >= $tl2Start) {
-                        $tl2_total_penalty += $tl2Penalty;
-                        $lateCount++;
-                    } elseif ($rawLateMinutes >= $tl1Start) {
-                        $tl1_total_penalty += $tl1Penalty;
-                        $lateCount++;
+                $typeName = strtoupper((string) optional($employee->type)->name);
+                $isAsn = $typeName === 'ASN';
+
+                if (! $isSystemUnread) {
+                    if ($isAsn && $lateRuleMode === 'new_0930') {
+                        $cutoffAt = Carbon::parse($dateKey . ' 09:30:00');
+
+                        if ($inAt->gt($cutoffAt)) {
+                            $tl3Count++;
+                            $lateCount++;
+                            $tl3_total_penalty += $tl3Penalty;
+                        } elseif ($rawLateMinutes > 0) {
+                            if ($rawLateMinutes <= 30) {
+                                $tl1Count++;
+                            } else {
+                                $tl2Count++;
+                            }
+                        }
+                    } else {
+                        if ($rawLateMinutes > 0) {
+                            if ($rawLateMinutes >= $tl3Start) {
+                                $tl3_total_penalty += $tl3Penalty;
+                                $tl3Count++;
+                                $lateCount++;
+                            } elseif ($rawLateMinutes >= $tl2Start && $rawLateMinutes <= $tl2End) {
+                                $tl2_total_penalty += $tl2Penalty;
+                                $tl2Count++;
+                                $lateCount++;
+                            } elseif ($rawLateMinutes >= $tl1Start && $rawLateMinutes <= $tl1End) {
+                                $tl1_total_penalty += $tl1Penalty;
+                                $tl1Count++;
+                                $lateCount++;
+                            } elseif ($rawLateMinutes >= $tl2Start) {
+                                $tl2_total_penalty += $tl2Penalty;
+                                $tl2Count++;
+                                $lateCount++;
+                            } elseif ($rawLateMinutes >= $tl1Start) {
+                                $tl1_total_penalty += $tl1Penalty;
+                                $tl1Count++;
+                                $lateCount++;
+                            }
+                        }
                     }
                 }
 
@@ -547,7 +577,10 @@ class PerformanceCalculationService
 
             $performance->total_late = $totalLateMinutes;
             $performance->total_absent = $totalAbsentDays;
-            $performance->late_count = $lateCount;
+            $performance->late_count = $tl3Count;
+            $performance->tl1_count = $tl1Count;
+            $performance->tl2_count = $tl2Count;
+            $performance->tl3_count = $tl3Count;
             $performance->early_leave_count = $earlyLeaveCount;
             $performance->missing_attendance_count = $missingAttendanceCount;
             $performance->alpa_count = $alpaCount;
@@ -603,7 +636,10 @@ class PerformanceCalculationService
                 'employee_type_name' => $typeName,
                 'month' => $month,
                 'year' => $year,
-                'late_count' => $lateCount,
+                'late_count' => $tl3Count,
+                'tl1_count' => $tl1Count,
+                'tl2_count' => $tl2Count,
+                'tl3_count' => $tl3Count,
                 'early_leave_count' => $earlyLeaveCount,
                 'missing_attendance_count' => $missingAttendanceCount,
                 'alpa_count' => $alpaCount,
@@ -637,4 +673,24 @@ class PerformanceCalculationService
         return $results;
     }
 
+    private function resolveAsnLateRuleMode(?string $rule): string
+    {
+        $normalized = strtolower(trim((string) $rule));
+
+        if ($normalized === 'legacy') {
+            return 'legacy';
+        }
+        if (in_array($normalized, ['new', 'new_0930', '0930', 'cutoff_0930'], true)) {
+            return 'new_0930';
+        }
+
+        $setting = Setting::where('key', 'asn_late_rule_mode')->first();
+        $value = strtolower(trim((string) ($setting?->value ?? 'legacy')));
+
+        if (in_array($value, ['new', 'new_0930', '0930', 'cutoff_0930'], true)) {
+            return 'new_0930';
+        }
+
+        return 'legacy';
+    }
 }

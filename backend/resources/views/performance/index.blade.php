@@ -614,8 +614,8 @@
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div class="fw-semibold">Rekap Performance & Tukin</div>
                 <div class="d-flex gap-2 flex-wrap">
-                    <a href="{{ route('performance.pdf', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId]) }}" class="btn btn-sm btn-outline-danger">Export PDF</a>
-                    <a href="{{ route('performance.export', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId]) }}" class="btn btn-sm btn-outline-success">Export CSV</a>
+                    <a href="{{ route('performance.pdf', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId, 'late_rule' => $lateRule]) }}" class="btn btn-sm btn-outline-danger">Export PDF</a>
+                    <a href="{{ route('performance.export', ['year' => $year, 'month' => $month, 'employee_id' => $employeeId, 'late_rule' => $lateRule]) }}" class="btn btn-sm btn-outline-success">Export CSV</a>
                 </div>
             </div>
 
@@ -637,6 +637,14 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label">Aturan Telat</label>
+                    @php $selectedLateRule = $lateRule ?: 'legacy'; @endphp
+                    <select name="late_rule" class="form-select">
+                        <option value="legacy" @selected($selectedLateRule === 'legacy')>Aturan Lama</option>
+                        <option value="new_0930" @selected(in_array($selectedLateRule, ['new', 'new_0930', '0930', 'cutoff_0930'], true))>Aturan Baru (Cutoff 09:30)</option>
+                    </select>
+                </div>
                 <div class="col-md-2 align-self-end">
                     <button type="submit" class="btn btn-outline-secondary w-100">Hitung Ulang</button>
                 </div>
@@ -651,7 +659,9 @@
                     <tr>
                         <th>Pegawai</th>
                         <th>Jenis Pegawai</th>
-                        <th>Telat</th>
+                        <th>TL1</th>
+                        <th>TL2</th>
+                        <th>Telat (TL3)</th>
                         <th>Jumlah Telat</th>
                         <th>Persen Potongan</th>
                         <th>Izin</th>
@@ -679,7 +689,9 @@
                                 @endif
                             </td>
                             <td>{{ $row['employee_type_name'] ?? $employee?->type?->name }}</td>
-                            <td class="text-end">{{ $row['late_count'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['tl1_count'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['tl2_count'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['tl3_count'] ?? ($row['late_count'] ?? 0) }}</td>
                             <td class="text-end">{{ $row['total_late_minutes'] ?? 0 }}</td>
                             <td class="text-end">
                                 <span class="badge bg-danger" data-bs-toggle="tooltip" data-bs-html="true"
@@ -699,7 +711,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center">Belum ada data performance untuk periode ini.</td>
+                            <td colspan="16" class="text-center">Belum ada data performance untuk periode ini.</td>
                         </tr>
                     @endforelse
                     </tbody>
