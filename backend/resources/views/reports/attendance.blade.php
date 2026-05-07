@@ -163,6 +163,8 @@
                         'CUTI' => '#FFA500', // Orange
                         'PULANG CEPAT' => '#FFC0CB', // Pink
                         'IZIN MASUK TERLAMBAT' => '#800080', // Ungu
+                        'TL-1' => '#FF8C00', // DarkOrange
+                        'TL-2' => '#FF8C00', // DarkOrange
                         'TERLAMBAT' => '#FF8C00', // DarkOrange
                         'TIDAK ABSEN MASUK' => '#000000', // Hitam
                         'TIDAK ABSEN PULANG' => '#808080', // Abu-Abu
@@ -187,6 +189,8 @@
                         'TANPA KETERANGAN',
                         'ALPA',
                         'IZIN MASUK TERLAMBAT',
+                        'TL-1',
+                        'TL-2',
                         'TERLAMBAT',
                         'PULANG CEPAT',
                         'WFH',
@@ -210,7 +214,7 @@
                                         }
                                         $bg = $effectiveStatus && isset($statusColors[$effectiveStatus]) ? $statusColors[$effectiveStatus] : '#ffffff';
                                     @endphp
-                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TERLAMBAT', 'SAKIT'])) ? '#fff' : '#212529' }}; width: 5%;">{{ $day['date'] }}</th>
+                                    <th class="text-center" style="background-color: {{ $bg }}; color: {{ (str_contains($effectiveStatus, 'HADIR') || in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TL-1', 'TL-2', 'TERLAMBAT', 'SAKIT'])) ? '#fff' : '#212529' }}; width: 5%;">{{ $day['date'] }}</th>
                                     <th class="text-center" style="width: 5%; font-size: 0.7rem;">PARAF</th>
                                 @endforeach
                                 @php $emptyCells = 9 - count($chunk); @endphp
@@ -248,7 +252,7 @@
                                         if (str_contains($effectiveStatus, 'HADIR')) { $label = 'HADIR'; }
                                     @endphp
                                     @if($showStatus)
-                                        <td class="text-center" style="background-color: {{ $bg }}; color: {{ in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TERLAMBAT', 'SAKIT', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR']) ? '#fff' : '#212529' }}; font-size: 0.75rem;" rowspan="2">{{ $label }}</td>
+                                        <td class="text-center" style="background-color: {{ $bg }}; color: {{ in_array($effectiveStatus, ['WFH', 'ALPA', 'TANPA KETERANGAN', 'TIDAK ABSEN MASUK', 'TIDAK ABSEN PULANG', 'IZIN MASUK TERLAMBAT', 'TL-1', 'TL-2', 'TERLAMBAT', 'SAKIT', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR']) ? '#fff' : '#212529' }}; font-size: 0.75rem;" rowspan="2">{{ $label }}</td>
                                     @else
                                         <td class="text-center" style="font-size: 0.8rem;">{{ $day['check_in'] }}</td>
                                     @endif
