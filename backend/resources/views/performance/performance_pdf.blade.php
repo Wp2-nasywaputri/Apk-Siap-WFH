@@ -47,19 +47,16 @@
 <table style="margin-top: 8px;">
     <thead>
     <tr>
-        <th style="width: 20%;">Pegawai</th>
+        <th style="width: 26%;">Pegawai</th>
         <th style="width: 6%;">Telat</th>
-        <th style="width: 8%;">Jml Telat</th>
-        <th style="width: 8%;">Pot. (%)</th>
-        <th style="width: 6%;">Izin</th>
-        <th style="width: 8%;">Izin MT</th>
-        <th style="width: 8%;">Izin PC</th>
-        <th style="width: 6%;">Sakit</th>
-        <th style="width: 6%;">Alpa</th>
-        <th style="width: 8%;">Lembur</th>
-        <th style="width: 10%;">Tukin</th>
-        <th style="width: 10%;">Potongan</th>
-        <th style="width: 10%;">Diterima</th>
+        <th style="width: 9%;">Jml Telat</th>
+        <th style="width: 9%;">Pot. (%)</th>
+        <th style="width: 7%;">Izin</th>
+        <th style="width: 9%;">Izin MT</th>
+        <th style="width: 9%;">Izin PC</th>
+        <th style="width: 7%;">Sakit</th>
+        <th style="width: 7%;">Alpa</th>
+        <th style="width: 11%;">Lembur</th>
     </tr>
     </thead>
     <tbody>
@@ -67,22 +64,19 @@
         @php $employee = $employees[$row['employee_id']] ?? null; @endphp
         <tr>
             <td>{{ $employee?->name ?? ($row['employee_name'] ?? '-') }}</td>
+            <td class="text-right">{{ $row['late_count'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_late_minutes'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['total_absent_days'] ?? 0 }}</td>
             <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
             <td class="text-right">{{ $row['izin_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['izin_masuk_terlambat_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['izin_pulang_cepat_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['sakit_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['alpa_count'] ?? 0 }}</td>
-            <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
-            <td class="text-right">{{ $row['deduction'] ?? 0 }}</td>
-            <td class="text-right">{{ $row['total_allowance'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
         </tr>
     @empty
-    @empty
         <tr>
-            <td colspan="12" class="text-center">Tidak ada data.</td>
+            <td colspan="10" class="text-center">Tidak ada data.</td>
         </tr>
     @endforelse
     </tbody>
