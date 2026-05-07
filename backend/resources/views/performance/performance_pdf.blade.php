@@ -47,18 +47,21 @@
 <table style="margin-top: 8px;">
     <thead>
     <tr>
-        <th style="width: 24%;">Pegawai</th>
-        <th style="width: 6%;">TL1</th>
-        <th style="width: 6%;">TL2</th>
-        <th style="width: 6%;">TL3</th>
-        <th style="width: 9%;">Jml Telat</th>
-        <th style="width: 9%;">Pot. (%)</th>
-        <th style="width: 7%;">Izin</th>
-        <th style="width: 9%;">Izin MT</th>
-        <th style="width: 9%;">Izin PC</th>
-        <th style="width: 7%;">Sakit</th>
-        <th style="width: 7%;">Alpa</th>
-        <th style="width: 11%;">Lembur</th>
+        <th style="width: 20%;">Pegawai</th>
+        <th style="width: 5%;">TL1</th>
+        <th style="width: 5%;">TL2</th>
+        <th style="width: 5%;">TL3</th>
+        <th style="width: 7%;">Jml Telat</th>
+        <th style="width: 7%;">Pot. (%)</th>
+        <th style="width: 5%;">Izin</th>
+        <th style="width: 5%;">Cuti</th>
+        <th style="width: 7%;">DL</th>
+        <th style="width: 7%;">Izin MT</th>
+        <th style="width: 7%;">Izin PC</th>
+        <th style="width: 5%;">Sakit</th>
+        <th style="width: 6%;">Tgs Belajar</th>
+        <th style="width: 5%;">Alpa</th>
+        <th style="width: 7%;">Lembur</th>
     </tr>
     </thead>
     <tbody>
@@ -72,15 +75,18 @@
             <td class="text-right">{{ $row['total_late_minutes'] ?? 0 }}</td>
             <td class="text-right">{{ number_format((float) ($row['penalty_percent_total'] ?? 0), 2) }}</td>
             <td class="text-right">{{ $row['izin_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['cuti_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['dinas_luar_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['izin_masuk_terlambat_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['izin_pulang_cepat_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['sakit_days'] ?? 0 }}</td>
+            <td class="text-right">{{ $row['tugas_belajar_days'] ?? 0 }}</td>
             <td class="text-right">{{ $row['alpa_count'] ?? 0 }}</td>
             <td class="text-right">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
         </tr>
     @empty
         <tr>
-            <td colspan="12" class="text-center">Tidak ada data.</td>
+            <td colspan="15" class="text-center">Tidak ada data.</td>
         </tr>
     @endforelse
     </tbody>

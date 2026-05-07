@@ -149,9 +149,12 @@ class PerformanceCalculationService
             $missingAttendanceCount = 0;
             $alpaCount = 0;
             $izinDays = 0;
+            $cutiDays = 0;
+            $dinasLuarDays = 0;
             $izinMasukTerlambatDays = 0;
             $izinPulangCepatDays = 0;
             $sakitDays = 0;
+            $tugasBelajarDays = 0;
 
             $byDateAttendance = $employeeAttendances->keyBy(function (Attendance $attendance) {
                 return $attendance->date->toDateString();
@@ -331,16 +334,25 @@ class PerformanceCalculationService
 
             foreach ($period as $date) {
                 $dateKey = $date->toDateString();
+                $isWeekend = in_array((int) $date->dayOfWeekIso, [6, 7], true);
+                $isHoliday = $holidays->has($dateKey);
                 $attendance = $byDateAttendance->get($dateKey);
                 $leave = $byDateLeave->get($dateKey);
                 $schedule = $schedules->get($dateKey);
                 $shift = $schedule?->shift;
+
+                $typeName = strtoupper((string) optional($employee->type)->name);
+                $isAsn = $typeName === 'ASN';
+                if ($isAsn && ($isWeekend || $isHoliday)) {
+                    continue;
+                }
 
                 if ($schedule === null || $schedule->status === 'off') {
                     continue;
                 }
 
                 if ($schedule->status === 'study_assignment') {
+                    $tugasBelajarDays++;
                     continue;
                 }
 
@@ -353,9 +365,9 @@ class PerformanceCalculationService
                     $leaveTypeName = trim((string) ($leave->type?->name ?? ''));
                     $leaveTypeUpper = strtoupper($leaveTypeName);
 
-                    $isRealLeave = false;
+                    $replacesAttendance = false;
                     if ($leaveTypeUpper !== '') {
-                        $isRealLeave = str_contains($leaveTypeUpper, 'DINAS')
+                        $replacesAttendance = str_contains($leaveTypeUpper, 'DINAS')
                             || str_contains($leaveTypeUpper, 'IZIN')
                             || str_contains($leaveTypeUpper, 'SAKIT')
                             || str_contains($leaveTypeUpper, 'CUTI')
@@ -365,14 +377,18 @@ class PerformanceCalculationService
                             || str_contains($leaveTypeUpper, 'PULANG CEPAT');
                     }
 
-                    if ($isRealLeave) {
+                    if ($replacesAttendance) {
                         if (str_contains($leaveTypeUpper, 'MASUK TERLAMBAT')) {
                             $izinMasukTerlambatDays++;
                         } elseif (str_contains($leaveTypeUpper, 'PULANG CEPAT')) {
                             $izinPulangCepatDays++;
                         } elseif (str_contains($leaveTypeUpper, 'SAKIT')) {
                             $sakitDays++;
-                        } else {
+                        } elseif (str_contains($leaveTypeUpper, 'CUTI')) {
+                            $cutiDays++;
+                        } elseif (str_contains($leaveTypeUpper, 'DINAS')) {
+                            $dinasLuarDays++;
+                        } elseif (str_contains($leaveTypeUpper, 'IZIN')) {
                             $izinDays++;
                         }
 
@@ -463,9 +479,6 @@ class PerformanceCalculationService
                 $rawLateMinutes = max(0, $requiredWorkMinutes - $workMinutes);
 
                 $extraMinutes = max(0, $checkOut->diffInMinutes($shiftOut));
-
-                $typeName = strtoupper((string) optional($employee->type)->name);
-                $isAsn = $typeName === 'ASN';
 
                 if (! $isSystemUnread) {
                     if ($isAsn && $lateRuleMode === 'new_0930') {
@@ -644,9 +657,12 @@ class PerformanceCalculationService
                 'missing_attendance_count' => $missingAttendanceCount,
                 'alpa_count' => $alpaCount,
                 'izin_days' => $izinDays,
+                'cuti_days' => $cutiDays,
+                'dinas_luar_days' => $dinasLuarDays,
                 'izin_masuk_terlambat_days' => $izinMasukTerlambatDays,
                 'izin_pulang_cepat_days' => $izinPulangCepatDays,
                 'sakit_days' => $sakitDays,
+                'tugas_belajar_days' => $tugasBelajarDays,
                 'total_late_minutes' => $totalLateMinutes,
                 'total_absent_days' => $totalAbsentDays,
                 'total_overtime_minutes' => $totalOvertimeMinutes,

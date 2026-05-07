@@ -665,9 +665,12 @@
                         <th>Jumlah Telat</th>
                         <th>Persen Potongan</th>
                         <th>Izin</th>
+                        <th>Cuti</th>
+                        <th>Dinas Luar</th>
                         <th>Izin Masuk Terlambat</th>
                         <th>Izin Pulang Cepat</th>
                         <th>Sakit</th>
+                        <th>Tugas Belajar</th>
                         <th>Alpa</th>
                         <th>Lembur</th>
                         <th>Tukin</th>
@@ -700,9 +703,12 @@
                                 </span>
                             </td>
                             <td class="text-end">{{ $row['izin_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['cuti_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['dinas_luar_days'] ?? 0 }}</td>
                             <td class="text-end">{{ $row['izin_masuk_terlambat_days'] ?? 0 }}</td>
                             <td class="text-end">{{ $row['izin_pulang_cepat_days'] ?? 0 }}</td>
                             <td class="text-end">{{ $row['sakit_days'] ?? 0 }}</td>
+                            <td class="text-end">{{ $row['tugas_belajar_days'] ?? 0 }}</td>
                             <td class="text-end">{{ $row['alpa_count'] ?? 0 }}</td>
                             <td class="text-end">{{ $row['total_overtime_minutes'] ?? 0 }}</td>
                             <td class="text-end">{{ number_format($row['base_amount'] ?? ($row['base_allowance'] ?? 0), 0, ',', '.') }}</td>
@@ -711,7 +717,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="16" class="text-center">Belum ada data performance untuk periode ini.</td>
+                            <td colspan="20" class="text-center">Belum ada data performance untuk periode ini.</td>
                         </tr>
                     @endforelse
                     </tbody>
