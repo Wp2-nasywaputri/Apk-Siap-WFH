@@ -199,13 +199,13 @@
                         <div class="col-md-3">
                             <label class="form-label">Maksimal Lembur per Hari (menit)</label>
                             <input type="number" name="max_overtime_minutes_per_day"
-                                   value="{{ old('max_overtime_minutes_per_day', optional($settings['max_overtime_minutes_per_day'])->value ?? 180) }}"
+                                   value="{{ old('max_overtime_minutes_per_day', optional($settings->get('max_overtime_minutes_per_day'))->value ?? 180) }}"
                                    class="form-control" min="0" required>
                         </div>
                         <div class="col-md-3">
                             <label class="form-label">Maksimal Hari Lembur per Tahun</label>
                             <input type="number" name="max_overtime_days_per_year"
-                                   value="{{ old('max_overtime_days_per_year', optional($settings['max_overtime_days_per_year'])->value ?? 18) }}"
+                                   value="{{ old('max_overtime_days_per_year', optional($settings->get('max_overtime_days_per_year'))->value ?? 18) }}"
                                    class="form-control" min="0" required>
                         </div>
                     </div>
