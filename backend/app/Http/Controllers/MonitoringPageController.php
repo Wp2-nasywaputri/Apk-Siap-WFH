@@ -1113,7 +1113,7 @@ class MonitoringPageController extends Controller
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude', 'is_ios_user']);
+            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude', 'wfh_whitelist', 'is_ios_user']);
 
         if ($employees->isEmpty()) {
             return [];
@@ -1170,7 +1170,14 @@ class MonitoringPageController extends Controller
                 $kdr = max(0, self::ASN_WFH_MIN_HOME_MINUTES - $ddr);
 
                 [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
-                [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
+
+                if ((bool) ($employee->wfh_whitelist ?? false) && $homeLat !== null && $homeLng !== null) {
+                    $homeLabel = $this->reverseGeocode($homeLat, $homeLng);
+                    $lin = $homeLabel;
+                    $lout = $homeLabel;
+                } else {
+                    [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
+                }
             }
 
             $rows[] = [
