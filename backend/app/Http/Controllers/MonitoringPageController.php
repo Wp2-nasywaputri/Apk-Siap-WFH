@@ -1172,10 +1172,24 @@ class MonitoringPageController extends Controller
                 [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
 
                 if ((bool) ($employee->wfh_whitelist ?? false) && $homeLat !== null && $homeLng !== null) {
-                    $homeLabel = $this->reverseGeocode($homeLat, $homeLng);
-                    $homeLabel = trim((string) $homeLabel);
+                    $homeLabel = '';
+                    if ($attendance) {
+                        $inText = trim((string) ($attendance->address ?? ''));
+                        if ($inText !== '' && $inText !== '-') {
+                            $homeLabel = $inText;
+                        } else {
+                            $outText = trim((string) ($attendance->address_out ?? ''));
+                            if ($outText !== '' && $outText !== '-') {
+                                $homeLabel = $outText;
+                            }
+                        }
+                    }
+
+                    if ($homeLabel === '') {
+                        $homeLabel = trim((string) $this->reverseGeocode($homeLat, $homeLng));
+                    }
                     if ($homeLabel === '' || $homeLabel === '-') {
-                        $homeLabel = number_format($homeLat, 6, ',', '.') . ', ' . number_format($homeLng, 6, ',', '.');
+                        $homeLabel = 'Lokasi Rumah';
                     }
                     $lin = $homeLabel;
                     $lout = $homeLabel;
