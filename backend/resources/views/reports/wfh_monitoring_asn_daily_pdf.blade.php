@@ -11,7 +11,7 @@
         th, td { border: 1px solid #777; padding: 3px 4px; vertical-align: top; }
         th { background: #f0f0f0; text-align: center; }
         td.num { text-align: right; }
-        td.loc { word-wrap: break-word; white-space: normal; }
+        td.ket { word-wrap: break-word; white-space: normal; }
         .legend { margin-top: 8px; font-size: 9px; }
         .legend table { width: 100%; border-collapse: collapse; }
         .legend td { border: none; padding: 2px 0; }
@@ -25,15 +25,14 @@
         <thead>
         <tr>
             <th style="width: 5%;">No</th>
-            <th style="width: 17%;">Nama</th>
+            <th style="width: 25%;">Nama</th>
             <th style="width: 6%;">DDR</th>
             <th style="width: 6%;">DLR</th>
             <th style="width: 6%;">DP</th>
             <th style="width: 6%;">KDR</th>
             <th style="width: 5%;">P2</th>
             <th style="width: 5%;">P5</th>
-            <th style="width: 22%;">LIN</th>
-            <th style="width: 22%;">LOUT</th>
+            <th style="width: 36%;">KET</th>
         </tr>
         </thead>
         <tbody>
@@ -47,12 +46,11 @@
                 <td class="num">{{ $row['kdr'] }}</td>
                 <td class="num">{{ $row['p2'] }}</td>
                 <td class="num">{{ $row['p5'] }}</td>
-                <td class="loc">{{ $row['lin'] }}</td>
-                <td class="loc">{{ $row['lout'] }}</td>
+                <td class="ket">{{ $row['ket'] }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="10" style="text-align:center;">Tidak ada data monitoring WFH ASN pada tanggal ini.</td>
+                <td colspan="9" style="text-align:center;">Tidak ada data monitoring WFH ASN pada tanggal ini.</td>
             </tr>
         @endforelse
         </tbody>
@@ -73,11 +71,10 @@
                 <td><strong>P5</strong>: Pelanggaran segmen &gt; 5 KM dari rumah</td>
             </tr>
             <tr>
-                <td><strong>LIN</strong>: Lokasi Check-in</td>
-                <td><strong>LOUT</strong>: Lokasi Check-out</td>
+                <td><strong>KET</strong>: Keterangan (khusus iOS)</td>
+                <td></td>
             </tr>
         </table>
     </div>
 </body>
 </html>
-

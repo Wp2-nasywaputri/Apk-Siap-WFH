@@ -1159,8 +1159,7 @@ class MonitoringPageController extends Controller
                 $kdr = self::ASN_WFH_MIN_HOME_MINUTES;
                 $p2 = 0;
                 $p5 = 0;
-                $lin = 'Ikut Zoom Meeting IN';
-                $lout = 'Ikut Zoom Meeting Out';
+                $ket = 'Ikut Zoom Meeting';
             } else {
                 $stayStats = $this->computeStayAndTravelStats($logs, $homeLat, $homeLng);
 
@@ -1170,31 +1169,12 @@ class MonitoringPageController extends Controller
                 $kdr = max(0, self::ASN_WFH_MIN_HOME_MINUTES - $ddr);
 
                 [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
-
-                if ((bool) ($employee->wfh_whitelist ?? false) && $homeLat !== null && $homeLng !== null) {
-                    $homeLabel = '';
-                    if ($attendance) {
-                        $inText = trim((string) ($attendance->address ?? ''));
-                        if ($inText !== '' && $inText !== '-') {
-                            $homeLabel = $inText;
-                        } else {
-                            $outText = trim((string) ($attendance->address_out ?? ''));
-                            if ($outText !== '' && $outText !== '-') {
-                                $homeLabel = $outText;
-                            }
-                        }
+                $ket = '';
+                if ($attendance) {
+                    $reason = trim((string) ($attendance->correction_reason ?? ''));
+                    if ($reason !== '') {
+                        $ket = $reason;
                     }
-
-                    if ($homeLabel === '') {
-                        $homeLabel = trim((string) $this->reverseGeocode($homeLat, $homeLng));
-                    }
-                    if ($homeLabel === '' || $homeLabel === '-') {
-                        $homeLabel = 'Lokasi Rumah';
-                    }
-                    $lin = $homeLabel;
-                    $lout = $homeLabel;
-                } else {
-                    [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
                 }
             }
 
@@ -1207,8 +1187,7 @@ class MonitoringPageController extends Controller
                 'kdr' => $kdr,
                 'p2' => $p2,
                 'p5' => $p5,
-                'lin' => $lin,
-                'lout' => $lout,
+                'ket' => $ket,
             ];
         }
 
@@ -1254,37 +1233,4 @@ class MonitoringPageController extends Controller
         return [$p2, $p5];
     }
 
-    private function resolveCheckLocations(?Attendance $attendance, Collection $logs): array
-    {
-        $lin = '-';
-        $lout = '-';
-
-        if ($attendance) {
-            $inText = trim((string) ($attendance->address ?? ''));
-            if ($inText !== '') {
-                $lin = $inText;
-            } elseif ($attendance->latitude !== null && $attendance->longitude !== null) {
-                $lin = $this->reverseGeocode((float) $attendance->latitude, (float) $attendance->longitude);
-            }
-
-            $outText = trim((string) ($attendance->address_out ?? ''));
-            if ($outText !== '') {
-                $lout = $outText;
-            } elseif (($attendance->latitude_out ?? null) !== null && ($attendance->longitude_out ?? null) !== null) {
-                $lout = $this->reverseGeocode((float) $attendance->latitude_out, (float) $attendance->longitude_out);
-            }
-        }
-
-        if ($lin === '-' && $logs->isNotEmpty()) {
-            $first = $logs->first();
-            $lin = $this->reverseGeocode((float) $first->latitude, (float) $first->longitude);
-        }
-
-        if ($lout === '-' && $logs->isNotEmpty()) {
-            $last = $logs->last();
-            $lout = $this->reverseGeocode((float) $last->latitude, (float) $last->longitude);
-        }
-
-        return [$lin, $lout];
-    }
 }
