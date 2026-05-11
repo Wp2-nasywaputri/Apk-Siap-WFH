@@ -41,6 +41,9 @@
                         <th style="width: 8%;">Selesai</th>
                         <th style="width: 10%;">Durasi (menit)</th>
                         <th style="width: 10%;">Durasi (jam)</th>
+                        <th style="width: 10%;">Uang Lembur</th>
+                        <th style="width: 10%;">Uang Makan</th>
+                        <th style="width: 10%;">Total</th>
                         <th style="width: 12%;">No. Surat Tugas</th>
                     </tr>
                     </thead>
@@ -52,6 +55,9 @@
                                 <td colspan="6" class="text-end"><strong>Total {{ $row['employee_name'] }}</strong></td>
                                 <td class="text-end"><strong>{{ $row['minutes'] }}</strong></td>
                                 <td class="text-end"><strong>{{ $row['hours'] }}</strong></td>
+                                <td class="text-end"><strong>-</strong></td>
+                                <td class="text-end"><strong>-</strong></td>
+                                <td class="text-end"><strong>{{ number_format((float) ($row['total_pay'] ?? 0), 0, ',', '.') }}</strong></td>
                                 <td></td>
                             </tr>
                         @else
@@ -64,12 +70,15 @@
                                 <td>{{ $row['end'] }}</td>
                                 <td class="text-end">{{ $row['minutes'] }}</td>
                                 <td class="text-end">{{ $row['hours'] }}</td>
+                                <td class="text-end">{{ number_format((float) ($row['overtime_pay'] ?? 0), 0, ',', '.') }}</td>
+                                <td class="text-end">{{ number_format((float) ($row['meal_pay'] ?? 0), 0, ',', '.') }}</td>
+                                <td class="text-end">{{ number_format((float) ($row['total_pay'] ?? 0), 0, ',', '.') }}</td>
                                 <td>{{ $row['letter_number'] }}</td>
                             </tr>
                         @endif
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center">Tidak ada data lembur untuk periode ini.</td>
+                            <td colspan="12" class="text-center">Tidak ada data lembur untuk periode ini.</td>
                         </tr>
                     @endforelse
                     </tbody>
@@ -79,6 +88,10 @@
             <div class="mt-2">
                 <strong>Total Lembur Semua Pegawai</strong> :
                 {{ $totalMinutes }} menit ({{ round($totalMinutes / 60, 2) }} jam)
+            </div>
+            <div class="mt-1">
+                <strong>Total Dibayarkan Semua Pegawai</strong> :
+                Rp {{ number_format((float) ($totalPay ?? 0), 0, ',', '.') }}
             </div>
         </div>
     </div>

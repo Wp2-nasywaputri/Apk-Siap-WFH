@@ -10,11 +10,13 @@ class MealAllowanceSetting extends Model
         'tipe_asn',
         'golongan',
         'amount',
+        'overtime_hourly_amount',
         'deductible_statuses',
     ];
 
     protected $casts = [
         'deductible_statuses' => 'array',
         'amount' => 'float',
+        'overtime_hourly_amount' => 'float',
     ];
 }

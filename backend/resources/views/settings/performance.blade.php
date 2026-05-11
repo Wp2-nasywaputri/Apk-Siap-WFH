@@ -199,7 +199,13 @@
                         <div class="col-md-3">
                             <label class="form-label">Maksimal Lembur per Hari (menit)</label>
                             <input type="number" name="max_overtime_minutes_per_day"
-                                   value="{{ old('max_overtime_minutes_per_day', $settings['max_overtime_minutes_per_day']->value ?? 240) }}"
+                                   value="{{ old('max_overtime_minutes_per_day', optional($settings['max_overtime_minutes_per_day'])->value ?? 180) }}"
+                                   class="form-control" min="0" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Maksimal Hari Lembur per Tahun</label>
+                            <input type="number" name="max_overtime_days_per_year"
+                                   value="{{ old('max_overtime_days_per_year', optional($settings['max_overtime_days_per_year'])->value ?? 18) }}"
                                    class="form-control" min="0" required>
                         </div>
                     </div>
@@ -217,7 +223,8 @@
                                 <tr>
                                     <th>Tipe ASN</th>
                                     <th>Golongan</th>
-                                    <th>Besaran Potongan (Rp)</th>
+                                    <th>Uang Lembur / jam (Rp)</th>
+                                    <th>Uang Makan / hari (Rp)</th>
                                     <th>Status Absen yang Dipotong</th>
                                     <th>Aksi</th>
                                 </tr>
@@ -249,6 +256,9 @@
                                             <input type="text" name="meal_settings[{{ $index }}][golongan]" value="{{ $ms->golongan }}" class="form-control" placeholder="Contoh: III atau IX">
                                         </td>
                                         <td>
+                                            <input type="number" name="meal_settings[{{ $index }}][overtime_hourly_amount]" value="{{ $ms->overtime_hourly_amount ?? 0 }}" class="form-control" min="0">
+                                        </td>
+                                        <td>
                                             <input type="number" name="meal_settings[{{ $index }}][amount]" value="{{ $ms->amount }}" class="form-control" min="0">
                                         </td>
                                         <td>
@@ -273,7 +283,7 @@
                                     </tr>
                                 @empty
                                     <tr id="empty-meal-row">
-                                        <td colspan="5" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>
+                                        <td colspan="6" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -313,6 +323,9 @@
                         <input type="text" name="meal_settings[${rowCount}][golongan]" class="form-control" placeholder="Contoh: III atau IX">
                     </td>
                     <td>
+                        <input type="number" name="meal_settings[${rowCount}][overtime_hourly_amount]" class="form-control" min="0" value="0">
+                    </td>
+                    <td>
                         <input type="number" name="meal_settings[${rowCount}][amount]" class="form-control" min="0" value="0">
                     </td>
                     <td>
@@ -343,7 +356,7 @@
                     if (table.rows.length === 0) {
                         const emptyRow = table.insertRow();
                         emptyRow.id = 'empty-meal-row';
-                        emptyRow.innerHTML = '<td colspan="5" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>';
+                        emptyRow.innerHTML = '<td colspan="6" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>';
                     }
                 }
             });

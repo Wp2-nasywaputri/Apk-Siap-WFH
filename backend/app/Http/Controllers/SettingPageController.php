@@ -13,6 +13,7 @@ class SettingPageController extends Controller
     {
         $keys = [
             'max_overtime_minutes_per_day',
+            'max_overtime_days_per_year',
             'tl1_start_minutes',
             'tl1_end_minutes',
             'tl2_start_minutes',
@@ -46,6 +47,7 @@ class SettingPageController extends Controller
     {
         $data = $request->validate([
             'max_overtime_minutes_per_day' => ['required', 'integer', 'min:0'],
+            'max_overtime_days_per_year' => ['required', 'integer', 'min:0'],
             'tl1_start_minutes' => ['required', 'integer', 'min:1'],
             'tl1_end_minutes' => ['required', 'integer', 'min:1'],
             'tl2_start_minutes' => ['required', 'integer', 'min:1'],
@@ -73,6 +75,7 @@ class SettingPageController extends Controller
             'meal_settings.*.tipe_asn' => ['nullable', 'string'],
             'meal_settings.*.golongan' => ['nullable', 'string'],
             'meal_settings.*.amount' => ['required', 'numeric', 'min:0'],
+            'meal_settings.*.overtime_hourly_amount' => ['nullable', 'numeric', 'min:0'],
             'meal_settings.*.deductible_statuses' => ['nullable', 'array'],
         ]);
 
@@ -93,6 +96,7 @@ class SettingPageController extends Controller
                     'tipe_asn' => $mealData['tipe_asn'] ?? null,
                     'golongan' => $mealData['golongan'] ?? null,
                     'amount' => $mealData['amount'],
+                    'overtime_hourly_amount' => $mealData['overtime_hourly_amount'] ?? 0,
                     'deductible_statuses' => $mealData['deductible_statuses'] ?? [],
                 ]);
             }

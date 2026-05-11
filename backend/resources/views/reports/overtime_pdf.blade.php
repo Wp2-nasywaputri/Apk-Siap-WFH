@@ -58,6 +58,9 @@
             <th style="width: 15%;">Selesai</th>
             <th style="width: 15%;">Durasi (menit)</th>
             <th style="width: 15%;">Durasi (jam)</th>
+            <th style="width: 15%;">Uang Lembur</th>
+            <th style="width: 15%;">Uang Makan</th>
+            <th style="width: 15%;">Total</th>
             <th style="width: 20%;">No. Surat Tugas</th>
         </tr>
         </thead>
@@ -70,11 +73,14 @@
                 <td>{{ $row['end'] }}</td>
                 <td style="text-align: right;">{{ $row['minutes'] }}</td>
                 <td style="text-align: right;">{{ $row['hours'] }}</td>
+                <td style="text-align: right;">{{ number_format((float) ($row['overtime_pay'] ?? 0), 0, ',', '.') }}</td>
+                <td style="text-align: right;">{{ number_format((float) ($row['meal_pay'] ?? 0), 0, ',', '.') }}</td>
+                <td style="text-align: right;">{{ number_format((float) ($row['total_pay'] ?? 0), 0, ',', '.') }}</td>
                 <td>{{ $row['letter_number'] }}</td>
             </tr>
         @empty
             <tr>
-                <td colspan="6" style="text-align: center;">Tidak ada data lembur.</td>
+                <td colspan="10" style="text-align: center;">Tidak ada data lembur.</td>
             </tr>
         @endforelse
         </tbody>
@@ -84,6 +90,9 @@
         <strong>Total Lembur:</strong>
         {{ $totalMinutes }} menit ({{ round($totalMinutes / 60, 2) }} jam)
     </p>
+    <p style="margin-top: 6px;">
+        <strong>Total Dibayarkan:</strong>
+        Rp {{ number_format((float) ($totalPay ?? 0), 0, ',', '.') }}
+    </p>
 </body>
 </html>
-
