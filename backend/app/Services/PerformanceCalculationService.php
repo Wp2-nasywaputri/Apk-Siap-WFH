@@ -489,10 +489,12 @@ class PerformanceCalculationService
                             $lateCount++;
                             $tl3_total_penalty += $tl3Penalty;
                         } elseif ($rawLateMinutes > 0) {
-                            if ($rawLateMinutes <= 30) {
+                            if ($rawLateMinutes <= $tl1End) {
                                 $tl1Count++;
                             } else {
                                 $tl2Count++;
+                                $lateCount++;
+                                $tl2_total_penalty += $tl2Penalty;
                             }
                         }
                     } else {
