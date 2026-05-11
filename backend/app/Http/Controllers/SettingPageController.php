@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\MealAllowanceSetting;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Schema;
 
 class SettingPageController extends Controller
 {
@@ -39,8 +40,9 @@ class SettingPageController extends Controller
 
         $settings = Setting::whereIn('key', $keys)->get()->keyBy('key');
         $mealSettings = MealAllowanceSetting::orderBy('tipe_asn')->orderBy('golongan')->get();
+        $hasOvertimeHourlyAmountColumn = Schema::hasColumn('meal_allowance_settings', 'overtime_hourly_amount');
 
-        return view('settings.performance', compact('settings', 'mealSettings'));
+        return view('settings.performance', compact('settings', 'mealSettings', 'hasOvertimeHourlyAmountColumn'));
     }
 
     public function updatePerformance(Request $request)
@@ -91,14 +93,18 @@ class SettingPageController extends Controller
         if (isset($data['meal_settings'])) {
             // Simple approach: delete and re-insert for meal settings
             MealAllowanceSetting::truncate();
+            $hasOvertimeHourlyAmountColumn = Schema::hasColumn('meal_allowance_settings', 'overtime_hourly_amount');
             foreach ($data['meal_settings'] as $mealData) {
-                MealAllowanceSetting::create([
+                $payload = [
                     'tipe_asn' => $mealData['tipe_asn'] ?? null,
                     'golongan' => $mealData['golongan'] ?? null,
                     'amount' => $mealData['amount'],
-                    'overtime_hourly_amount' => $mealData['overtime_hourly_amount'] ?? 0,
                     'deductible_statuses' => $mealData['deductible_statuses'] ?? [],
-                ]);
+                ];
+                if ($hasOvertimeHourlyAmountColumn) {
+                    $payload['overtime_hourly_amount'] = $mealData['overtime_hourly_amount'] ?? 0;
+                }
+                MealAllowanceSetting::create($payload);
             }
         }
 

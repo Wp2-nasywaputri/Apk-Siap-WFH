@@ -223,7 +223,9 @@
                                 <tr>
                                     <th>Tipe ASN</th>
                                     <th>Golongan</th>
-                                    <th>Uang Lembur / jam (Rp)</th>
+                                    @if(($hasOvertimeHourlyAmountColumn ?? false))
+                                        <th>Uang Lembur / jam (Rp)</th>
+                                    @endif
                                     <th>Uang Makan / hari (Rp)</th>
                                     <th>Status Absen yang Dipotong</th>
                                     <th>Aksi</th>
@@ -255,9 +257,11 @@
                                         <td>
                                             <input type="text" name="meal_settings[{{ $index }}][golongan]" value="{{ $ms->golongan }}" class="form-control" placeholder="Contoh: III atau IX">
                                         </td>
-                                        <td>
-                                            <input type="number" name="meal_settings[{{ $index }}][overtime_hourly_amount]" value="{{ $ms->overtime_hourly_amount ?? 0 }}" class="form-control" min="0">
-                                        </td>
+                                        @if(($hasOvertimeHourlyAmountColumn ?? false))
+                                            <td>
+                                                <input type="number" name="meal_settings[{{ $index }}][overtime_hourly_amount]" value="{{ $ms->overtime_hourly_amount ?? 0 }}" class="form-control" min="0">
+                                            </td>
+                                        @endif
                                         <td>
                                             <input type="number" name="meal_settings[{{ $index }}][amount]" value="{{ $ms->amount }}" class="form-control" min="0">
                                         </td>
@@ -283,7 +287,7 @@
                                     </tr>
                                 @empty
                                     <tr id="empty-meal-row">
-                                        <td colspan="6" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>
+                                        <td colspan="{{ ($hasOvertimeHourlyAmountColumn ?? false) ? 6 : 5 }}" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -310,6 +314,8 @@
                 const emptyRow = document.getElementById('empty-meal-row');
                 if (emptyRow) emptyRow.remove();
 
+                const showOvertime = @json((bool) ($hasOvertimeHourlyAmountColumn ?? false));
+
                 const newRow = table.insertRow();
                 newRow.innerHTML = `
                     <td>
@@ -322,9 +328,10 @@
                     <td>
                         <input type="text" name="meal_settings[${rowCount}][golongan]" class="form-control" placeholder="Contoh: III atau IX">
                     </td>
+                    ${showOvertime ? `
                     <td>
                         <input type="number" name="meal_settings[${rowCount}][overtime_hourly_amount]" class="form-control" min="0" value="0">
-                    </td>
+                    </td>` : ``}
                     <td>
                         <input type="number" name="meal_settings[${rowCount}][amount]" class="form-control" min="0" value="0">
                     </td>
@@ -356,7 +363,7 @@
                     if (table.rows.length === 0) {
                         const emptyRow = table.insertRow();
                         emptyRow.id = 'empty-meal-row';
-                        emptyRow.innerHTML = '<td colspan="6" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>';
+                        emptyRow.innerHTML = '<td colspan="{{ ($hasOvertimeHourlyAmountColumn ?? false) ? 6 : 5 }}" class="text-center text-muted">Belum ada pengaturan potongan uang makan.</td>';
                     }
                 }
             });
