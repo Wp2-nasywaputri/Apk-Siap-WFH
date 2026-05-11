@@ -7,6 +7,22 @@
     @endphp
     <h1 class="h4 mb-3">Laporan Monitoring WFH per Pegawai</h1>
 
+    @if($isAdmin)
+        <div class="card mb-3">
+            <div class="card-body">
+                <form class="row g-2 align-items-end" onsubmit="return false;">
+                    <div class="col-md-4">
+                        <label class="form-label">Tanggal (Rekap ASN)</label>
+                        <input type="date" id="asnDailyDate" class="form-control" value="{{ $endDate }}">
+                    </div>
+                    <div class="col-md-2">
+                        <a href="#" id="asnDailyPdfBtn" class="btn btn-outline-danger w-100">PDF ASN</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
     <div class="card mb-3">
         <div class="card-body">
             <form id="wfhFilterForm" class="row g-2 align-items-end">
@@ -212,6 +228,14 @@
                 '{{ route('monitoring.wfh.report.excel') }}?start_date=' + encodeURIComponent(startDate) + '&end_date=' + encodeURIComponent(endDate) + '&employee_id=' + encodeURIComponent(empId);
         }
 
+        function updateAsnDailyPdfLink() {
+            const el = document.getElementById('asnDailyDate');
+            const btn = document.getElementById('asnDailyPdfBtn');
+            if (!el || !btn) return;
+            const date = el.value;
+            btn.href = '{{ route('monitoring.wfh.report.asn_daily.pdf') }}?date=' + encodeURIComponent(date);
+        }
+
         function updateMonthlyExportLink() {
             const month = document.getElementById('monthlyMonth').value;
             document.getElementById('btnMonthlyExcel').href =
@@ -379,9 +403,14 @@
             if (isAdminUser) {
                 updateMonthlyExportLink();
                 updateRankingExcelLink();
+                updateAsnDailyPdfLink();
 
                 document.getElementById('monthlyMonth').addEventListener('change', updateMonthlyExportLink);
                 document.getElementById('rankingDate').addEventListener('change', updateRankingExcelLink);
+                const asnDate = document.getElementById('asnDailyDate');
+                if (asnDate) {
+                    asnDate.addEventListener('change', updateAsnDailyPdfLink);
+                }
 
                 function loadRankingForCurrentDate() {
                     const date = document.getElementById('rankingDate').value;

@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Collection;
 
 class MonitoringPageController extends Controller
 {
     private const HOME_RADIUS_METERS = 50.0;
+    private const ASN_WFH_MIN_HOME_MINUTES = 450;
 
     public function index(Request $request)
     {
@@ -210,6 +212,23 @@ class MonitoringPageController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
         ]);
+    }
+
+    public function reportAsnDailyPdf(Request $request)
+    {
+        $this->ensureAdmin();
+
+        $date = $request->input('date', Carbon::today()->toDateString());
+
+        $rows = $this->buildAsnDailyMonitoringRows($date);
+
+        $pdf = Pdf::loadView('reports.wfh_monitoring_asn_daily_pdf', [
+            'date' => $date,
+            'rows' => $rows,
+            'minHomeMinutes' => self::ASN_WFH_MIN_HOME_MINUTES,
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->download('monitoring_wfh_asn_' . $date . '.pdf');
     }
 
     public function reportRanking(Request $request)
@@ -1055,5 +1074,172 @@ class MonitoringPageController extends Controller
             'segments' => $segments,
             'logs' => $logsWithDistance,
         ];
+    }
+
+    private function buildAsnDailyMonitoringRows(string $date): array
+    {
+        $wfhScheduleIds = \App\Models\EmployeeSchedule::where('date', $date)
+            ->where('is_wfh', true)
+            ->pluck('employee_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        $mobileAttendanceIds = Attendance::where('date', $date)
+            ->where('method', 'mobile')
+            ->pluck('employee_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        $locationLogIds = LocationLog::whereDate('datetime', $date)
+            ->pluck('employee_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        $candidateIds = array_values(array_unique(array_merge($wfhScheduleIds, $mobileAttendanceIds, $locationLogIds)));
+        if ($candidateIds === []) {
+            return [];
+        }
+
+        $employees = Employee::query()
+            ->whereKey($candidateIds)
+            ->whereHas('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['ASN']);
+            })
+            ->whereDoesntHave('type', function ($q) {
+                $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
+            })
+            ->orderByRaw('COALESCE(sort_order, 999999)')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude']);
+
+        if ($employees->isEmpty()) {
+            return [];
+        }
+
+        $employeeIds = $employees->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+
+        $attendances = Attendance::where('date', $date)
+            ->whereIn('employee_id', $employeeIds)
+            ->get()
+            ->keyBy('employee_id');
+
+        $logsByEmployee = LocationLog::whereDate('datetime', $date)
+            ->whereIn('employee_id', $employeeIds)
+            ->orderBy('employee_id')
+            ->orderBy('datetime')
+            ->get()
+            ->groupBy('employee_id');
+
+        $rows = [];
+        $no = 1;
+
+        foreach ($employees as $employee) {
+            $logs = $logsByEmployee->get($employee->id, collect());
+            $homeLat = $employee->home_latitude !== null ? (float) $employee->home_latitude : null;
+            $homeLng = $employee->home_longitude !== null ? (float) $employee->home_longitude : null;
+
+            $stayStats = $this->computeStayAndTravelStats($logs, $homeLat, $homeLng);
+
+            $ddr = (int) round(((int) ($stayStats['home_stay_seconds'] ?? 0)) / 60);
+            $dlr = (int) round(((int) ($stayStats['other_stay_seconds'] ?? 0)) / 60);
+            $dp = (int) round(((int) ($stayStats['travel_seconds'] ?? 0)) / 60);
+            $kdr = max(0, self::ASN_WFH_MIN_HOME_MINUTES - $ddr);
+
+            [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
+
+            $attendance = $attendances->get($employee->id);
+            [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
+
+            $rows[] = [
+                'no' => $no++,
+                'name' => $employee->name,
+                'ddr' => $ddr,
+                'dlr' => $dlr,
+                'dp' => $dp,
+                'kdr' => $kdr,
+                'p2' => $p2,
+                'p5' => $p5,
+                'lin' => $lin,
+                'lout' => $lout,
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function countDistanceSegments(Collection $logs, ?float $homeLat, ?float $homeLng): array
+    {
+        if ($homeLat === null || $homeLng === null || $logs->isEmpty()) {
+            return [0, 0];
+        }
+
+        $p2 = 0;
+        $p5 = 0;
+        $currentMax = null;
+
+        foreach ($logs as $log) {
+            $distance = $this->haversineMeters($homeLat, $homeLng, (float) $log->latitude, (float) $log->longitude);
+            $outside = $distance > self::HOME_RADIUS_METERS;
+
+            if ($outside && $currentMax === null) {
+                $currentMax = $distance;
+            } elseif ($outside && $currentMax !== null && $distance > $currentMax) {
+                $currentMax = $distance;
+            } elseif (! $outside && $currentMax !== null) {
+                if ($currentMax > 5000) {
+                    $p5++;
+                } elseif ($currentMax > 2000) {
+                    $p2++;
+                }
+                $currentMax = null;
+            }
+        }
+
+        if ($currentMax !== null) {
+            if ($currentMax > 5000) {
+                $p5++;
+            } elseif ($currentMax > 2000) {
+                $p2++;
+            }
+        }
+
+        return [$p2, $p5];
+    }
+
+    private function resolveCheckLocations(?Attendance $attendance, Collection $logs): array
+    {
+        $lin = '-';
+        $lout = '-';
+
+        if ($attendance) {
+            $inText = trim((string) ($attendance->address ?? ''));
+            if ($inText !== '') {
+                $lin = $inText;
+            } elseif ($attendance->latitude !== null && $attendance->longitude !== null) {
+                $lin = $this->reverseGeocode((float) $attendance->latitude, (float) $attendance->longitude);
+            }
+
+            $outText = trim((string) ($attendance->address_out ?? ''));
+            if ($outText !== '') {
+                $lout = $outText;
+            } elseif (($attendance->latitude_out ?? null) !== null && ($attendance->longitude_out ?? null) !== null) {
+                $lout = $this->reverseGeocode((float) $attendance->latitude_out, (float) $attendance->longitude_out);
+            }
+        }
+
+        if ($lin === '-' && $logs->isNotEmpty()) {
+            $first = $logs->first();
+            $lin = $this->reverseGeocode((float) $first->latitude, (float) $first->longitude);
+        }
+
+        if ($lout === '-' && $logs->isNotEmpty()) {
+            $last = $logs->last();
+            $lout = $this->reverseGeocode((float) $last->latitude, (float) $last->longitude);
+        }
+
+        return [$lin, $lout];
     }
 }

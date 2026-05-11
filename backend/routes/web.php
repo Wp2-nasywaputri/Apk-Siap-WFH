@@ -139,6 +139,7 @@ Route::middleware('auth')->group(function () {
     Route::get('reports/wfh-monitoring/ranking', [MonitoringPageController::class, 'reportRanking'])->name('monitoring.wfh.report.ranking');
     Route::get('reports/wfh-monitoring/monthly-excel', [MonitoringPageController::class, 'reportMonthlyExcel'])->name('monitoring.wfh.report.monthly.excel');
     Route::get('reports/wfh-monitoring/ranking-excel', [MonitoringPageController::class, 'reportRankingExcel'])->name('monitoring.wfh.report.ranking.excel');
+    Route::get('reports/wfh-monitoring-asn-daily/pdf', [MonitoringPageController::class, 'reportAsnDailyPdf'])->name('monitoring.wfh.report.asn_daily.pdf');
     Route::get('secret/wfh-tools', [MonitoringPageController::class, 'secretTools'])->name('secret.wfh.tools');
     Route::post('secret/wfh-tools/whitelist', [MonitoringPageController::class, 'secretWhitelist'])->name('secret.wfh.tools.whitelist');
     Route::get('secret/wfh-tools/whitelist', function() {
