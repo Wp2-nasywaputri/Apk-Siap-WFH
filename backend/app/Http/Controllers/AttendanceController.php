@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller
 {
+    private const WFH_WHITELIST_RADIUS_METERS = 50.0;
+
     public function index(Request $request)
     {
         $query = Attendance::with('employee');
@@ -50,6 +52,38 @@ class AttendanceController extends Controller
         $employee = Employee::with('type')->findOrFail($data['employee_id']);
         $now = Carbon::now();
         $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : $now->toDateString();
+
+        if ((bool) ($employee->wfh_whitelist ?? false)) {
+            if ($employee->home_latitude === null || $employee->home_longitude === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Lokasi rumah belum diset. Silakan set lokasi rumah terlebih dahulu.',
+                ], 422);
+            }
+
+            if (! array_key_exists('latitude', $data) || ! array_key_exists('longitude', $data) || $data['latitude'] === null || $data['longitude'] === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Untuk pegawai whitelist, lokasi (latitude & longitude) wajib dikirim dan harus sesuai lokasi yang sudah diset.',
+                ], 422);
+            }
+
+            $distance = $this->haversineMeters(
+                (float) $employee->home_latitude,
+                (float) $employee->home_longitude,
+                (float) $data['latitude'],
+                (float) $data['longitude']
+            );
+
+            if ($distance > self::WFH_WHITELIST_RADIUS_METERS) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Untuk pegawai whitelist, lokasi check-in/check-out harus sesuai lokasi yang sudah diset.',
+                    'distance_meters' => round($distance, 1),
+                    'allowed_radius_meters' => self::WFH_WHITELIST_RADIUS_METERS,
+                ], 422);
+            }
+        }
 
         // Special handling for Security (24h shift)
         if ($data['type'] === 'check_out' && $employee->isSecurity()) {
@@ -105,6 +139,23 @@ class AttendanceController extends Controller
         $attendance->save();
 
         return response()->json($attendance->load('employee'));
+    }
+
+    private function haversineMeters(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $r = 6371000.0;
+        $lat1Rad = deg2rad($lat1);
+        $lat2Rad = deg2rad($lat2);
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+
+        $a = sin($dLat / 2) * sin($dLat / 2) +
+            cos($lat1Rad) * cos($lat2Rad) *
+            sin($dLon / 2) * sin($dLon / 2);
+
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        return $r * $c;
     }
 
     public function checkIn(Request $request)

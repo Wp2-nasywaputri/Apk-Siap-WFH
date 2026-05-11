@@ -1113,7 +1113,7 @@ class MonitoringPageController extends Controller
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude']);
+            ->get(['id', 'name', 'nip', 'home_latitude', 'home_longitude', 'is_ios_user']);
 
         if ($employees->isEmpty()) {
             return [];
@@ -1141,17 +1141,37 @@ class MonitoringPageController extends Controller
             $homeLat = $employee->home_latitude !== null ? (float) $employee->home_latitude : null;
             $homeLng = $employee->home_longitude !== null ? (float) $employee->home_longitude : null;
 
-            $stayStats = $this->computeStayAndTravelStats($logs, $homeLat, $homeLng);
-
-            $ddr = (int) round(((int) ($stayStats['home_stay_seconds'] ?? 0)) / 60);
-            $dlr = (int) round(((int) ($stayStats['other_stay_seconds'] ?? 0)) / 60);
-            $dp = (int) round(((int) ($stayStats['travel_seconds'] ?? 0)) / 60);
-            $kdr = max(0, self::ASN_WFH_MIN_HOME_MINUTES - $ddr);
-
-            [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
-
             $attendance = $attendances->get($employee->id);
-            [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
+
+            $isIos = (bool) ($employee->is_ios_user ?? false);
+            if ($attendance) {
+                if ($attendance->correction_reason === 'Absen Manual Pengguna IOS') {
+                    $isIos = true;
+                } elseif (($attendance->method ?? '') === 'mobile' && str_contains(strtolower((string) ($attendance->admin_notes ?? '')), 'ios')) {
+                    $isIos = true;
+                }
+            }
+
+            if ($isIos) {
+                $ddr = 0;
+                $dlr = 0;
+                $dp = 0;
+                $kdr = self::ASN_WFH_MIN_HOME_MINUTES;
+                $p2 = 0;
+                $p5 = 0;
+                $lin = 'Ikut Zoom Meeting IN';
+                $lout = 'Ikut Zoom Meeting Out';
+            } else {
+                $stayStats = $this->computeStayAndTravelStats($logs, $homeLat, $homeLng);
+
+                $ddr = (int) round(((int) ($stayStats['home_stay_seconds'] ?? 0)) / 60);
+                $dlr = (int) round(((int) ($stayStats['other_stay_seconds'] ?? 0)) / 60);
+                $dp = (int) round(((int) ($stayStats['travel_seconds'] ?? 0)) / 60);
+                $kdr = max(0, self::ASN_WFH_MIN_HOME_MINUTES - $ddr);
+
+                [$p2, $p5] = $this->countDistanceSegments($logs, $homeLat, $homeLng);
+                [$lin, $lout] = $this->resolveCheckLocations($attendance, $logs);
+            }
 
             $rows[] = [
                 'no' => $no++,
