@@ -1173,6 +1173,10 @@ class MonitoringPageController extends Controller
 
                 if ((bool) ($employee->wfh_whitelist ?? false) && $homeLat !== null && $homeLng !== null) {
                     $homeLabel = $this->reverseGeocode($homeLat, $homeLng);
+                    $homeLabel = trim((string) $homeLabel);
+                    if ($homeLabel === '' || $homeLabel === '-') {
+                        $homeLabel = number_format($homeLat, 6, ',', '.') . ', ' . number_format($homeLng, 6, ',', '.');
+                    }
                     $lin = $homeLabel;
                     $lout = $homeLabel;
                 } else {
