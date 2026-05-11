@@ -141,6 +141,22 @@
                     </div>
                 </div>
             </div>
+        @else
+            <div class="col-12 mt-4">
+                <h2 class="h6 mb-3 border-bottom pb-2">Rekap Harian (Saya)</h2>
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <label class="form-label">Tanggal</label>
+                        <input type="date" id="self_recap_date" class="form-control" value="{{ date('Y-m-d') }}">
+                    </div>
+                    <div class="col-md-8 align-self-end">
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-danger" id="selfRecapPdfBtn">Unduh PDF</button>
+                            <button type="button" class="btn btn-outline-success" id="selfRecapExcelBtn">Unduh Excel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         @endif
     </form>
 
@@ -426,6 +442,23 @@
         }
 
         (function () {
+            const selfPdf = document.getElementById('selfRecapPdfBtn');
+            const selfExcel = document.getElementById('selfRecapExcelBtn');
+            if (selfPdf && selfExcel) {
+                selfPdf.addEventListener('click', function () {
+                    const date = document.getElementById('self_recap_date')?.value;
+                    const params = new URLSearchParams();
+                    if (date) params.append('date', date);
+                    window.location.href = "{{ route('reports.daily_recap.pdf') }}" + '?' + params.toString();
+                });
+                selfExcel.addEventListener('click', function () {
+                    const date = document.getElementById('self_recap_date')?.value;
+                    const params = new URLSearchParams();
+                    if (date) params.append('date', date);
+                    window.location.href = "{{ route('reports.daily_recap.excel') }}" + '?' + params.toString();
+                });
+            }
+
             const btn = document.getElementById('btnEditingPdf');
             if (!btn) {
                 return;

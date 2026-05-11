@@ -27,17 +27,38 @@ class MonitoringPageController extends Controller
 
     public function report(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $selfEmployeeId = null;
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+        }
 
         $startDate = $request->input('start_date', Carbon::today()->toDateString());
         $endDate = $request->input('end_date', Carbon::today()->toDateString());
-        $employees = Employee::query()
+        $employeesQuery = Employee::query()
             ->whereDoesntHave('type', function ($q) {
                 $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get(['id', 'name', 'nip', 'nik']);
+            ->select(['id', 'name', 'nip', 'nik']);
+
+        if ($selfEmployeeId) {
+            $employeesQuery->whereKey($selfEmployeeId);
+        }
+
+        $employees = $employeesQuery->get();
 
         return view('reports.wfh_monitoring', [
             'startDate' => $startDate,
@@ -48,11 +69,27 @@ class MonitoringPageController extends Controller
 
     public function reportData(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
 
         $startDate = $request->input('start_date', Carbon::today()->toDateString());
         $endDate = $request->input('end_date', $startDate);
         $employeeId = (int) $request->input('employee_id');
+
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+            $employeeId = $selfEmployeeId;
+        }
+
         $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
 
         return response()->json($payload);
@@ -60,11 +97,27 @@ class MonitoringPageController extends Controller
 
     public function reportPdf(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
 
         $startDate = $request->input('start_date', Carbon::today()->toDateString());
         $endDate = $request->input('end_date', $startDate);
         $employeeId = (int) $request->input('employee_id');
+
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+            $employeeId = $selfEmployeeId;
+        }
+
         $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
 
         $pdf = Pdf::loadView('reports.wfh_monitoring_pdf', [
@@ -78,11 +131,27 @@ class MonitoringPageController extends Controller
 
     public function reportExcel(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
 
         $startDate = $request->input('start_date', Carbon::today()->toDateString());
         $endDate = $request->input('end_date', $startDate);
         $employeeId = (int) $request->input('employee_id');
+
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+            $employeeId = $selfEmployeeId;
+        }
+
         $payload = $this->buildReportPayload($employeeId, $startDate, $endDate);
 
         $rows = [];

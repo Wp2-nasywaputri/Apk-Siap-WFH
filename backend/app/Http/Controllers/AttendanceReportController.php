@@ -249,24 +249,65 @@ class AttendanceReportController extends Controller
 
     public function dailyRecapPdf(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $selfEmployeeId = null;
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+        }
+
         $date = $request->input('date', Carbon::today()->toDateString());
         $prevDate = Carbon::parse($date)->subDay()->toDateString();
         $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
-        $employees = Employee::query()
+        $employeesQuery = Employee::query()
+            ->with('type')
             ->whereDoesntHave('type', function ($q) {
                 $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get();
-        $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
-        $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
-        $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
+            ->select(['id', 'name', 'position', 'employee_type_id']);
 
-        $scheduleToday = EmployeeSchedule::with('shift')->where('date', $date)->get()->keyBy('employee_id');
-        $schedulePrev = EmployeeSchedule::with('shift')->where('date', $prevDate)->get()->keyBy('employee_id');
+        if ($selfEmployeeId) {
+            $employeesQuery->whereKey($selfEmployeeId);
+        }
+
+        $employees = $employeesQuery->get();
+
+        $attendances = Attendance::where('date', $date)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesPrev = Attendance::where('date', $prevDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+
+        $scheduleToday = EmployeeSchedule::with('shift')
+            ->where('date', $date)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')
+            ->where('date', $prevDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
         
         $data = $employees->map(function($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev) {
             $att = $attendances->get($emp->id);
@@ -826,24 +867,65 @@ class AttendanceReportController extends Controller
 
     public function dailyRecapExcel(Request $request)
     {
-        $this->ensureAdmin();
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
+        }
+
+        $selfEmployeeId = null;
+        if (! $user->isAdmin()) {
+            if (! $user->isEmployee()) {
+                abort(403);
+            }
+
+            $selfEmployeeId = Employee::findIdForUser($user);
+            if (! $selfEmployeeId) {
+                abort(403);
+            }
+        }
+
         $date = $request->input('date', Carbon::today()->toDateString());
         $prevDate = Carbon::parse($date)->subDay()->toDateString();
         $nextDate = Carbon::parse($date)->addDay()->toDateString();
         
-        $employees = Employee::query()
+        $employeesQuery = Employee::query()
+            ->with('type')
             ->whereDoesntHave('type', function ($q) {
                 $q->whereRaw('upper(name) = ?', ['KOMISIONER']);
             })
             ->orderByRaw('COALESCE(sort_order, 999999)')
             ->orderBy('name')
-            ->get();
-        $attendances = Attendance::where('date', $date)->get()->keyBy('employee_id');
-        $attendancesPrev = Attendance::where('date', $prevDate)->get()->keyBy('employee_id');
-        $attendancesNext = Attendance::where('date', $nextDate)->get()->keyBy('employee_id');
+            ->select(['id', 'name', 'position', 'employee_type_id']);
 
-        $scheduleToday = EmployeeSchedule::with('shift')->where('date', $date)->get()->keyBy('employee_id');
-        $schedulePrev = EmployeeSchedule::with('shift')->where('date', $prevDate)->get()->keyBy('employee_id');
+        if ($selfEmployeeId) {
+            $employeesQuery->whereKey($selfEmployeeId);
+        }
+
+        $employees = $employeesQuery->get();
+
+        $attendances = Attendance::where('date', $date)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesPrev = Attendance::where('date', $prevDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $attendancesNext = Attendance::where('date', $nextDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+
+        $scheduleToday = EmployeeSchedule::with('shift')
+            ->where('date', $date)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
+        $schedulePrev = EmployeeSchedule::with('shift')
+            ->where('date', $prevDate)
+            ->when($selfEmployeeId, fn ($q) => $q->where('employee_id', $selfEmployeeId))
+            ->get()
+            ->keyBy('employee_id');
 
         $rows = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev) {
             $att = $attendances->get($emp->id);

@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
+    @php
+        $isAdmin = auth()->check() && auth()->user()->isAdmin();
+        $selfEmployeeId = optional($employees->first())->id;
+    @endphp
     <h1 class="h4 mb-3">Laporan Monitoring WFH per Pegawai</h1>
 
     <div class="card mb-3">
@@ -16,11 +20,16 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Pegawai</label>
-                    <select name="employee_id" id="filterEmployee" class="form-select">
-                        @foreach($employees as $emp)
-                            <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->nip }})</option>
-                        @endforeach
-                    </select>
+                    @if($isAdmin)
+                        <select name="employee_id" id="filterEmployee" class="form-select">
+                            @foreach($employees as $emp)
+                                <option value="{{ $emp->id }}">{{ $emp->name }} ({{ $emp->nip }})</option>
+                            @endforeach
+                        </select>
+                    @else
+                        <input type="hidden" name="employee_id" id="filterEmployee" value="{{ $selfEmployeeId }}">
+                        <input type="text" class="form-control" value="{{ optional($employees->first())->name ?? '-' }}" disabled>
+                    @endif
                 </div>
                 <div class="col-md-1">
                     <button type="button" id="btnLoad" class="btn btn-primary w-100">Tampilkan</button>
@@ -42,53 +51,55 @@
         </div>
     </div>
 
-    <div class="card mb-3">
-        <div class="card-body">
-            <h5 class="card-title">Ranking Pelanggaran Harian</h5>
-            <div class="row g-2 align-items-end mb-3">
-                <div class="col-md-3">
-                    <label class="form-label">Tanggal Ranking</label>
-                    <input type="date" id="rankingDate" class="form-control" value="{{ $endDate }}">
+    @if($isAdmin)
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Ranking Pelanggaran Harian</h5>
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Tanggal Ranking</label>
+                        <input type="date" id="rankingDate" class="form-control" value="{{ $endDate }}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="btnLoadRanking" class="btn btn-secondary w-100">Tampilkan Ranking</button>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="btnRankingToday" class="btn btn-outline-secondary w-100">Ranking Hari Ini</button>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Bulan (Export Bulanan)</label>
+                        <input type="month" id="monthlyMonth" class="form-control" value="{{ substr($endDate, 0, 7) }}">
+                    </div>
+                    <div class="col-md-2">
+                        <a href="#" id="btnMonthlyExcel" class="btn btn-outline-success w-100">Export Bulanan</a>
+                    </div>
                 </div>
-                <div class="col-md-2">
-                    <button type="button" id="btnLoadRanking" class="btn btn-secondary w-100">Tampilkan Ranking</button>
-                </div>
-                <div class="col-md-2">
-                    <button type="button" id="btnRankingToday" class="btn btn-outline-secondary w-100">Ranking Hari Ini</button>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Bulan (Export Bulanan)</label>
-                    <input type="month" id="monthlyMonth" class="form-control" value="{{ substr($endDate, 0, 7) }}">
-                </div>
-                <div class="col-md-2">
-                    <a href="#" id="btnMonthlyExcel" class="btn btn-outline-success w-100">Export Bulanan</a>
-                </div>
-            </div>
 
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered mb-0" id="rankingTable">
-                    <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Nama</th>
-                        <th>NIP</th>
-                        <th>Titik &gt;50m</th>
-                        <th>Peringatan &gt;2km</th>
-                        <th>Pelanggaran &gt;5km</th>
-                        <th>Jarak Max</th>
-                        <th>Ketaatan WFH (%)</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr><td colspan="8" class="text-center text-muted">Belum ada data</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-2 text-end">
-                <a href="#" id="btnRankingExcel" class="btn btn-sm btn-outline-success">Export Ranking (Excel)</a>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0" id="rankingTable">
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nama</th>
+                            <th>NIP</th>
+                            <th>Titik &gt;50m</th>
+                            <th>Peringatan &gt;2km</th>
+                            <th>Pelanggaran &gt;5km</th>
+                            <th>Jarak Max</th>
+                            <th>Ketaatan WFH (%)</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr><td colspan="8" class="text-center text-muted">Belum ada data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2 text-end">
+                    <a href="#" id="btnRankingExcel" class="btn btn-sm btn-outline-success">Export Ranking (Excel)</a>
+                </div>
             </div>
         </div>
-    </div>
+    @endif
 
     <div id="summaryBox" class="card mb-3 d-none">
         <div class="card-body">
@@ -170,6 +181,7 @@
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
     <script>
+        const isAdminUser = @json((bool) $isAdmin);
         let reportMap;
         let reportPathLayer;
         let reportMarkerLayer;
@@ -363,73 +375,76 @@
             const endDate = document.getElementById('filterEndDate').value || startDate;
             const empId = document.getElementById('filterEmployee').value;
             updateExportLinks(startDate, endDate, empId);
-            updateMonthlyExportLink();
-            updateRankingExcelLink();
 
-            document.getElementById('monthlyMonth').addEventListener('change', updateMonthlyExportLink);
-            document.getElementById('rankingDate').addEventListener('change', updateRankingExcelLink);
+            if (isAdminUser) {
+                updateMonthlyExportLink();
+                updateRankingExcelLink();
 
-            function loadRankingForCurrentDate() {
-                const date = document.getElementById('rankingDate').value;
-                const url = '{{ route('monitoring.wfh.report.ranking') }}?date=' + encodeURIComponent(date);
+                document.getElementById('monthlyMonth').addEventListener('change', updateMonthlyExportLink);
+                document.getElementById('rankingDate').addEventListener('change', updateRankingExcelLink);
 
-                fetch(url, {
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'Accept': 'application/json'
-                    },
-                    credentials: 'same-origin'
-                }).then(res => res.json())
-                    .then(data => {
-                        updateRankingExcelLink();
-                        const tbody = document.querySelector('#rankingTable tbody');
-                        tbody.innerHTML = '';
-                        if (!data.ranking.length) {
-                            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Tidak ada data pelanggaran pada tanggal ini</td></tr>';
-                            return;
-                        }
-                        data.ranking.forEach((item, index) => {
-                            const tr = document.createElement('tr');
-                            tr.innerHTML = `
-                                <td>${index + 1}</td>
-                                <td>${item.name}</td>
-                                <td>${item.nip || '-'}</td>
-                                <td>${item.outside_50m_count}</td>
-                                <td>${item.warning_2km_count}</td>
-                                <td>${item.violation_5km_count}</td>
-                                <td>${item.max_distance_label}</td>
-                                <td>
-                                    <span class="badge rounded-pill" style="
-                                        ${item.obedience_percent > 90 ? 'background-color:#198754;' :
-                                           (item.obedience_percent >= 80 ? 'background-color:#ffc107;color:#000;' :
-                                            'background-color:#dc3545;')}
-                                        ">
-                                        ${item.obedience_percent != null ? item.obedience_percent : '-'}
-                                    </span>
-                                </td>
-                            `;
-                            tbody.appendChild(tr);
+                function loadRankingForCurrentDate() {
+                    const date = document.getElementById('rankingDate').value;
+                    const url = '{{ route('monitoring.wfh.report.ranking') }}?date=' + encodeURIComponent(date);
+
+                    fetch(url, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        },
+                        credentials: 'same-origin'
+                    }).then(res => res.json())
+                        .then(data => {
+                            updateRankingExcelLink();
+                            const tbody = document.querySelector('#rankingTable tbody');
+                            tbody.innerHTML = '';
+                            if (!data.ranking.length) {
+                                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Tidak ada data pelanggaran pada tanggal ini</td></tr>';
+                                return;
+                            }
+                            data.ranking.forEach((item, index) => {
+                                const tr = document.createElement('tr');
+                                tr.innerHTML = `
+                                    <td>${index + 1}</td>
+                                    <td>${item.name}</td>
+                                    <td>${item.nip || '-'}</td>
+                                    <td>${item.outside_50m_count}</td>
+                                    <td>${item.warning_2km_count}</td>
+                                    <td>${item.violation_5km_count}</td>
+                                    <td>${item.max_distance_label}</td>
+                                    <td>
+                                        <span class="badge rounded-pill" style="
+                                            ${item.obedience_percent > 90 ? 'background-color:#198754;' :
+                                               (item.obedience_percent >= 80 ? 'background-color:#ffc107;color:#000;' :
+                                                'background-color:#dc3545;')}
+                                            ">
+                                            ${item.obedience_percent != null ? item.obedience_percent : '-'}
+                                        </span>
+                                    </td>
+                                `;
+                                tbody.appendChild(tr);
+                            });
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            alert('Gagal memuat ranking pelanggaran.');
                         });
-                    })
-                    .catch(err => {
-                        console.error(err);
-                        alert('Gagal memuat ranking pelanggaran.');
-                    });
+                }
+
+                document.getElementById('btnLoadRanking').addEventListener('click', function () {
+                    loadRankingForCurrentDate();
+                });
+
+                document.getElementById('btnRankingToday').addEventListener('click', function () {
+                    const now = new Date();
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    const today = year + '-' + month + '-' + day;
+                    document.getElementById('rankingDate').value = today;
+                    loadRankingForCurrentDate();
+                });
             }
-
-            document.getElementById('btnLoadRanking').addEventListener('click', function () {
-                loadRankingForCurrentDate();
-            });
-
-            document.getElementById('btnRankingToday').addEventListener('click', function () {
-                const now = new Date();
-                const year = now.getFullYear();
-                const month = String(now.getMonth() + 1).padStart(2, '0');
-                const day = String(now.getDate()).padStart(2, '0');
-                const today = year + '-' + month + '-' + day;
-                document.getElementById('rankingDate').value = today;
-                loadRankingForCurrentDate();
-            });
         });
     </script>
 @endsection

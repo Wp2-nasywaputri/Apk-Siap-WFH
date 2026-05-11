@@ -120,10 +120,10 @@
                     <a href="{{ route('reports.overtime') }}" class="nav-link {{ request()->routeIs('reports.overtime*') ? 'active' : '' }}">
                         <span class="icon">⏱️</span> Laporan Lembur
                     </a>
-                    <a href="{{ route('monitoring.wfh.report') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.report*') ? 'active' : '' }}">
-                        <span class="icon">🛰️</span> Laporan Monitoring WFH
-                    </a>
                 @endif
+                <a href="{{ route('monitoring.wfh.report') }}" class="nav-link {{ request()->routeIs('monitoring.wfh.report*') ? 'active' : '' }}">
+                    <span class="icon">🛰️</span> Laporan Monitoring WFH
+                </a>
             @endif
 
             @if($isAdmin)
