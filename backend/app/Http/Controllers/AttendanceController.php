@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class AttendanceController extends Controller
 {
@@ -39,7 +40,7 @@ class AttendanceController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'employee_id' => ['required', 'integer'],
             'date' => ['nullable', 'date'],
             'type' => ['required', 'in:check_in,check_out'],
@@ -48,6 +49,16 @@ class AttendanceController extends Controller
             'notes' => ['nullable', 'string'],
             'photo' => ['nullable', 'file', 'image', 'max:4096'],
         ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first() ?: 'Data tidak valid.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $data = $validator->validated();
 
         $employee = Employee::with('type')->findOrFail($data['employee_id']);
         $now = Carbon::now();
@@ -179,7 +190,18 @@ class AttendanceController extends Controller
         $employee = Employee::findForUser($user) ?? abort(404);
 
         $timestamp = $request->input('timestamp');
-        $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
+        if ($timestamp) {
+            try {
+                $date = Carbon::parse($timestamp)->toDateString();
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format timestamp tidak valid.',
+                ], 422);
+            }
+        } else {
+            $date = null;
+        }
 
         $request->merge([
             'employee_id' => $employee->id,
@@ -197,7 +219,18 @@ class AttendanceController extends Controller
         $employee = Employee::findForUser($user) ?? abort(404);
 
         $timestamp = $request->input('timestamp');
-        $date = $timestamp ? Carbon::parse($timestamp)->toDateString() : null;
+        if ($timestamp) {
+            try {
+                $date = Carbon::parse($timestamp)->toDateString();
+            } catch (\Throwable $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Format timestamp tidak valid.',
+                ], 422);
+            }
+        } else {
+            $date = null;
+        }
 
         $request->merge([
             'employee_id' => $employee->id,
