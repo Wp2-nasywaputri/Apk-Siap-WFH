@@ -29,22 +29,30 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="leave-date-single">
                             <label class="form-label">Tanggal</label>
                             <input type="date" name="date" value="{{ request('date') }}" class="form-control" required>
                         </div>
+                        <div class="col-md-6 d-none" id="leave-date-start">
+                            <label class="form-label">Tanggal Awal</label>
+                            <input type="date" name="start_date" value="{{ request('start_date') }}" class="form-control">
+                        </div>
+                        <div class="col-md-6 d-none" id="leave-date-end">
+                            <label class="form-label">Tanggal Akhir</label>
+                            <input type="date" name="end_date" value="{{ request('end_date') }}" class="form-control">
+                        </div>
                         <div class="col-md-6">
                             <label class="form-label">Jenis</label>
-                            <select name="leave_type_id" class="form-select" required>
+                            <select name="leave_type_id" class="form-select" required id="leave-type-select">
                                 <option value="">Pilih Jenis</option>
                                 @foreach($types as $type)
                                     @if(!in_array($type->name, $excludedTypes))
-                                        <option value="{{ $type->id }}">
+                                        <option value="{{ $type->id }}" data-name="{{ strtoupper($type->name) }}">
                                             {{ $leaveLabelMap[$type->name] ?? $type->name }}
                                         </option>
                                     @endif
                                 @endforeach
-                                <option value="TBL">TBL (Tugas Belajar)</option>
+                                <option value="TBL" data-name="TBL">TBL (Tugas Belajar)</option>
                             </select>
                         </div>
                         <div class="col-12">
@@ -60,6 +68,45 @@
                             <button type="submit" class="btn btn-primary">Simpan</button>
                         </div>
                     </form>
+                    <script>
+                        (function () {
+                            var typeSelect = document.getElementById('leave-type-select');
+                            var singleWrap = document.getElementById('leave-date-single');
+                            var startWrap = document.getElementById('leave-date-start');
+                            var endWrap = document.getElementById('leave-date-end');
+                            if (!typeSelect || !singleWrap || !startWrap || !endWrap) return;
+
+                            var singleInput = singleWrap.querySelector('input[name="date"]');
+                            var startInput = startWrap.querySelector('input[name="start_date"]');
+                            var endInput = endWrap.querySelector('input[name="end_date"]');
+
+                            function syncMode() {
+                                var opt = typeSelect.options[typeSelect.selectedIndex];
+                                var name = (opt && opt.getAttribute('data-name')) ? opt.getAttribute('data-name') : (opt ? (opt.text || '') : '');
+                                name = String(name || '').toUpperCase();
+                                var isCuti = name.indexOf('CUTI') !== -1;
+
+                                if (isCuti) {
+                                    singleWrap.classList.add('d-none');
+                                    startWrap.classList.remove('d-none');
+                                    endWrap.classList.remove('d-none');
+                                    if (singleInput) singleInput.required = false;
+                                    if (startInput) startInput.required = true;
+                                    if (endInput) endInput.required = true;
+                                } else {
+                                    singleWrap.classList.remove('d-none');
+                                    startWrap.classList.add('d-none');
+                                    endWrap.classList.add('d-none');
+                                    if (singleInput) singleInput.required = true;
+                                    if (startInput) startInput.required = false;
+                                    if (endInput) endInput.required = false;
+                                }
+                            }
+
+                            typeSelect.addEventListener('change', syncMode);
+                            syncMode();
+                        })();
+                    </script>
                 </div>
             </div>
         </div>

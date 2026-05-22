@@ -7,14 +7,23 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class LeavePageController extends Controller
 {
+    private function isCutiTypeName(?string $name): bool
+    {
+        return $name !== null && str_contains(strtoupper($name), 'CUTI');
+    }
+
     public function index(Request $request)
     {
+        LeaveType::ensureDefaults();
+
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
 
@@ -82,13 +91,19 @@ class LeavePageController extends Controller
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
 
-        $data = $request->validate([
+        LeaveType::ensureDefaults();
+
+        $validator = Validator::make($request->all(), [
             'employee_id' => ['required', 'exists:employees,id'],
-            'date' => ['required', 'date'],
+            'date' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
             'leave_type_id' => ['required', 'string'],
             'description' => ['nullable', 'string', 'max:255'],
             'proof_file' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
+
+        $data = $validator->validate();
 
         if (! $isAdmin && $user) {
             $employee = Employee::findForUser($user);
@@ -100,21 +115,101 @@ class LeavePageController extends Controller
 
         $data['status'] = 'approved';
 
-        if ($data['leave_type_id'] === 'TBL') {
-            $tblType = LeaveType::firstOrCreate(['name' => 'TBL']);
-            $data['leave_type_id'] = $tblType->id;
+        $leaveTypeInput = (string) $data['leave_type_id'];
+        if ($leaveTypeInput === 'TBL') {
+            $leaveType = LeaveType::firstOrCreate(['name' => 'TBL']);
+        } else {
+            $leaveType = LeaveType::find((int) $leaveTypeInput);
         }
+
+        if (! $leaveType) {
+            return back()->withErrors([
+                'leave_type_id' => 'Jenis tidak valid.',
+            ])->withInput();
+        }
+
+        $isCuti = $this->isCutiTypeName($leaveType->name);
 
         $proofFile = $request->file('proof_file');
         unset($data['proof_file']);
 
-        $leave = LeaveRequest::create($data);
-
+        $proofPath = null;
+        $proofMime = null;
+        $proofOriginalName = null;
         if ($proofFile) {
-            $leave->proof_path = $proofFile->store('leaves/proofs', 'public');
-            $leave->proof_mime = (string) ($proofFile->getMimeType() ?? '');
-            $leave->proof_original_name = (string) ($proofFile->getClientOriginalName() ?? '');
-            $leave->save();
+            $proofPath = $proofFile->store('leaves/proofs', 'public');
+            $proofMime = (string) ($proofFile->getMimeType() ?? '');
+            $proofOriginalName = (string) ($proofFile->getClientOriginalName() ?? '');
+        }
+
+        $description = $data['description'] ?? null;
+        $employeeId = (int) $data['employee_id'];
+
+        if ($isCuti) {
+            $start = $data['start_date'] ?? $data['date'] ?? null;
+            $end = $data['end_date'] ?? $data['date'] ?? null;
+
+            if (! $start || ! $end) {
+                return back()->withErrors([
+                    'start_date' => 'Tanggal awal cuti wajib diisi.',
+                    'end_date' => 'Tanggal akhir cuti wajib diisi.',
+                ])->withInput();
+            }
+
+            $startDate = Carbon::parse($start)->startOfDay();
+            $endDate = Carbon::parse($end)->startOfDay();
+            if ($endDate->lt($startDate)) {
+                [$startDate, $endDate] = [$endDate, $startDate];
+            }
+
+            $period = CarbonPeriod::create($startDate, $endDate);
+
+            foreach ($period as $date) {
+                $dateKey = $date->toDateString();
+
+                $existingCuti = LeaveRequest::where('employee_id', $employeeId)
+                    ->whereDate('date', $dateKey)
+                    ->whereHas('type', function ($q) {
+                        $q->whereRaw('upper(name) like ?', ['%CUTI%']);
+                    })
+                    ->first();
+
+                $leave = $existingCuti ?: new LeaveRequest();
+                $leave->employee_id = $employeeId;
+                $leave->date = $dateKey;
+                $leave->leave_type_id = $leaveType->id;
+                $leave->status = 'approved';
+                $leave->description = $description;
+
+                if ($proofPath) {
+                    $leave->proof_path = $proofPath;
+                    $leave->proof_mime = $proofMime;
+                    $leave->proof_original_name = $proofOriginalName;
+                }
+
+                $leave->save();
+            }
+        } else {
+            if (empty($data['date'])) {
+                return back()->withErrors([
+                    'date' => 'Tanggal wajib diisi.',
+                ])->withInput();
+            }
+
+            $leave = LeaveRequest::create([
+                'employee_id' => $employeeId,
+                'date' => Carbon::parse($data['date'])->toDateString(),
+                'leave_type_id' => $leaveType->id,
+                'description' => $description,
+                'status' => 'approved',
+            ]);
+
+            if ($proofPath) {
+                $leave->proof_path = $proofPath;
+                $leave->proof_mime = $proofMime;
+                $leave->proof_original_name = $proofOriginalName;
+                $leave->save();
+            }
         }
 
         return redirect()
@@ -260,6 +355,8 @@ class LeavePageController extends Controller
 
     public function edit(Request $request, LeaveRequest $leave)
     {
+        LeaveType::ensureDefaults();
+
         $user = auth()->user();
         $isAdmin = $user && $user->isAdmin();
 
@@ -341,7 +438,11 @@ class LeavePageController extends Controller
         $removeProof = $request->boolean('remove_proof');
 
         if ($removeProof && $leave->proof_path) {
-            Storage::disk('public')->delete($leave->proof_path);
+            $proofPath = $leave->proof_path;
+            $stillUsed = LeaveRequest::where('proof_path', $proofPath)->where('id', '!=', $leave->id)->exists();
+            if (! $stillUsed) {
+                Storage::disk('public')->delete($proofPath);
+            }
             $leave->proof_path = null;
             $leave->proof_mime = null;
             $leave->proof_original_name = null;
@@ -349,7 +450,11 @@ class LeavePageController extends Controller
 
         if ($proofFile) {
             if ($leave->proof_path) {
-                Storage::disk('public')->delete($leave->proof_path);
+                $proofPath = $leave->proof_path;
+                $stillUsed = LeaveRequest::where('proof_path', $proofPath)->where('id', '!=', $leave->id)->exists();
+                if (! $stillUsed) {
+                    Storage::disk('public')->delete($proofPath);
+                }
             }
             $leave->proof_path = $proofFile->store('leaves/proofs', 'public');
             $leave->proof_mime = (string) ($proofFile->getMimeType() ?? '');
@@ -379,7 +484,11 @@ class LeavePageController extends Controller
         }
 
         if ($leave->proof_path) {
-            Storage::disk('public')->delete($leave->proof_path);
+            $proofPath = $leave->proof_path;
+            $stillUsed = LeaveRequest::where('proof_path', $proofPath)->where('id', '!=', $leave->id)->exists();
+            if (! $stillUsed) {
+                Storage::disk('public')->delete($proofPath);
+            }
         }
         $leave->delete();
 

@@ -12,6 +12,8 @@ class LeaveController extends Controller
 {
     public function leaveTypes()
     {
+        LeaveType::ensureDefaults();
+
         return response()->json(LeaveType::all());
     }
 
