@@ -8,6 +8,7 @@ use App\Models\Employee;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -51,6 +52,17 @@ class AttendanceController extends Controller
         ]);
 
         if ($validator->fails()) {
+            Log::warning('Attendance request rejected: validation failed', [
+                'path' => $request->path(),
+                'ip' => $request->ip(),
+                'user_id' => optional($request->user())->id,
+                'employee_id' => $request->input('employee_id'),
+                'has_latitude' => $request->has('latitude'),
+                'has_longitude' => $request->has('longitude'),
+                'type' => $request->input('type'),
+                'errors' => $validator->errors()->toArray(),
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => $validator->errors()->first() ?: 'Data tidak valid.',
@@ -65,34 +77,40 @@ class AttendanceController extends Controller
         $date = isset($data['date']) ? Carbon::parse($data['date'])->toDateString() : $now->toDateString();
 
         if ((bool) ($employee->wfh_whitelist ?? false)) {
-            if ($employee->home_latitude === null || $employee->home_longitude === null) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Lokasi rumah belum diset. Silakan set lokasi rumah terlebih dahulu.',
-                ], 422);
+            $hasHomeCoords = $employee->home_latitude !== null && $employee->home_longitude !== null;
+
+            if ((! array_key_exists('latitude', $data) || ! array_key_exists('longitude', $data) || $data['latitude'] === null || $data['longitude'] === null) && $hasHomeCoords) {
+                $data['latitude'] = (float) $employee->home_latitude;
+                $data['longitude'] = (float) $employee->home_longitude;
+
+                Log::info('Attendance whitelist: lat/long missing, using home coordinates fallback', [
+                    'path' => $request->path(),
+                    'ip' => $request->ip(),
+                    'user_id' => optional($request->user())->id,
+                    'employee_id' => $employee->id,
+                    'type' => $data['type'],
+                ]);
             }
 
-            if (! array_key_exists('latitude', $data) || ! array_key_exists('longitude', $data) || $data['latitude'] === null || $data['longitude'] === null) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Untuk pegawai whitelist, lokasi (latitude & longitude) wajib dikirim dan harus sesuai lokasi yang sudah diset.',
-                ], 422);
-            }
+            if ($hasHomeCoords && array_key_exists('latitude', $data) && array_key_exists('longitude', $data) && $data['latitude'] !== null && $data['longitude'] !== null) {
+                $distance = $this->haversineMeters(
+                    (float) $employee->home_latitude,
+                    (float) $employee->home_longitude,
+                    (float) $data['latitude'],
+                    (float) $data['longitude']
+                );
 
-            $distance = $this->haversineMeters(
-                (float) $employee->home_latitude,
-                (float) $employee->home_longitude,
-                (float) $data['latitude'],
-                (float) $data['longitude']
-            );
-
-            if ($distance > self::WFH_WHITELIST_RADIUS_METERS) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Untuk pegawai whitelist, lokasi check-in/check-out harus sesuai lokasi yang sudah diset.',
-                    'distance_meters' => round($distance, 1),
-                    'allowed_radius_meters' => self::WFH_WHITELIST_RADIUS_METERS,
-                ], 422);
+                if ($distance > self::WFH_WHITELIST_RADIUS_METERS) {
+                    Log::warning('Attendance whitelist: outside home radius (allowed)', [
+                        'path' => $request->path(),
+                        'ip' => $request->ip(),
+                        'user_id' => optional($request->user())->id,
+                        'employee_id' => $employee->id,
+                        'type' => $data['type'],
+                        'distance_meters' => round($distance, 1),
+                        'allowed_radius_meters' => self::WFH_WHITELIST_RADIUS_METERS,
+                    ]);
+                }
             }
         }
 
@@ -194,6 +212,14 @@ class AttendanceController extends Controller
             try {
                 $date = Carbon::parse($timestamp)->toDateString();
             } catch (\Throwable $e) {
+                Log::warning('Attendance request rejected: invalid timestamp', [
+                    'path' => $request->path(),
+                    'ip' => $request->ip(),
+                    'user_id' => optional($request->user())->id,
+                    'employee_id' => $employee->id,
+                    'timestamp' => $timestamp,
+                ]);
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Format timestamp tidak valid.',
@@ -223,6 +249,14 @@ class AttendanceController extends Controller
             try {
                 $date = Carbon::parse($timestamp)->toDateString();
             } catch (\Throwable $e) {
+                Log::warning('Attendance request rejected: invalid timestamp', [
+                    'path' => $request->path(),
+                    'ip' => $request->ip(),
+                    'user_id' => optional($request->user())->id,
+                    'employee_id' => $employee->id,
+                    'timestamp' => $timestamp,
+                ]);
+
                 return response()->json([
                     'success' => false,
                     'message' => 'Format timestamp tidak valid.',
