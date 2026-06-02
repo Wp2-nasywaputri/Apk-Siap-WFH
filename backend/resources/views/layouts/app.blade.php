@@ -126,11 +126,14 @@
                 </a>
             @endif
 
-            @if($isAdmin)
+            @if(auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isEmployee()))
                 <div class="nav-group-title">Absensi</div>
                 <a href="{{ route('attendances.index') }}" class="nav-link {{ request()->routeIs('attendances.*') ? 'active' : '' }}">
                     <span class="icon">📅</span> Rekap Harian
                 </a>
+            @endif
+
+            @if($isAdmin)
                 <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
                     <span class="icon">📝</span> Izin & Koreksi
                 </a>

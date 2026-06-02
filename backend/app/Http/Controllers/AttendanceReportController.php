@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Storage;
 
 class AttendanceReportController extends Controller
 {
+    private const WFH_CUTOFF_TIME = '09:30:00';
+
     protected PerformanceCalculationService $performance;
 
     public function __construct(PerformanceCalculationService $performance)
@@ -701,7 +703,7 @@ class AttendanceReportController extends Controller
             return $leaveName !== '' ? $leaveName : 'IZIN';
         };
             
-        $data = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
+        $data = $employees->map(function ($emp) use ($date, $attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
             $att = $attendances->get($emp->id);
             $attPrev = $attendancesPrev->get($emp->id);
             $attNext = $attendancesNext->get($emp->id);
@@ -750,7 +752,43 @@ class AttendanceReportController extends Controller
                 } elseif (! $checkIn && ! $checkOut) {
                     $status = 'absent';
                 } else {
-                    $status = $att->status ?? 'present';
+                    if (($att->method ?? null) === 'mobile') {
+                        $shift = $scheduleToday->get($emp->id)?->shift;
+                        if ($shift) {
+                            $shiftInTime = Carbon::parse($date . ' ' . $shift->check_in_time);
+                            $shiftOutTime = Carbon::parse($date . ' ' . $shift->check_out_time);
+                            if ($shiftOutTime->lte($shiftInTime)) {
+                                $shiftOutTime->addDay();
+                            }
+
+                            $inAt = Carbon::parse($date . ' ' . $checkIn->format('H:i:s'));
+                            $outAt = Carbon::parse($date . ' ' . $checkOut->format('H:i:s'));
+                            if ($outAt->lte($inAt)) {
+                                $outAt->addDay();
+                            }
+
+                            $scheduledSeconds = $shiftOutTime->getTimestamp() - $shiftInTime->getTimestamp();
+                            $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
+
+                            $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+                            $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
+
+                            $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
+
+                            $cutoffAt = Carbon::parse($date . ' ' . self::WFH_CUTOFF_TIME);
+                            if ($inAt->gt($cutoffAt)) {
+                                $status = 'TL-3';
+                            } elseif ($rawLateMinutes > 0) {
+                                $status = $rawLateMinutes <= 30 ? 'TL-1' : 'TL-2';
+                            } else {
+                                $status = 'present';
+                            }
+                        } else {
+                            $status = $att->status ?? 'present';
+                        }
+                    } else {
+                        $status = $att->status ?? 'present';
+                    }
                 }
             }
 
@@ -1093,7 +1131,7 @@ class AttendanceReportController extends Controller
             return $leaveName !== '' ? $leaveName : 'IZIN';
         };
             
-        $rows = $employees->map(function ($emp) use ($attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
+        $rows = $employees->map(function ($emp) use ($date, $attendances, $attendancesPrev, $attendancesNext, $scheduleToday, $schedulePrev, $leaves, $mapLeaveStatus) {
             $att = $attendances->get($emp->id);
             $attPrev = $attendancesPrev->get($emp->id);
             $attNext = $attendancesNext->get($emp->id);
@@ -1140,7 +1178,43 @@ class AttendanceReportController extends Controller
                 } elseif (! $checkIn && ! $checkOut) {
                     $status = 'absent';
                 } else {
-                    $status = $att->status ?? 'present';
+                    if (($att->method ?? null) === 'mobile') {
+                        $shift = $scheduleToday->get($emp->id)?->shift;
+                        if ($shift) {
+                            $shiftInTime = Carbon::parse($date . ' ' . $shift->check_in_time);
+                            $shiftOutTime = Carbon::parse($date . ' ' . $shift->check_out_time);
+                            if ($shiftOutTime->lte($shiftInTime)) {
+                                $shiftOutTime->addDay();
+                            }
+
+                            $inAt = Carbon::parse($date . ' ' . $checkIn->format('H:i:s'));
+                            $outAt = Carbon::parse($date . ' ' . $checkOut->format('H:i:s'));
+                            if ($outAt->lte($inAt)) {
+                                $outAt->addDay();
+                            }
+
+                            $scheduledSeconds = $shiftOutTime->getTimestamp() - $shiftInTime->getTimestamp();
+                            $scheduledMinutes = max(0, $scheduledSeconds > 0 ? intdiv($scheduledSeconds, 60) : 0);
+
+                            $workSeconds = $outAt->getTimestamp() - $inAt->getTimestamp();
+                            $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
+
+                            $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
+
+                            $cutoffAt = Carbon::parse($date . ' ' . self::WFH_CUTOFF_TIME);
+                            if ($inAt->gt($cutoffAt)) {
+                                $status = 'TL-3';
+                            } elseif ($rawLateMinutes > 0) {
+                                $status = $rawLateMinutes <= 30 ? 'TL-1' : 'TL-2';
+                            } else {
+                                $status = 'present';
+                            }
+                        } else {
+                            $status = $att->status ?? 'present';
+                        }
+                    } else {
+                        $status = $att->status ?? 'present';
+                    }
                 }
             }
 
@@ -1963,7 +2037,7 @@ class AttendanceReportController extends Controller
         $statusAsLabel = [
             'DL', 'SAKIT', 'IZIN', 'CUTI', 'TANPA KETERANGAN', 'ALPA',
             'IZIN MASUK TERLAMBAT', 'PULANG CEPAT', 'WFH', 'SECURITY_HADIR', 'PRAMUBAKTI_HADIR',
-            'TL-1', 'TL-2', 'TERLAMBAT',
+            'TL-1', 'TL-2', 'TL-3', 'TERLAMBAT',
         ];
         $statusStyleMap = [
             'DL' => 9,
@@ -1983,6 +2057,7 @@ class AttendanceReportController extends Controller
             'PRAMUBAKTI_HADIR' => 22,
             'TL-1' => 38,
             'TL-2' => 38,
+            'TL-3' => 38,
             'TERLAMBAT' => 38,
         ];
 
@@ -2159,7 +2234,7 @@ class AttendanceReportController extends Controller
             [['DL', 'Dinas Luar'], ['SAKIT', 'Sakit']],
             [['IZIN', 'Izin'], ['WFH', 'WFH']],
             [['CUTI', 'Cuti'], ['PULANG CEPAT', 'Izin Pulang Cepat']],
-            [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TL-1', 'TL-1 / TL-2 / Terlambat (TL3)']],
+            [['IZIN MASUK TERLAMBAT', 'Izin Masuk Terlambat'], ['TL-1', 'TL-1 / TL-2 / TL-3']],
             [['TIDAK ABSEN MASUK', 'Tidak Absen Masuk'], ['TIDAK ABSEN PULANG', 'Tidak Absen Pulang']],
             [['ALPA', 'Alpa'], [null, '']],
         ];
@@ -2177,6 +2252,7 @@ class AttendanceReportController extends Controller
             'ALPA' => 37,
             'TL-1' => 39,
             'TL-2' => 39,
+            'TL-3' => 39,
             'TERLAMBAT' => 39,
         ];
 
@@ -2670,6 +2746,11 @@ class AttendanceReportController extends Controller
             $checkIn = $attendance?->check_in;
             $checkOut = $attendance?->check_out;
 
+            $effectiveLateRuleMode = $lateRuleMode;
+            if (($attendance?->method ?? null) === 'mobile') {
+                $effectiveLateRuleMode = 'new_0930';
+            }
+
             $status = '';
 
             $leaveName = '';
@@ -2750,10 +2831,10 @@ class AttendanceReportController extends Controller
                         $workMinutes = max(0, $workSeconds > 0 ? intdiv($workSeconds, 60) : 0);
                         $rawLateMinutes = max(0, $scheduledMinutes - $workMinutes);
                         if (! $hasLatePermission && $rawLateMinutes > 0) {
-                            if ($isAsn && $lateRuleMode === 'new_0930') {
+                            if ($isAsn && $effectiveLateRuleMode === 'new_0930') {
                                 $cutoffAt = Carbon::parse($dateKey . ' 09:30:00');
                                 if ($inAt->gt($cutoffAt)) {
-                                    $status = 'TERLAMBAT';
+                                    $status = 'TL-3';
                                 } else {
                                     $status = $rawLateMinutes <= 30 ? 'TL-1' : 'TL-2';
                                 }
