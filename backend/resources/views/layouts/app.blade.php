@@ -133,10 +133,12 @@
                 </a>
             @endif
 
-            @if($isAdmin)
+            @if($isAdmin || auth()->user()->isEmployee())
                 <a href="{{ route('leaves.index') }}" class="nav-link {{ request()->routeIs('leaves.*') ? 'active' : '' }}">
                     <span class="icon">📝</span> Izin & Koreksi
                 </a>
+            @endif
+            @if($isAdmin)
                 <a href="{{ route('fingerprint.import') }}" class="nav-link {{ request()->routeIs('fingerprint.import*') ? 'active' : '' }}">
                     <span class="icon">📥</span> Import Fingerprint
                 </a>
