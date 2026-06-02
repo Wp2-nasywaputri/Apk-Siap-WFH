@@ -7,6 +7,7 @@ use App\Http\Controllers\FingerprintController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\HomeLocationController;
 use App\Http\Controllers\LocationLogController;
+use App\Http\Controllers\MonitoringPageController;
 use App\Http\Controllers\PerformanceController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\SettingApiController;
@@ -59,6 +60,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('location-log', [LocationLogController::class, 'store']);
     Route::post('location-log/mock-gps', [LocationLogController::class, 'reportMockGps']);
+
+    Route::get('wfh/tracking', [MonitoringPageController::class, 'mobileTracking']);
 
     Route::get('home-location', [HomeLocationController::class, 'show']);
     Route::post('home-location', [HomeLocationController::class, 'store']);

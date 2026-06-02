@@ -10,6 +10,18 @@
         $isAdmin = $user && $user->isAdmin();
         $isSuperAdmin = $user && $user->isSuperAdmin();
     @endphp
+    @if (session('status'))
+        <div class="alert alert-success">{{ session('status') }}</div>
+    @endif
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h4 mb-0">Rekap Absensi</h1>
         @if($isSuperAdmin)
@@ -148,6 +160,24 @@
                         @else
                             -
                         @endif
+                        @if($user && ($isAdmin || $selfEmployee))
+                            @php $inputId = 'wfh_report_' . $attendance->id; @endphp
+                            <form method="post"
+                                  action="{{ route('attendances.wfh_report.upload', $attendance) }}"
+                                  enctype="multipart/form-data"
+                                  class="mt-2">
+                                @csrf
+                                <input type="file"
+                                       name="wfh_report"
+                                       id="{{ $inputId }}"
+                                       class="d-none"
+                                       accept=".pdf,.doc,.docx,.xls,.xlsx"
+                                       onchange="this.form.submit()">
+                                <label for="{{ $inputId }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-upload"></i> {{ $reportPath ? 'Ganti' : 'Upload' }}
+                                </label>
+                            </form>
+                        @endif
                     </td>
                     @if($isSuperAdmin)
                         <td class="text-center">
@@ -169,7 +199,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="{{ $isSuperAdmin ? 9 : 8 }}" class="text-center">Belum ada data absensi.</td>
+                    <td colspan="{{ $isSuperAdmin ? 10 : 9 }}" class="text-center">Belum ada data absensi.</td>
                 </tr>
             @endforelse
             </tbody>

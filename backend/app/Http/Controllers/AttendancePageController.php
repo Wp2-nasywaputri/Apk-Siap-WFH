@@ -253,11 +253,61 @@ class AttendancePageController extends Controller
             ->with('status', 'Data absensi berhasil dihapus.');
     }
 
+    public function uploadWfhReport(Request $request, Attendance $attendance)
+    {
+        $this->ensureCanUploadWfhReport($attendance);
+
+        $data = $request->validate([
+            'wfh_report' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx', 'max:20480'],
+        ]);
+
+        if ($attendance->wfh_report_path) {
+            Storage::disk('public')->delete($attendance->wfh_report_path);
+        }
+
+        $path = $request->file('wfh_report')->store('wfh-reports', 'public');
+
+        $attendance->wfh_report_path = $path;
+        $attendance->save();
+
+        return redirect()
+            ->back()
+            ->with('status', 'Laporan WFH berhasil diupload.');
+    }
+
     private function ensureSuperAdmin(): void
     {
         $user = auth()->user();
 
         if (! $user || ! $user->isSuperAdmin()) {
+            abort(403);
+        }
+    }
+
+    private function ensureAdmin(): void
+    {
+        $user = auth()->user();
+
+        if (! $user || ! $user->isAdmin()) {
+            abort(403);
+        }
+    }
+
+    private function ensureCanUploadWfhReport(Attendance $attendance): void
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            abort(403);
+        }
+
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        $selfEmployee = Employee::findForUser($user);
+
+        if (! $selfEmployee || (int) $attendance->employee_id !== (int) $selfEmployee->id) {
             abort(403);
         }
     }

@@ -97,6 +97,35 @@ class MonitoringPageController extends Controller
         return response()->json($payload);
     }
 
+    public function mobileTracking(Request $request)
+    {
+        $user = $request->user();
+        if (! $user || ! $user->isEmployee()) {
+            abort(403);
+        }
+
+        $employeeId = Employee::findIdForUser($user);
+        if (! $employeeId) {
+            abort(403);
+        }
+
+        $data = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+        ]);
+
+        $startDate = $data['start_date'] ?? Carbon::today()->toDateString();
+        $endDate = $data['end_date'] ?? $startDate;
+
+        $start = Carbon::parse($startDate)->toDateString();
+        $end = Carbon::parse($endDate)->toDateString();
+        if (Carbon::parse($end)->lt(Carbon::parse($start))) {
+            [$start, $end] = [$end, $start];
+        }
+
+        return response()->json($this->buildReportPayload((int) $employeeId, $start, $end));
+    }
+
     public function reportPdf(Request $request)
     {
         $user = auth()->user();
